@@ -16,21 +16,21 @@ export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+type RunOperation = <T>(handler: () => T | Promise<T>) => Promise<T>;
+let runHostedOperation: RunOperation | undefined;
+
+export function configureHostedOperations(run: RunOperation) {
+  runHostedOperation = run;
+}
+
 /**
  * Simulates a network request: waits, runs the handler against the mock DB
  * and returns a deep clone so callers can never mutate the store directly.
  */
-export function simulate<T>(handler: () => T | Promise<T>, ms = 320): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    setTimeout(async () => {
-      try {
-        const result = await handler();
-        resolve(clone(result));
-      } catch (error) {
-        reject(error);
-      }
-    }, ms);
-  });
+export async function simulate<T>(handler: () => T | Promise<T>, ms = 320): Promise<T> {
+  if (runHostedOperation) return runHostedOperation(handler);
+  await delay(ms);
+  return clone(await handler());
 }
 
 let counter = 0;

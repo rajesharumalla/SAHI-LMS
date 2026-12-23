@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDemoAccount, requestPasswordReset } from '../services/authService';
+import { isSupabaseConfigured } from '../services/supabaseClient';
 import { homeForRole } from '../lib/navigation';
 import type { AuthUser, Role } from '../types';
 import { cn, isValidEmail } from '../lib/utils';
@@ -439,6 +440,11 @@ export default function Login() {
                 <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
                   {t('demoHint')} New students admitted from the Admin portal sign in with their roll number and the default password shared at admission.
                 </p>
+                {isSupabaseConfigured && (
+                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+                    Changes are saved to this browser’s demo workspace. Use fictional records and demo-only passwords.
+                  </p>
+                )}
               </div>
             </motion.div>
           </AnimatePresence>

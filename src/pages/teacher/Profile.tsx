@@ -160,8 +160,13 @@ export default function TeacherProfile() {
 
   const handleReset = async () => {
     setResetting(true);
-    await new Promise((resolve) => window.setTimeout(resolve, 500));
-    resetDb();
+    try {
+      await resetDb();
+    } catch (error) {
+      toast('Could not reset demo data', { description: error instanceof Error ? error.message : undefined, variant: 'error' });
+      setResetting(false);
+      return;
+    }
     try {
       localStorage.removeItem(NOTIF_KEY);
       localStorage.removeItem('sahilms_notif_prefs');

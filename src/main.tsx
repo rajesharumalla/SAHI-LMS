@@ -19,7 +19,7 @@ function start() {
     root.render(
       <main className="mx-auto max-w-lg space-y-3 p-8">
         <h1 className="text-xl font-bold">Couldn’t load SAHI LMS</h1>
-        <p role="alert">{error instanceof Error ? error.message : 'The local data could not be initialized.'}</p>
+        <p role="alert">{error instanceof Error ? error.message : 'The demo workspace could not be initialized.'}</p>
         <button type="button" onClick={start} className="focus-ring rounded-lg bg-brand-700 px-4 py-2 text-white">Retry</button>
       </main>,
     );

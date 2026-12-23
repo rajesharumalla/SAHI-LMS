@@ -2,7 +2,7 @@
 
 > **Learn Today, Build Tomorrow.** A complete, frontend-only Learning Management System built for Indian schools and colleges, with dedicated **Admin**, **Teacher** and **Student** portals.
 
-SAHI LMS is a fully interactive demo: every screen, form, chart, table and workflow works end-to-end, backed by a realistic in-browser mock database. No backend or API keys are needed to run it — when you are ready for production, every data call goes through a small `Promise`-based service layer that is designed to be swapped for Supabase.
+SAHI LMS is an interactive school and college demo. You can run it with browser-local data or deploy it with a Supabase workspace that saves each visitor's fictional records.
 
 ---
 
@@ -29,7 +29,7 @@ SAHI LMS is a fully interactive demo: every screen, form, chart, table and workf
 | Animation | Framer Motion 11 |
 | Charts | Recharts 2 |
 | Icons | Lucide React |
-| Data | Promise-based mock services in `src/services` + `localStorage` persistence |
+| Data | Promise-based demo services with local or Supabase persistence |
 | Backend (placeholder) | `src/services/supabaseClient.ts` — ready for `@supabase/supabase-js` |
 
 ---
@@ -55,27 +55,29 @@ npm run preview
 npm run typecheck
 ```
 
-No environment variables are required for the demo. Copy `.env.example` to `.env.local` only when you start wiring a real Supabase project.
+No environment variables are required for the local demo.
 
 ### Demo sign-in
 
-Select Administrator, Teacher or Student and choose **Use demo account**. Students added in the administrator portal must change their starter password before opening their portal. Authentication and password changes run locally, and the mock database stores salted password hashes. Use localhost to run the demo.
+Select Administrator, Teacher or Student and choose **Use demo account**. Students added in the administrator portal must change their starter password before opening their portal. Use fictional records and passwords created for the demo.
 
-The remember option chooses device storage or tab storage for the session. The mock database, theme and language use local storage.
+The remember option chooses device or tab storage for the portal session. In hosted mode, the anonymous Supabase session links the browser to its demo workspace across reloads.
 
 ---
 
-## 🔐 Environment Variables (optional)
+## Deploy the Supabase-backed demo
 
-See `.env.example`:
+Apply the SQL migration in `supabase/migrations` to the demo project, then enable anonymous sign-ins in Supabase Authentication. Per-row permissions limit database access to the visitor that owns the workspace.
+
+In Vercel, import the repository with the **Vite** preset. Use `npm run build` and the `dist` output directory. Set these variables for Production and redeploy. For local testing of the hosted mode, use `.env.local`.
 
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-public-key
-VITE_USE_MOCK_API=true
+VITE_SUPABASE_ANON_KEY=your-supabase-publishable-key
+VITE_USE_MOCK_API=false
 ```
 
-These values are read in `src/services/supabaseClient.ts`. The app never crashes without them — `supabase` is a typed placeholder until you uncomment the real client.
+Use the Supabase Publishable or legacy anon key for `VITE_SUPABASE_ANON_KEY`. Keep secret and service-role keys out of the frontend. `VITE_USE_MOCK_API` is optional and defaults to the hosted mode when both Supabase values are set.
 
 ---
 
@@ -206,7 +208,7 @@ Imports use **relative paths** (`../../services/...`). The `@/*` alias exists in
 
 ## 🗄️ Mock Data Layer
 
-- **`src/services/mockSeed.ts`** builds deterministic school and college sample data. **`src/services/mockDb.ts`** stores it in `localStorage` under **`sahilms_mock_db_v1`**. First load seeds it; afterwards every mutation (`persistDb()`) is saved there.
+- **`src/services/mockSeed.ts`** builds fictional school and college records. **`src/services/mockDb.ts`** saves changes to either browser storage or the visitor's `sahi_demo_workspaces` row in Supabase.
 - **`simulate(handler, ms = 320)`** in `src/services/api.ts` wraps synchronous mock operations in a `Promise` with a small artificial latency so loading skeletons and spinners behave like a real network.
 - Services return **deep clones** so UI code cannot accidentally mutate the store.
 - **Resetting data:** every Profile page has *Profile & Settings → Security & demo → Reset demo data*. It calls `resetDb()` and restores the original seed. You can also clear the `sahilms_mock_db_v1` key from DevTools → Application → Local Storage.
@@ -238,14 +240,9 @@ Imports use **relative paths** (`../../services/...`). The `@/*` alias exists in
 
 ---
 
-## 🔄 Replacing Mock Services with Supabase
+## Moving from the demo to school accounts
 
-Every page imports only from `src/services/*` and every function returns a `Promise`. To go live:
-
-1. `npm install @supabase/supabase-js`
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to `.env.local`.
-3. Uncomment the client initialisation in `src/services/supabaseClient.ts`.
-4. Replace the body of each function below with the equivalent Supabase query — the TypeScript signatures and return shapes are the contract the UI already relies on, so **no component changes should be needed**.
+The hosted demo uses anonymous, isolated workspaces. A deployment for real schools requires individual authentication, shared tables and database permissions for each role. The service mapping below describes those additional changes.
 
 | Service file | Functions to replace | Reads / writes |
 | --- | --- | --- |
@@ -283,10 +280,8 @@ Every page imports only from `src/services/*` and every function returns a `Prom
 
 ## ⚠️ Known Demo Limitations
 
-- Data lives in **this browser's `localStorage` only** and is not shared between devices or users.
-- Authentication, file uploads, PDF generation and payments are **simulated** — no real money moves and no files leave the browser.
-- Passwords are not really changed on the Profile pages; forms validate and show a demo toast.
-- Changing your browser/device storage clears your demo changes back to the seed.
+- Hosted demo changes carry across reloads in the same browser. Clearing browser data or switching browsers starts a fresh workspace.
+- Portal accounts, file uploads, PDF generation and payments are simulations for fictional records. Demo password changes apply within the visitor's workspace.
 
 ---
 

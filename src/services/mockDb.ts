@@ -1,8 +1,9 @@
 import type { AuthCredential, MockDatabase } from '../types';
 import { DEFAULT_STUDENT_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { institutionForClass } from '../lib/programmes';
-import { clone, ServiceError } from './api';
+import { clone, configureHostedOperations, ServiceError, simulate } from './api';
 import { createSeedDatabase as buildSeed } from './mockSeed';
+import { supabase } from './supabaseClient';
 
 export { ACADEMIC_YEAR, addActivity, dateOnlyOffset, hoursFromNow } from './mockSeed';
 
@@ -133,6 +134,80 @@ async function migrate(original: LegacyDatabase): Promise<MockDatabase> {
 
 let cache: MockDatabase | undefined;
 let initializing: Promise<void> | undefined;
+let committed: StoredDatabase | undefined;
+let workspace: { ownerId: string; revision: number | null } | undefined;
+let pendingOperation = Promise.resolve();
+let dirty = false;
+
+function parseSnapshot(snapshot: unknown): StoredDatabase {
+  const saved = snapshot as StoredDatabase | null;
+  if (saved?.version !== DB_VERSION || !Array.isArray(saved.tables?.students)) {
+    throw new ServiceError('This demo workspace uses an unsupported data version.');
+  }
+  return saved;
+}
+
+async function loadWorkspace(ownerId: string) {
+  if (!supabase) return;
+  const { data, error } = await supabase.from('sahi_demo_workspaces')
+    .select('revision, snapshot').eq('owner_id', ownerId).maybeSingle();
+  if (error) throw new ServiceError('Could not load your demo workspace from Supabase. Please try again.');
+  const snapshot = data ? parseSnapshot(data.snapshot) : serialize(createSeedDatabase());
+  workspace = { ownerId, revision: data?.revision ?? null };
+  committed = snapshot;
+  cache = deserialize(snapshot);
+}
+
+async function saveWorkspace(snapshot: StoredDatabase) {
+  const client = supabase;
+  if (!client) return;
+  const { data: { session }, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw new ServiceError('Could not restore your demo session. Please reload the page.');
+  let ownerId = session?.user.id;
+  if (!ownerId) {
+    const { data, error } = await client.auth.signInAnonymously();
+    if (error || !data.user) throw new ServiceError('Could not start a demo session in Supabase. Please try again.');
+    ownerId = data.user.id;
+  }
+  if (workspace?.ownerId !== ownerId) {
+    const previousOwner = workspace?.ownerId;
+    await loadWorkspace(ownerId);
+    if (previousOwner || workspace?.revision != null) {
+      throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
+    }
+  }
+
+  const revision = workspace?.revision ?? null;
+  const table = client.from('sahi_demo_workspaces');
+  const write = revision === null
+    ? table.upsert({ owner_id: ownerId, snapshot }, { onConflict: 'owner_id', ignoreDuplicates: true })
+    : table.update({ revision: revision + 1, snapshot }).eq('owner_id', ownerId).eq('revision', revision);
+  const { data, error } = await write.select('revision').maybeSingle();
+  if (error || !data) {
+    await loadWorkspace(ownerId);
+    if (error) throw new ServiceError('Could not save your changes to Supabase. Please check the workspace before retrying.');
+    throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
+  }
+  workspace = { ownerId, revision: data.revision };
+  committed = snapshot;
+  cache = deserialize(snapshot);
+}
+
+function runHostedOperation<T>(handler: () => T | Promise<T>): Promise<T> {
+  const operation = pendingOperation.then(async () => {
+    dirty = false;
+    try {
+      const result = await handler();
+      if (dirty && cache) await saveWorkspace(serialize(cache));
+      return clone(result);
+    } catch (error) {
+      if (committed) cache = deserialize(committed);
+      throw error;
+    }
+  });
+  pendingOperation = operation.then(() => undefined, () => undefined);
+  return operation;
+}
 
 export function initializeMockDb(): Promise<void> {
   if (cache) return Promise.resolve();
@@ -141,6 +216,17 @@ export function initializeMockDb(): Promise<void> {
 }
 
 async function load() {
+  if (supabase) {
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error) throw new ServiceError('Could not restore your demo session. Please try again.');
+    if (session) await loadWorkspace(session.user.id);
+    else {
+      cache = createSeedDatabase();
+      committed = serialize(cache);
+    }
+    configureHostedOperations(runHostedOperation);
+    return;
+  }
   let saved: StoredDatabase | LegacyDatabase | null = null;
   try {
     const raw = localStorage.getItem(MOCK_STORAGE_KEY);
@@ -165,15 +251,20 @@ export function getDb(): MockDatabase {
 /** Commit all changes in a domain operation as a single snapshot. */
 export function persistDb(): void {
   if (!cache) return;
+  if (supabase) {
+    dirty = true;
+    return;
+  }
   try {
     localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(serialize(cache)));
   } catch { /* Demo data remains usable in memory when browser storage is unavailable. */ }
 }
 
-export function resetDb(): MockDatabase {
-  cache = createSeedDatabase();
-  persistDb();
-  return cache;
+export function resetDb(): Promise<void> {
+  return simulate(() => {
+    cache = createSeedDatabase();
+    persistDb();
+  }, 0);
 }
 
 export function readRecords<K extends ArrayTable>(table: K): Row<K>[] {

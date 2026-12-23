@@ -1,14 +1,10 @@
 /**
- * Auth service (browser-only simulation backed by the mock database).
+ * Demo portal sign-in within the visitor's workspace.
  *
  * Every sign-in, password change and admin password reset is persisted in the
- * mock database (`MockDatabase.credentials` in localStorage), so a student
+ * demo database, so a student
  * admitted by the admin can immediately sign in with the shared starter
  * password and later replace it with a personal one.
- *
- * Replace `login` with `supabase.auth.signInWithPassword` later and load the
- * user's profile + role from the `profiles` table. `changePassword` maps to
- * `supabase.auth.updateUser({ password })`.
  */
 import type { AuthCredential, AuthUser, Role } from '../types';
 import { getDb, persistDb } from './mockDb';
@@ -84,7 +80,10 @@ function buildUser(cred: AuthCredential): AuthUser {
  * Students may use either their roll number or their school email address.
  */
 export async function login(role: Role, identifier: string, password: string): Promise<AuthUser> {
-  await delay(650);
+  return simulate(() => signInToDemoPortal(role, identifier, password), 650);
+}
+
+async function signInToDemoPortal(role: Role, identifier: string, password: string): Promise<AuthUser> {
   const id = identifier.trim();
   if (!id) throw new ServiceError('Please enter your email address or roll number.');
   if (role === 'student') {

@@ -19,4 +19,4 @@ export * as transportService from './transportService';
 export * as hostelService from './hostelService';
 export * as dashboardService from './dashboardService';
 export * as api from './api';
-export { supabase, supabaseConfig, isSupabaseConfigured } from './supabaseClient';
+export { supabase, isSupabaseConfigured } from './supabaseClient';
