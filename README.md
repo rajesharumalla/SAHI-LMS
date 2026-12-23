@@ -1,288 +1,85 @@
-# SAHI LMS — Learning Management System
+<div align="center">
+  <img src="public/favicon.svg" alt="" width="64" height="64">
+  <h1>SAHI LMS</h1>
+  <p><strong>Learn Today. Build Tomorrow.</strong></p>
+  <p>A learning management system demo for Indian schools and colleges.</p>
+  <p><a href="https://sahi-lms.vercel.app/"><strong>Open the live demo</strong></a> · <a href="#explore-the-portals">Explore the portals</a> · <a href="#run-locally">Run locally</a></p>
+</div>
 
-> **Learn Today, Build Tomorrow.** A complete, frontend-only Learning Management System built for Indian schools and colleges, with dedicated **Admin**, **Teacher** and **Student** portals.
+[![SAHI LMS home page with a floating student dashboard preview](docs/screenshots/home.jpg)](https://sahi-lms.vercel.app/)
 
-SAHI LMS is an interactive school and college demo. You can run it with browser-local data or deploy it with a Supabase workspace that saves each visitor's fictional records.
+## Explore the portals
 
----
+On the [demo sign-in page](https://sahi-lms.vercel.app/login), select **Administrator**, **Teacher** or **Student**, then choose **Use demo account**. The demo starts with **64 fictional students, 20 faculty members and 25 courses**.
 
-## ✨ Highlights
+| Administrator | Teacher | Student |
+| --- | --- | --- |
+| [![Administrator dashboard showing attendance and fee totals](docs/screenshots/administrator.jpg)](docs/screenshots/administrator.jpg) | [![Teacher assignment queue with filters and grading actions](docs/screenshots/teacher-grading.jpg)](docs/screenshots/teacher-grading.jpg) | [![Student course player with lesson modules and progress](docs/screenshots/student-course.jpg)](docs/screenshots/student-course.jpg) |
+| Review attendance and fee collection. Manage students, faculty, exams, notices, library, transport and hostel allocations. | Review submissions, record marks and feedback, check teaching schedules and request leave. | Work through lesson modules, track progress, submit assignments and check attendance, results and fee balances. |
 
-- **Three role portals** — Administrator console, Teacher workspace and a rich Student portal, each with its own navigation, dashboard and role-guarded routes.
-- **64 demo students, 20 faculty, 25 courses** seeded deterministically around today's date, so timetables, dues, attendance and deadlines always look current.
-- **Indian education conventions out of the box** — ₹ (INR) formatting with lakh/crore grouping, DD/MM/YYYY dates, April–March academic year (`2026-27`), CBSE-style class/section names, UPI / card / net-banking / cash fee payments and Indian names, cities and phone numbers.
-- **Real workflows, not static mockups** — grade submissions, submit assignments, pay fee invoices and download receipts, mark lessons complete, issue and return library books, allocate hostel rooms and bus routes, publish exam results, publish/pin notices, approve or reject teacher leave, and more.
-- **Polished UX** — deep indigo + saffron palette, navy sidebar, light and dark mode, English/हिन्दी language toggle, responsive collapsible sidebar, skeleton loaders, toasts, empty/error states, validated forms, confirmation dialogs, Framer Motion transitions and Recharts visualisations.
-- **Accessible** — keyboard-friendly navigation, skip link, ARIA labelling on tabs/dialogs/icon buttons, visible focus rings and contrast-checked colours.
-- **No binary assets** — the logo, favicon, landing illustrations and course artwork are all inline SVG/CSS.
+**Try a workflow.** Sign in as **Teacher**, open **Assignments**, and grade a sample submission with marks and feedback. In the **Student** portal, open **Enrolled Courses** and mark a lesson complete. Both workflows use fictional records.
 
----
+The interface includes responsive layouts, light and dark themes, and English and Hindi navigation. The demo uses rupee formatting, day-first dates and an April-to-March academic year.
 
-## 🧱 Tech Stack
+## Built with
 
-| Layer | Choice |
+| Layer | Tools |
 | --- | --- |
-| Framework | React 18 + TypeScript 5.6 (strict mode) |
-| Build tool | Vite 6 |
-| Styling | Tailwind CSS 3.4 (custom `brand` indigo, `saffron`, `navy` palettes) |
-| Routing | React Router 6 (nested layouts + role guard) |
-| Animation | Framer Motion 11 |
-| Charts | Recharts 2 |
-| Icons | Lucide React |
-| Data | Promise-based demo services with local or Supabase persistence |
-| Backend (placeholder) | `src/services/supabaseClient.ts` — ready for `@supabase/supabase-js` |
+| Frontend | React, TypeScript, React Router |
+| Design and interaction | Tailwind CSS, Framer Motion, Lucide React |
+| Dashboards | Recharts |
+| Local development and builds | Vite, npm |
+| Demo persistence and hosting | Supabase Postgres, Supabase Auth, Vercel |
 
----
+Development was supported by OpenCode with DeepSeek V4 Flash and OpenAI Codex.
 
-## 🚀 Getting Started
+## Run locally
 
-**Prerequisites:** Node.js 18 or newer and npm.
+Use **Node.js 22 or later** and **npm**.
 
 ```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start the dev server (http://localhost:5173)
+git clone https://github.com/rajesharumalla/SAHI-LMS.git
+cd SAHI-LMS
+npm ci
 npm run dev
-
-# 3. Production build
-npm run build
-
-# 4. Preview the production build (http://localhost:4173)
-npm run preview
-
-# 5. Type-check only
-npm run typecheck
 ```
 
-No environment variables are required for the local demo.
+Open [localhost:5173](http://localhost:5173). With the default configuration, the app seeds fictional records and saves changes in browser storage. You can start the local demo immediately after installing the dependencies.
 
-### Demo sign-in
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run typecheck` | Check TypeScript |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Preview the production build locally |
 
-Select Administrator, Teacher or Student and choose **Use demo account**. Students added in the administrator portal must change their starter password before opening their portal. Use fictional records and passwords created for the demo.
+## Deploy with Supabase and Vercel
 
-The remember option chooses device or tab storage for the portal session. In hosted mode, the anonymous Supabase session links the browser to its demo workspace across reloads.
+1. Apply the [demo workspace migration](supabase/migrations/20261223000000_create_demo_workspaces.sql) to your Supabase project and enable anonymous sign-ins in Supabase Auth.
+2. Import the GitHub repository into Vercel. Use the **Vite** preset, `npm run build` as the build command and `dist` as the output directory.
+3. Set these variables in Vercel for **Production** and deploy. For a local connection to the hosted database, copy [the environment template](.env.example) to `.env.local` and fill in the same values.
 
----
-
-## Deploy the Supabase-backed demo
-
-Apply the SQL migration in `supabase/migrations` to the demo project, then enable anonymous sign-ins in Supabase Authentication. Per-row permissions limit database access to the visitor that owns the workspace.
-
-In Vercel, import the repository with the **Vite** preset. Use `npm run build` and the `dist` output directory. Set these variables for Production and redeploy. For local testing of the hosted mode, use `.env.local`.
-
-```env
+```dotenv
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-supabase-publishable-key
 VITE_USE_MOCK_API=false
 ```
 
-Use the Supabase Publishable or legacy anon key for `VITE_SUPABASE_ANON_KEY`. Keep secret and service-role keys out of the frontend. `VITE_USE_MOCK_API` is optional and defaults to the hosted mode when both Supabase values are set.
+`VITE_USE_MOCK_API` is optional. Set it to `true` for browser-local storage. Use the Supabase **publishable key** or legacy **anon key** for the frontend. Keep privileged keys on the server. The [Vercel configuration](vercel.json) routes direct links such as `/login` back to the React app.
 
----
+In the live demo, Supabase Auth assigns the browser an anonymous session. PostgreSQL saves changes in a demo workspace owned by that session, and row-level security restricts access to the owner. Changes carry across reloads in the same browser. Portal accounts, payments and file uploads are simulated for the fictional dataset.
 
-## 📁 Folder Structure
+## Connect an existing school backend
 
-```
-SAHI LMS LMS Project/
-├── index.html                  # HTML shell, Google Fonts, meta
-├── public/
-│   └── favicon.svg             # Inline SVG mark
-├── src/
-│   ├── main.tsx                # createRoot + AppProvider + App
-│   ├── App.tsx                 # Routes for public pages + 3 role portals (RequireRole guard)
-│   ├── index.css               # Tailwind layers + shared component classes
-│   ├── types/
-│   │   └── index.ts            # All domain types + MockDatabase shape
-│   ├── lib/
-│   │   ├── utils.ts            # formatINR, formatDate (DD/MM/YYYY), academic year, CSV/PDF helpers, cn()
-│   │   ├── i18n.ts             # English / Hindi dictionary + translate()
-│   │   ├── navigation.ts       # Sidebar items per role, homeForRole()
-│   │   ├── courseVisuals.ts    # Course icon lookup
-│   │   ├── activityMeta.ts     # Activity type → icon / tile / label
-│   │   ├── noticeMeta.ts       # Notice categories, event types, audience labels
-│   │   └── assignmentMeta.ts   # Assignment status meta, kanban columns, grade letters
-│   ├── context/
-│   │   └── AppContext.tsx      # auth session, theme, language, toasts
-│   ├── hooks/
-│   │   ├── useApi.ts           # loading / error / data / refetch for async services
-│   │   ├── useCountdown.ts     # due-date countdowns
-│   │   └── useDocumentTitle.ts # sets "<Page> · SAHI LMS"
-│   ├── components/
-│   │   ├── layout/
-│   │   │   ├── AppShell.tsx    # Sidebar + Topbar + animated <Outlet/> + footer
-│   │   │   ├── Sidebar.tsx     # Dark navy, collapsible desktop rail, mobile drawer
-│   │   │   └── Topbar.tsx      # Global search, notifications, theme, language, account menu
-│   │   └── ui/                 # Reusable kit (see below)
-│   ├── pages/
-│   │   ├── Landing.tsx         # Marketing landing page
-│   │   ├── Login.tsx           # Split-screen login with role selector + demo autofill
-│   │   ├── NotFound.tsx        # 404 page
-│   │   ├── admin/              # 14 admin pages
-│   │   ├── teacher/            # 6 teacher pages
-│   │   └── student/            # 13 student pages
-│   └── services/
-│       ├── api.ts              # simulate(), delay(), uid(), assert(), ServiceError, clone()
-│       ├── mockDb.ts           # Table mapping, migration, CRUD and localStorage
-│       ├── mockSeed.ts         # Synthetic school and college seed records
-│       ├── supabaseClient.ts   # Placeholder client + config
-│       ├── index.ts            # Barrel export (namespace per service)
-│       └── *Service.ts         # 14 domain services (auth, students, teachers, …)
-├── tailwind.config.js          # Palettes, shadows, fonts, animations
-├── vite.config.ts              # React plugin, dev port 5173
-├── tsconfig*.json
-└── package.json
-```
+The UI calls typed functions in [src/services](src/services). Use those functions to connect the screens to a school's existing API while keeping its database and account system in place.
 
-### Event handling note
+1. **Confirm the API contract.** Gather endpoint documentation, authentication requirements, a test environment and test accounts for each role.
+2. **Map the data to the UI.** Start with student records, attendance, fee balances, assignment grades and course modules. Match the API responses to the [frontend types](src/types/index.ts).
+3. **Verify each role.** Test reads, updates, loading states and errors with sample records. Enforce access permissions in the school backend.
 
-Imports use **relative paths** (`../../services/...`). The `@/*` alias exists in `tsconfig.app.json` for editor IntelliSense only — the Vite config does not resolve it, so keep using relative imports in new files.
-
----
-
-## 🧭 Pages & Routes
-
-### Public
-
-| Route | Page |
+| Repository path | What it contains |
 | --- | --- |
-| `/` | Landing page — hero, portals, features, stats, testimonials, CTA |
-| `/login` | Split-screen login (`?role=admin\|teacher\|student` preselects a portal) |
-| `*` | 404 — "This page has bunked the class!" |
-
-`RequireRole` redirects unauthenticated visitors to `/login` and sends signed-in users who open another role's portal back to their own home.
-
-### Student portal (`/student/*`)
-
-| Route | What it does |
-| --- | --- |
-| `/student` | Dashboard — greeting, next class, attendance ring, pending assignments, fee status, weekly study chart, notices |
-| `/student/activities` | Chronological activity timeline with type filters and CSV export |
-| `/student/courses` | Enrolled courses with progress rings, search and filter |
-| `/student/courses/:courseId` | Course player — modules, lessons (video/PDF/quiz), mark complete, discussions, course files |
-| `/student/assignments` | Table + Kanban views, status/course filters, countdowns |
-| `/student/assignments/:assignmentId` | Brief, submission upload (simulated), grade + feedback view |
-| `/student/attendance` | Monthly calendar with present/absent/holiday legend and subject-wise summary |
-| `/student/fees` | Invoice list, pay modal (UPI / card / net banking / cash, partial payments), receipt PDFs |
-| `/student/exams` | Datesheet, results with marks, grades, CGPA trend and subject performance |
-| `/student/timetable` | Weekly timetable with today highlighted and exam/period details |
-| `/student/library` | Catalogue, search, borrow/return state, due dates and fines, my loans |
-| `/student/notices` | Notice board with category filters, read/unread tracking, pinned items |
-| `/student/profile` | Profile hero, personal/guardian/academic info, theme, language, notification toggles, password (demo), reset data |
-
-### Admin portal (`/admin/*`)
-
-| Route | What it does |
-| --- | --- |
-| `/admin` | Dashboard — totals, fee collection chart, attendance chart, activity feed, notices, quick actions |
-| `/admin/students` | Searchable/filterable/sortable/paginated student register, add/edit modal, delete confirmation, `?new=1` deep link |
-| `/admin/students/:id` | Student profile tabs — personal, academic, fees, attendance, documents |
-| `/admin/teachers` | Faculty register with search, department/status filters, add/edit/delete, `?new=1` deep link |
-| `/admin/teachers/:id` | Teacher profile — details, timetable, assigned courses, leave approvals |
-| `/admin/courses` | Course catalogue, create/edit with modules & lessons, assign teacher, schedule slots, delete |
-| `/admin/finance` | Tabs: overview, invoices (record payment), payments, dues, fee structures, expenses; mock PDF receipts |
-| `/admin/reports` | Overview / academic / attendance / finance / faculty reports with charts, CSV and mock PDF exports |
-| `/admin/notices` | Publish notices, filter by category/audience/search, pin/unpin, delete |
-| `/admin/calendar` | Month grid, add/delete events (exam, holiday, event, sports, cultural, meeting…), upcoming list, day panel |
-| `/admin/library` | Book catalogue cards, add book, issue book, returns ledger |
-| `/admin/transport` | Bus routes, add route with dynamic stops, maintenance toggle, assign students, allocations table |
-| `/admin/hostel` | Blocks and rooms with bed occupancy, allocate/vacate rooms with gender compatibility |
-| `/admin/exams` | Exam schedule, publish/unpublish results, performance analytics charts and subject breakdown |
-
-### Teacher portal (`/teacher/*`)
-
-| Route | What it does |
-| --- | --- |
-| `/teacher` | Dashboard — hero with next class, KPI cards, today's schedule, grading queue, weekly pulse chart, my courses, notices, activity |
-| `/teacher/classes` | Assigned courses with stats, weekly slots, syllabus viewer |
-| `/teacher/assignments` | Grading workspace — status chips, search, course filter, grade modal (marks + feedback, quick-fill, validation), review graded |
-| `/teacher/timetable` | Weekly teaching grid grouped by day with today's status, CSVs export |
-| `/teacher/leaves` | Apply for leave (casual/sick/earned/comp-off), indicative balances, filterable history |
-| `/teacher/profile` | Teacher profile, professional summary, assigned courses, weekly load, leave history, preferences, security & demo reset |
-
-### Reusable UI kit (`src/components/ui/`)
-
-`Button` · `Card` / `CardHeader` · `Badge` · `Avatar` · `Logo` / `TricolourBar` · `Input` / `Select` / `Textarea` / `Field` · `Modal` · `ConfirmDialog` · `Tabs` · `Table` · `Pagination` · `StatCard` · `ProgressRing` / `ProgressBar` · `AnimatedCounter` · `Countdown` · `PageHeader` · `EmptyState` / `ErrorState` · `Skeleton` / `PageSkeleton` / `TableSkeleton` · `ToastViewport` · `ChartTooltip`
-
----
-
-## 🗄️ Mock Data Layer
-
-- **`src/services/mockSeed.ts`** builds fictional school and college records. **`src/services/mockDb.ts`** saves changes to either browser storage or the visitor's `sahi_demo_workspaces` row in Supabase.
-- **`simulate(handler, ms = 320)`** in `src/services/api.ts` wraps synchronous mock operations in a `Promise` with a small artificial latency so loading skeletons and spinners behave like a real network.
-- Services return **deep clones** so UI code cannot accidentally mutate the store.
-- **Resetting data:** every Profile page has *Profile & Settings → Security & demo → Reset demo data*. It calls `resetDb()` and restores the original seed. You can also clear the `sahilms_mock_db_v1` key from DevTools → Application → Local Storage.
-- Seeded records use stable ids: student `s1` (Aarav Sharma), teacher `t1` (Dr. Rohan Mehta), admin `admin-1`, courses `c1`–`c25`, assignments `a1`–`a9`.
-
-### Mock tables → future Supabase tables
-
-`MockDatabase` (in `src/types/index.ts`) maps one-to-one to proposed Postgres tables:
-
-| `MockDatabase` key | Suggested table | Notes |
-| --- | --- | --- |
-| `students` | `students` | plus `profiles` (auth user ↔ role) |
-| `teachers` | `teachers` | |
-| `courses` | `courses` | `modules` as `jsonb` or a `course_modules` + `lessons` pair |
-| `timetable` | `timetable_slots` | |
-| `enrollments` | `enrollments` | `completed_lesson_ids text[]` |
-| `assignments` | `assignments` | `submission` and `grade` as `jsonb` or separate tables |
-| `feeInvoices`, `payments`, `feeStructures`, `expenses` | `fee_invoices`, `payments`, `fee_structures`, `expenses` | |
-| `attendance` | `attendance_records` | unique `(student_id, date)` |
-| `exams`, `examResults` | `exams`, `exam_results` | |
-| `notices`, `events` | `notices`, `events` | |
-| `books`, `borrows` | `books`, `borrow_records` | |
-| `busRoutes`, `transportAllocations` | `bus_routes`, `transport_allocations` | |
-| `hostelBlocks`, `hostelAllocations` | `hostel_blocks`, `hostel_allocations` | rooms can stay `jsonb` |
-| `leaveRequests` | `leave_requests` | |
-| `activities` | `activities` | |
-| `discussions` | `discussion_posts` | replies as `jsonb` or `discussion_replies` |
-| `readNotices` | `notice_reads` | `(user_id, notice_id)` |
-
----
-
-## Moving from the demo to school accounts
-
-The hosted demo uses anonymous, isolated workspaces. A deployment for real schools requires individual authentication, shared tables and database permissions for each role. The service mapping below describes those additional changes.
-
-| Service file | Functions to replace | Reads / writes |
-| --- | --- | --- |
-| `authService.ts` | `login`, `requestPasswordReset` | `supabase.auth.signInWithPassword`; load role + `linkedId` from `profiles` |
-| `studentService.ts` | `listStudents`, `getStudentById`, `getStudentProfile`, `createStudent`, `updateStudent`, `deleteStudent`, `getClassSections` | `students`, `enrollments`, `assignments`, `fee_invoices`, `attendance_records`, `activities` |
-| `teacherService.ts` | `listTeachers`, `getTeacherById`, `getDepartments`, `createTeacher`, `updateTeacher`, `deleteTeacher`, `listLeaveRequests`, `applyLeave`, `reviewLeaveRequest`, `getTeacherProfile`, `getTeacherTimetable` | `teachers`, `leave_requests`, `courses`, `timetable_slots` |
-| `courseService.ts` | `listCourses`, `getCourseById`, `createCourse`, `updateCourse`, `deleteCourse`, `addScheduleSlot`, `deleteScheduleSlot`, `getStudentCourses`, `getStudentCourseDetail`, `markLessonComplete`, `getStudentTimetable` | `courses`, `timetable_slots`, `enrollments` (RPC `mark_lesson_complete` recommended) |
-| `assignmentService.ts` | `listAssignments`, `getAssignmentById`, `getAssignmentStats`, `submitAssignment`, `gradeAssignment` | `assignments` (+ storage bucket for uploads) |
-| `feeService.ts` | `listInvoices`, `listPayments`, `getPaymentById`, `listFeeStructures`, `listExpenses`, `createExpense`, `getFinanceSummary`, `getStudentFees`, `payInvoice` | `fee_invoices`, `payments`, `fee_structures`, `expenses` (use an RPC/transaction for `payInvoice`) |
-| `attendanceService.ts` | `getStudentAttendance` | `attendance_records` |
-| `examService.ts` | `listExams`, `createExam`, `toggleExamResults`, `getStudentResults`, `getExamPerformance` | `exams`, `exam_results` |
-| `noticeService.ts` | `listNotices`, `createNotice`, `toggleNoticePin`, `deleteNotice`, `getReadNoticeIds`, `markNoticeRead`, `markAllNoticesRead`, `listEvents`, `createEvent`, `deleteEvent`, `listActivities` | `notices`, `events`, `activities`, `notice_reads` |
-| `libraryService.ts` | `listBooks`, `listCategories`, `listBorrows`, `issueBook`, `returnBook`, `addBook`, `deleteBook` | `books`, `borrow_records` (RPC for issue/return to keep copies in sync) |
-| `transportService.ts` | `listRoutes`, `createRoute`, `updateRouteStatus`, `deleteRoute`, `listTransportAllocations`, `assignStudentToRoute`, `unassignTransportAllocation` | `bus_routes`, `transport_allocations` |
-| `hostelService.ts` | `listHostelBlocks`, `listHostelAllocations`, `allocateRoom`, `vacateAllocation` | `hostel_blocks`, `hostel_allocations` |
-| `dashboardService.ts` | `getAdminDashboard`, `getTeacherDashboard`, `getStudentWeeklyActivity` | Aggregate queries or Postgres views/RPCs |
-| `discussionService.ts` | `listDiscussions`, `addDiscussion`, `addReply`, `toggleLike` | `discussion_posts` |
-| `api.ts` | `simulate` (latency wrapper) | Remove or bypass once real calls are used |
-| `mockDb.ts` | `getDb`, `persistDb`, `resetDb`, `createSeedDatabase` | Delete after migration (also remove the "Reset demo data" cards) |
-
-**Suggested hardening when moving to Supabase:** enable Row Level Security on every table (students read own rows, teachers read their courses/students, admins full access), move fee payments and library issue/return into transactional RPCs, store real uploads in Supabase Storage buckets (`assignments`, `lesson-files`, `documents`) and replace the placeholder PDF generator (`downloadMockPdf`) with signed URLs.
-
----
-
-## 🎨 Design System
-
-- **Palette:** deep indigo `brand` (`#4338ca` family), saffron `saffron` accents, deep navy `navy` sidebar (`#070b18`–`#1e1b4b` range), emerald for success, amber for pending, rose for danger, plus a subtle tricolour bar in logo/footer accents.
-- **Typography:** Plus Jakarta Sans (Google Fonts) with tabular numerals for marks and amounts.
-- **Dark mode:** class-based (`dark` on `<html>`), persisted under `sahilms_theme`; follows the OS preference on first visit.
-- **Language:** English and Hindi for navigation, topbar, landing and common labels, persisted under `sahilms_lang`.
-- **Conventions:** `card` / `card-hover` helpers, `input-base`, `focus-ring`, `icon-tile`, `PageHeader` on every page, `PageSkeleton` during first load, `ErrorState` with retry, `EmptyState` with a next action, `toast()` on every mutation.
-- **Exports:** CSV via `downloadTextFile()`; receipts and report summaries via `downloadMockPdf()` (opens a print-ready window).
-
----
-
-## ⚠️ Known Demo Limitations
-
-- Hosted demo changes carry across reloads in the same browser. Clearing browser data or switching browsers starts a fresh workspace.
-- Portal accounts, file uploads, PDF generation and payments are simulations for fictional records. Demo password changes apply within the visitor's workspace.
-
----
-
-Built with ❤️ for Indian schools and colleges — **SAHI LMS · Learn · Build · Grow**.
+| [src/pages](src/pages) | Home, sign-in and the three role portals |
+| [src/components](src/components) | Shared layout, navigation and UI components |
+| [src/services](src/services) | Data access, demo workflows and Supabase persistence |
+| [supabase/migrations](supabase/migrations) | Database schema and access policy for demo workspaces |
