@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 import { Skeleton } from './Skeleton';
 import { EmptyState } from './EmptyState';
+import { tr, useLanguage } from '../../lib/tr';
 
 export interface Column<T> {
   key: string;
@@ -40,6 +41,7 @@ export interface TableProps<T> {
 export function Table<T>({
   columns, data, rowKey, onRowClick, loading = false, skeletonRows = 6, empty, sort, onSortChange, caption, className,
 }: TableProps<T>) {
+  useLanguage();
   const alignClass = (align?: 'left' | 'center' | 'right') => (align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left');
 
   const toggleSort = (column: Column<T>) => {
@@ -49,18 +51,18 @@ export function Table<T>({
   };
 
   return (
-    <div className={cn('focus-ring relative min-w-0 overflow-x-auto', className)} role="region" aria-label={caption ?? 'Table results'} tabIndex={0}>
+    <div className={cn('focus-ring relative min-w-0 overflow-x-auto', className)} role="region" aria-label={caption ?? tr('Table results')} tabIndex={0}>
       <table className="w-full min-w-[720px] border-collapse text-sm">
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
-          <tr className="border-b border-slate-200/80 dark:border-slate-800">
+          <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950/40">
             {columns.map((column) => {
               const activeSort = Boolean(column.sortKey && sort?.key === column.sortKey);
               const SortIcon = activeSort ? (sort?.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
               return (
                 <th
                   key={column.key} scope="col"
-                  className={cn('whitespace-nowrap px-3 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 first:pl-5 last:pr-5 dark:text-slate-400', alignClass(column.align), column.headerClassName)}
+                  className={cn('whitespace-nowrap px-3 py-3 text-sm font-medium text-slate-600 first:pl-5 last:pr-5 dark:text-slate-300', alignClass(column.align), column.headerClassName)}
                   aria-sort={activeSort ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
                   {column.sortKey && onSortChange ? (
@@ -68,10 +70,10 @@ export function Table<T>({
                       type="button" onClick={() => toggleSort(column)}
                       className={cn('focus-ring inline-flex items-center gap-1.5 rounded-md transition hover:text-brand-600 dark:hover:text-brand-300', activeSort && 'text-brand-600 dark:text-brand-300')}
                     >
-                      {column.header}
+                      {typeof column.header === 'string' ? tr(column.header) : column.header}
                       <SortIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
-                  ) : column.header || <span className="sr-only">Actions</span>}
+                  ) : (typeof column.header === 'string' ? tr(column.header) : column.header) || <span className="sr-only">{tr('Actions')}</span>}
                 </th>
               );
             })}
@@ -91,7 +93,7 @@ export function Table<T>({
           ) : data.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-4 py-6">
-                {empty ?? <EmptyState compact title="No records found" description="Try adjusting your search or filters." />}
+                {empty ?? <EmptyState compact title={tr('No records found')} description={tr('Try adjusting your search or filters.')} />}
               </td>
             </tr>
           ) : (
@@ -112,7 +114,7 @@ export function Table<T>({
                 )}
               >
                 {columns.map((column) => (
-                  <td key={column.key} className={cn('px-3 py-3.5 align-middle text-slate-700 first:pl-5 last:pr-5 dark:text-slate-200', alignClass(column.align), column.className)}>
+                  <td key={column.key} className={cn('px-3 py-3 align-middle text-slate-700 first:pl-5 last:pr-5 dark:text-slate-200', alignClass(column.align), column.className)}>
                     {column.render(row)}
                   </td>
                 ))}

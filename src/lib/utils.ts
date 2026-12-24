@@ -1,4 +1,5 @@
 /** Small shared helpers used across the SAHI LMS UI. */
+import { tr } from './i18n';
 
 /** Join truthy class names. */
 export function cn(...classes: Array<string | false | null | undefined>): string {
@@ -135,16 +136,16 @@ export const AVATAR_COLORS: Record<string, string> = {
   teal: 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-200',
 };
 
-/** Gradient presets for courses. */
+/** Flat tints (with a matching ink colour) for course covers and icon tiles. */
 export const COURSE_GRADIENTS: Record<string, string> = {
-  indigo: 'from-indigo-500 via-indigo-600 to-blue-600',
-  sky: 'from-sky-400 via-sky-500 to-blue-600',
-  violet: 'from-violet-500 via-purple-600 to-fuchsia-600',
-  emerald: 'from-emerald-400 via-emerald-500 to-teal-600',
-  rose: 'from-rose-400 via-rose-500 to-pink-600',
-  amber: 'from-amber-400 via-orange-500 to-saffron-600',
-  teal: 'from-teal-400 via-teal-500 to-cyan-600',
-  orange: 'from-orange-400 via-saffron-500 to-rose-500',
+  indigo: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200',
+  sky: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
+  violet: 'bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200',
+  emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+  rose: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200',
+  amber: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+  teal: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-200',
+  orange: 'bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-200',
 };
 
 export const COURSE_SOFT_BG: Record<string, string> = {
@@ -178,12 +179,12 @@ export function timeAgo(input: string | number | Date): string {
   const diff = Date.now() - asDate(input).getTime();
   const abs = Math.abs(diff);
   const mins = Math.round(abs / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return tr('just now');
+  if (mins < 60) return tr('{0} min ago', mins);
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} hr${hours > 1 ? 's' : ''} ago`;
+  if (hours < 24) return hours > 1 ? tr('{0} hrs ago', hours) : tr('{0} hr ago', hours);
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} day${days > 1 ? 's' : ''} ago`;
+  if (days < 30) return days > 1 ? tr('{0} days ago', days) : tr('{0} day ago', days);
   return formatDate(input);
 }
 

@@ -15,21 +15,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-indigo hover:from-brand-700 hover:to-brand-600',
-  secondary: 'bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200 dark:hover:bg-brand-500/25',
-  outline: 'border border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:bg-brand-50/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-500/50 dark:hover:bg-slate-800',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700',
+  secondary: 'bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-500/20 dark:text-brand-200 dark:hover:bg-brand-500/25',
+  outline: 'border border-slate-300 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
   ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
-  danger: 'bg-rose-700 text-white shadow-sm hover:bg-rose-800',
-  saffron: 'bg-gradient-to-r from-saffron-700 to-orange-700 text-white shadow-glow hover:from-saffron-800 hover:to-orange-800',
-  success: 'bg-emerald-700 text-white shadow-sm hover:bg-emerald-800',
+  danger: 'bg-rose-600 text-white hover:bg-rose-700',
+  saffron: 'bg-brand-600 text-white hover:bg-brand-700',
+  success: 'bg-emerald-600 text-white hover:bg-emerald-700',
   dark: 'bg-navy-900 text-white hover:bg-navy-800 dark:bg-white dark:text-navy-900 dark:hover:bg-slate-200',
 };
 
 const sizes: Record<ButtonSize, string> = {
-  xs: 'h-8 gap-1.5 rounded-lg px-2.5 text-xs',
-  sm: 'h-9 gap-1.5 rounded-lg px-3.5 text-[13px]',
-  md: 'h-11 gap-2 rounded-xl px-5 text-sm',
-  lg: 'h-12 gap-2 rounded-xl px-6 text-[15px]',
+  xs: 'h-8 gap-1.5 rounded-lg px-3 text-sm',
+  sm: 'h-9 gap-2 rounded-xl px-3 text-sm',
+  md: 'h-10 gap-2 rounded-xl px-4 text-sm',
+  lg: 'h-12 gap-2 rounded-xl px-5 text-[15px]',
   icon: 'h-10 w-10 rounded-xl p-0',
 };
 
@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'focus-ring inline-flex select-none items-center justify-center whitespace-nowrap font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 ',
+        'focus-ring inline-flex select-none items-center justify-center whitespace-nowrap font-medium transition-[color,background-color,border-color,transform] duration-150 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:enabled:active:scale-100',
         variants[variant], sizes[size], fullWidth && 'w-full', className,
       )}
       {...rest}

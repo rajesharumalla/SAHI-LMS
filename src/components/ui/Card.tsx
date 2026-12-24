@@ -33,8 +33,8 @@ export function CardHeader({
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{subtitle}</p>}
+          <h2 className="text-[17px] font-semibold leading-snug tracking-[-0.012em] text-slate-900 dark:text-white">{title}</h2>
+          {subtitle && <p className="mt-0.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{subtitle}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}

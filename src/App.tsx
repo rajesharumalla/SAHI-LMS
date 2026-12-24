@@ -6,6 +6,7 @@ import { homeForRole } from './lib/navigation';
 import type { Role } from './types';
 import { AppShell } from './components/layout/AppShell';
 import { ToastViewport } from './components/ui/Toast';
+import { TricolourBackdrop } from './components/ui/TricolourBackdrop';
 
 // Public pages
 import Landing from './pages/Landing';
@@ -67,8 +68,8 @@ function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   if (user.role !== role) {
     return <Navigate to={homeForRole(user.role)} replace />;
   }
-  if (role === 'student' && user.passwordIsDefault && location.pathname !== '/student/change-password') {
-    return <Navigate to="/student/change-password" replace state={{ from: location.pathname + location.search + location.hash }} />;
+  if (role !== 'admin' && user.passwordIsDefault && location.pathname !== `/${role}/change-password`) {
+    return <Navigate to={`/${role}/change-password`} replace state={{ from: location.pathname + location.search + location.hash }} />;
   }
   return <>{children}</>;
 }
@@ -81,12 +82,14 @@ function PortalLayout() {
 export default function App() {
   return (
     <MotionConfig reducedMotion="user">
+      <TricolourBackdrop />
     <BrowserRouter>
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/student/change-password" element={<RequireRole role="student"><ChangeStarterPassword /></RequireRole>} />
+        <Route path="/teacher/change-password" element={<RequireRole role="teacher"><ChangeStarterPassword /></RequireRole>} />
 
         {/* Student portal */}
         <Route

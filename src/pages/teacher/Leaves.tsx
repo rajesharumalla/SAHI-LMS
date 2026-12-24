@@ -20,6 +20,7 @@ import { ProgressBar } from '../../components/ui/Progress';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { tr } from '../../lib/tr';
 
 type LeaveType = LeaveRequest['type'];
 type FilterId = 'all' | LeaveRequest['status'];
@@ -67,10 +68,10 @@ function dayCount(fromDate: string, toDate: string): number {
 
 function validateLeave(f: LeaveForm): Partial<Record<keyof LeaveForm, string>> {
   const e: Partial<Record<keyof LeaveForm, string>> = {};
-  if (!f.fromDate) e.fromDate = 'Please select the first day of leave.';
-  if (!f.toDate) e.toDate = 'Please select the last day of leave.';
-  else if (f.fromDate && f.toDate < f.fromDate) e.toDate = 'End date cannot be before the start date.';
-  if (f.reason.trim().length < 10) e.reason = 'Please give a brief reason (at least 10 characters).';
+  if (!f.fromDate) e.fromDate = tr('Please select the first day of leave.');
+  if (!f.toDate) e.toDate = tr('Please select the last day of leave.');
+  else if (f.fromDate && f.toDate < f.fromDate) e.toDate = tr('End date cannot be before the start date.');
+  if (f.reason.trim().length < 10) e.reason = tr('Please give a brief reason (at least 10 characters).');
   return e;
 }
 
@@ -140,7 +141,7 @@ export default function TeacherLeaves() {
     const errs = validateLeave(form);
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
-      setFormError('Please fix the highlighted fields before submitting.');
+      setFormError(tr('Please fix the highlighted fields before submitting.'));
       return;
     }
     setSaving(true);
@@ -151,8 +152,8 @@ export default function TeacherLeaves() {
     try {
       const created = await applyLeave(payload);
       await refetch();
-      toast('Leave request submitted', {
-        description: `${created.type} for ${dayCount(created.fromDate, created.toDate)} day${dayCount(created.fromDate, created.toDate) === 1 ? '' : 's'} is now pending approval.`,
+      toast(tr('Leave request submitted'), {
+        description: tr('{0} for {1} day{2} is now pending approval.', tr(created.type), dayCount(created.fromDate, created.toDate), dayCount(created.fromDate, created.toDate) === 1 ? '' : 's'),
         variant: 'success',
       });
       setFilter('all');
@@ -160,7 +161,7 @@ export default function TeacherLeaves() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'The leave request could not be submitted. Please try again.';
       setFormError(message);
-      toast('Could not apply for leave', { description: message, variant: 'error' });
+      toast(tr('Could not apply for leave'), { description: message, variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -169,8 +170,8 @@ export default function TeacherLeaves() {
   if (error && !data) {
     return (
       <div>
-        <PageHeader title="Leave Requests" description="Apply for leave and track approval status." />
-        <Card className="p-6"><ErrorState title="Couldn’t load leave requests" message={error} onRetry={refetch} /></Card>
+        <PageHeader title={tr('Leave Requests')} description={tr('Apply for leave and track approval status.')} />
+        <Card className="p-6"><ErrorState title={tr('Couldn’t load leave requests')} message={error} onRetry={refetch} /></Card>
       </div>
     );
   }
@@ -178,25 +179,24 @@ export default function TeacherLeaves() {
   return (
     <div>
       <PageHeader
-        title="Leave Requests"
-        description="Apply for casual, sick, earned or compensatory leave and follow the status of each request — approvals are handled by the principal’s office."
-        actions={<Button size="sm" icon={Plus} onClick={openApply}>Apply for leave</Button>}
+        title={tr('Leave Requests')}
+        description={tr('Apply for casual, sick, earned or compensatory leave and follow the status of each request. Approvals are handled by the principal’s office.')}
+        actions={<Button size="sm" icon={Plus} onClick={openApply}>{tr('Apply for leave')}</Button>}
       />
 
       {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Pending approval', value: String(counts.pending), sub: pendingDays > 0 ? `${pendingDays} day${pendingDays === 1 ? '' : 's'} awaiting review` : 'Nothing awaiting review', icon: Clock, tile: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300' },
-          { label: 'Approved requests', value: String(counts.approved), sub: `${totalApprovedDays} leave day${totalApprovedDays === 1 ? '' : 's'} taken`, icon: CheckCircle2, tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
-          { label: 'Declined requests', value: String(counts.rejected), sub: 'Not counted against balance', icon: XCircle, tile: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300' },
-          { label: 'Total requests', value: String(counts.all), sub: 'Since joining', icon: FileText, tile: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
+          { label: tr('Pending approval'), value: String(counts.pending), sub: pendingDays > 0 ? tr('{0} day{1} awaiting review', pendingDays, pendingDays === 1 ? '' : 's') : tr('Nothing awaiting review'), icon: Clock, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Approved requests'), value: String(counts.approved), sub: tr('{0} leave day{1} taken', totalApprovedDays, totalApprovedDays === 1 ? '' : 's'), icon: CheckCircle2, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Declined requests'), value: String(counts.rejected), sub: tr('Not counted against balance'), icon: XCircle, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Total requests'), value: String(counts.all), sub: tr('Since joining'), icon: FileText, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
         ].map((s) => (
           <Card key={s.label} className="flex items-center gap-4 p-4">
-            <span className={cn('icon-tile', s.tile)}><s.icon className="h-5 w-5" aria-hidden="true" /></span>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{s.label}</p>
-              <p className="mt-0.5 font-display text-2xl font-extrabold leading-none text-slate-900 dark:text-white">{s.value}</p>
-              <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">{s.sub}</p>
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
         ))}
@@ -206,10 +206,9 @@ export default function TeacherLeaves() {
         {/* Balance card */}
         <Card className="p-5 sm:p-6 xl:col-span-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><CalendarDays className="h-[18px] w-[18px]" aria-hidden="true" /></span>
             <div>
-              <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Leave balance</h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">Indicative annual entitlement (demo)</p>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Leave balance')}</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Indicative annual entitlement (demo)')}</p>
             </div>
           </div>
           <ul className="mt-5 space-y-4">
@@ -221,20 +220,17 @@ export default function TeacherLeaves() {
               return (
                 <li key={tp}>
                   <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-slate-700 dark:text-slate-200">{tp}</span>
-                    <span className="font-semibold tabular-nums text-slate-500 dark:text-slate-400">
-                      <strong className={cn('font-extrabold', left === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100')}>{left}</strong> of {total} left
-                    </span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">{tr(tp)}</span>
+                    <span className="font-medium tabular-nums text-slate-500 dark:text-slate-300">
+                      <strong className={cn('font-semibold', left === 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-100')}>{left}</strong>{' '}{tr('of {0} left', total)}</span>
                   </div>
-                  <ProgressBar value={pct} height="sm" label={`${tp} used`} barClassName={pct >= 100 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-gradient-to-r from-brand-500 to-indigo-400'} />
+                  <ProgressBar value={pct} height="sm" label={tr('{0} used', tr(tp))} barClassName={pct >= 100 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-brand-400'} />
                 </li>
               );
             })}
           </ul>
-          <p className="mt-5 flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />
-            Balances are illustrative for this demo and count only approved leave. Pending requests are not deducted until approved.
-          </p>
+          <p className="mt-5 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
+            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />{tr('Balances are illustrative for this demo and count only approved leave. Pending requests are not deducted until approved.')}</p>
         </Card>
 
         {/* History */}
@@ -242,22 +238,21 @@ export default function TeacherLeaves() {
           <Card className="overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-saffron-600 dark:bg-orange-500/15 dark:text-orange-300"><CalendarOff className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">My leave requests</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Newest applications first</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('My leave requests')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Newest applications first')}</p>
                 </div>
               </div>
-              <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto" role="group" aria-label="Filter leave requests">
+              <div className="no-scrollbar flex max-w-full gap-1.5 overflow-x-auto" role="group" aria-label={tr('Filter leave requests')}>
                 {FILTERS.map((f) => (
                   <button
                     key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
                     className={cn(
-                      'focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition',
-                      filter === f.id ? 'bg-brand-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                      'focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                      filter === f.id ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
                     )}
                   >
-                    {f.label} <span className="opacity-70">{counts[f.id]}</span>
+                    {tr(f.label)} <span>{counts[f.id]}</span>
                   </button>
                 ))}
               </div>
@@ -268,9 +263,9 @@ export default function TeacherLeaves() {
             ) : filtered.length === 0 ? (
               <EmptyState
                 icon={CalendarOff}
-                title={leaves.length === 0 ? 'No leave requests yet' : `No ${filter} requests`}
-                description={leaves.length === 0 ? 'Need a day off? Apply for leave and it will be sent to the principal’s office for approval.' : 'Try a different filter to see your other requests.'}
-                action={leaves.length === 0 ? <Button size="sm" icon={Plus} onClick={openApply}>Apply for leave</Button> : <Button size="sm" variant="outline" onClick={() => setFilter('all')}>Show all requests</Button>}
+                title={leaves.length === 0 ? tr('No leave requests yet') : tr('No {0} requests', tr(filter))}
+                description={leaves.length === 0 ? tr('Need a day off? Apply for leave and it will be sent to the principal’s office for approval.') : tr('Try a different filter to see your other requests.')}
+                action={leaves.length === 0 ? <Button size="sm" icon={Plus} onClick={openApply}>{tr('Apply for leave')}</Button> : <Button size="sm" variant="outline" onClick={() => setFilter('all')}>{tr('Show all requests')}</Button>}
               />
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -289,22 +284,19 @@ export default function TeacherLeaves() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-bold text-slate-900 dark:text-white">{leave.type}</p>
-                            <Badge variant="slate">{days} day{days === 1 ? '' : 's'}</Badge>
+                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(leave.type)}</p>
+                            <Badge variant="slate">{tr('{0} day{1}', days, days === 1 ? '' : 's')}</Badge>
                           </div>
-                          <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+                          <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                             <CalendarDays className="h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
                             {formatDate(parseISODate(leave.fromDate))}
                             {leave.toDate !== leave.fromDate && <> <span aria-hidden="true">→</span> {formatDate(parseISODate(leave.toDate))}</>}
                           </p>
                           <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-600 dark:text-slate-300">{leave.reason}</p>
-                          <p className="mt-1.5 text-[11px] text-slate-600 dark:text-slate-400">
-                            Applied {formatDate(new Date(leave.appliedOn))}
-                            {leave.reviewedBy ? ` · Reviewed by ${leave.reviewedBy}` : ''}
-                          </p>
+                          <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">{tr('Applied {0}{1}', formatDate(new Date(leave.appliedOn)), leave.reviewedBy ? tr(' · Reviewed by {0}', leave.reviewedBy) : '')}</p>
                         </div>
                       </div>
-                      <Badge variant={meta.variant} icon={StatusIcon} size="md" className="self-start">{meta.label}</Badge>
+                      <Badge variant={meta.variant} icon={StatusIcon} size="md" className="self-start">{tr(meta.label)}</Badge>
                     </motion.li>
                   );
                 })}
@@ -317,53 +309,51 @@ export default function TeacherLeaves() {
       {/* ------------------------------- Apply modal ------------------------------ */}
       <Modal
         open={formOpen} onClose={() => { if (!saving) setFormOpen(false); }}
-        title="Apply for leave" description="Your request goes to the principal’s office. You’ll see the decision on this page once it is reviewed."
+        title={tr('Apply for leave')} description={tr('Your request goes to the principal’s office. You’ll see the decision on this page once it is reviewed.')}
         size="lg" closeOnBackdrop={!saving}
         footer={
           <>
-            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" form="leave-form" icon={Send} loading={saving}>{saving ? 'Submitting…' : 'Submit request'}</Button>
+            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>{tr('Cancel')}</Button>
+            <Button type="submit" form="leave-form" icon={Send} loading={saving}>{saving ? tr('Submitting…') : tr('Submit request')}</Button>
           </>
         }
       >
         <form id="leave-form" onSubmit={handleApply} noValidate className="space-y-4">
           {formError && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-              <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {formError}
+            <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+              <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(formError)}
             </div>
           )}
-          <Field label="Leave type" htmlFor="lv-type" hint={`${selectedLeft} of ${ENTITLEMENT[form.type]} day${ENTITLEMENT[form.type] === 1 ? '' : 's'} remaining this year`} required>
+          <Field label={tr('Leave type')} htmlFor="lv-type" hint={tr('{0} of {1} day{2} remaining this year', selectedLeft, ENTITLEMENT[form.type], ENTITLEMENT[form.type] === 1 ? '' : 's')} required>
             <Select id="lv-type" value={form.type} disabled={saving} onChange={(e) => setField('type', e.target.value as LeaveType)}>
-              {LEAVE_TYPES.map((tp) => <option key={tp} value={tp}>{tp}</option>)}
+              {LEAVE_TYPES.map((tp) => <option key={tp} value={tp}>{tr(tp)}</option>)}
             </Select>
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="From date" htmlFor="lv-from" error={errors.fromDate} required>
+            <Field label={tr('From date')} htmlFor="lv-from" error={errors.fromDate} required>
               <Input id="lv-from" type="date" value={form.fromDate} error={Boolean(errors.fromDate)} disabled={saving} onChange={(e) => setField('fromDate', e.target.value)} />
             </Field>
-            <Field label="To date" htmlFor="lv-to" error={errors.toDate} required>
+            <Field label={tr('To date')} htmlFor="lv-to" error={errors.toDate} required>
               <Input id="lv-to" type="date" value={form.toDate} min={form.fromDate || undefined} error={Boolean(errors.toDate)} disabled={saving} onChange={(e) => setField('toDate', e.target.value)} />
             </Field>
           </div>
           {formDays > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50/70 px-3.5 py-2.5 text-xs font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-200">
-              <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" /> Duration: {formDays} day{formDays === 1 ? '' : 's'}</span>
-              <span className={cn('text-[11px] font-bold', formDays > selectedLeft ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600/80 dark:text-brand-300/80')}>
-                {formDays > selectedLeft ? `Exceeds your indicative balance by ${formDays - selectedLeft} day${formDays - selectedLeft === 1 ? '' : 's'}` : `${selectedLeft - formDays} day${selectedLeft - formDays === 1 ? '' : 's'} would remain`}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-50/70 px-4 py-2 text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-200">
+              <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Duration: {0} day{1}', formDays, formDays === 1 ? '' : 's')}</span>
+              <span className={cn('text-xs font-semibold', formDays > selectedLeft ? 'text-rose-600 dark:text-rose-400' : 'text-brand-700 dark:text-brand-300')}>
+                {formDays > selectedLeft ? tr('Exceeds your indicative balance by {0} day{1}', formDays - selectedLeft, formDays - selectedLeft === 1 ? '' : 's') : tr('{0} day{1} would remain', selectedLeft - formDays, selectedLeft - formDays === 1 ? '' : 's')}
               </span>
             </div>
           )}
-          <Field label="Reason" htmlFor="lv-reason" error={errors.reason} hint={`${form.reason.trim().length} characters · minimum 10`} required>
+          <Field label={tr('Reason')} htmlFor="lv-reason" error={errors.reason} hint={tr('{0} characters · minimum 10', form.reason.trim().length)} required>
             <Textarea
               id="lv-reason" rows={3} value={form.reason} error={Boolean(errors.reason)} disabled={saving}
               onChange={(e) => setField('reason', e.target.value)}
-              placeholder="e.g. Attending a family function out of town / medical rest advised by doctor…"
+              placeholder={tr('e.g. Attending a family function out of town / medical rest advised by doctor…')}
             />
           </Field>
-          <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
-            <Clock className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />
-            Requests are usually reviewed within one working day. Please inform your class students about any planned absence once approved.
-          </p>
+          <p className="flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/50 dark:text-slate-300">
+            <Clock className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />{tr('Requests are usually reviewed within one working day. Please inform your class students about any planned absence once approved.')}</p>
         </form>
       </Modal>
     </div>

@@ -18,7 +18,9 @@ import { Button } from '../../components/ui/Button';
 import { ProgressRing, ProgressBar } from '../../components/ui/Progress';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
+import { AttendancePlanner } from '../../components/learning/AttendancePlanner';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { tr } from '../../lib/tr';
 
 const STATUS_META: Record<AttendanceStatus, { label: string; variant: BadgeVariant; cell: string; dot: string; text: string; soft: string; icon: typeof CheckCircle2; note: string }> = {
   present: {
@@ -31,7 +33,7 @@ const STATUS_META: Record<AttendanceStatus, { label: string; variant: BadgeVaria
     label: 'Late', variant: 'amber',
     cell: 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-400 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25',
     dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400', soft: 'bg-amber-50 dark:bg-amber-500/10',
-    icon: Clock, note: 'Arrived late — counted as attended, but try to be on time.',
+    icon: Clock, note: 'Arrived late, counted as attended, but try to be on time.',
   },
   absent: {
     label: 'Absent', variant: 'rose',
@@ -107,14 +109,14 @@ export default function StudentAttendance() {
     const rows = [...records].sort((a, b) => a.date.localeCompare(b.date)).map((r) => [formatDate(parseISODate(r.date)), DAY_NAMES[parseISODate(r.date).getDay()], STATUS_META[r.status].label]);
     const csv = [header, ...rows].map((row) => row.map((c) => `"${c}"`).join(',')).join('\n');
     downloadTextFile('sahilms-attendance.csv', csv);
-    toast('Attendance exported', { description: `${records.length} attendance records saved as CSV.`, variant: 'success' });
+    toast(tr('Attendance exported'), { description: tr('{0} attendance records saved as CSV.', records.length), variant: 'success' });
   };
 
   if (loading && !data) return <PageSkeleton cards={4} />;
   if (error || !data || !summary) {
     return (
       <Card className="p-6">
-        <ErrorState title="Couldn’t load your attendance" message={error ?? 'Please try again in a moment.'} onRetry={refetch} />
+        <ErrorState title={tr('Couldn’t load your attendance')} message={error ?? tr('Please try again in a moment.')} onRetry={refetch} />
       </Card>
     );
   }
@@ -130,43 +132,40 @@ export default function StudentAttendance() {
   return (
     <div>
       <PageHeader
-        title="Attendance"
-        description="A day-by-day record of your attendance this academic year. Green means present, amber means late and red means absent."
+        title={tr('Attendance')}
+        description={tr('A day-by-day record of your attendance this academic year. Green means present, amber means late and red means absent.')}
         actions={
-          <Button variant="outline" size="sm" icon={Download} onClick={exportCsv}>
-            Export CSV
-          </Button>
+          <Button variant="outline" size="sm" icon={Download} onClick={exportCsv}>{tr('Export CSV')}</Button>
         }
       />
 
       {/* Summary row */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="flex items-center gap-4 p-5 sm:col-span-2 xl:col-span-1">
-          <ProgressRing value={percentNow} size={92} strokeWidth={9} color={tone === 'emerald' ? '#059669' : tone === 'amber' ? '#d97706' : '#e11d48'} colorEnd={tone === 'emerald' ? '#34d399' : tone === 'amber' ? '#fbbf24' : '#fb7185'} label={`Attendance ${percentNow}%`}>
-            <span className="font-display text-xl font-extrabold leading-none text-slate-900 dark:text-white">{percentNow}%</span>
+          <ProgressRing value={percentNow} size={92} strokeWidth={9} color={tone === 'emerald' ? 'var(--chart-emerald)' : tone === 'amber' ? 'var(--chart-amber)' : 'var(--chart-rose)'} label={tr('Attendance {0}%', percentNow)}>
+            <span className="font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{percentNow}%</span>
           </ProgressRing>
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Overall attendance</p>
-            <p className={cn('mt-1 font-display text-lg font-extrabold', tone === 'emerald' ? 'text-emerald-700 dark:text-emerald-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')}>
-              {tone === 'emerald' ? 'Excellent' : tone === 'amber' ? 'Watch closely' : 'Low — improve now'}
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall attendance')}</p>
+            <p className={cn('mt-1 font-display text-lg font-semibold', tone === 'emerald' ? 'text-emerald-700 dark:text-emerald-400' : tone === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')}>
+              {tone === 'emerald' ? tr('On target') : tone === 'amber' ? tr('Watch closely') : tr('Below target')}
             </p>
-            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{summary.present} of {summary.total} school days attended</p>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr('{0} of {1} school days attended', summary.present, summary.total)}</p>
           </div>
         </Card>
 
         {[
-          { label: 'Present', value: presentOnly, icon: CheckCircle2, tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300', hint: 'On time, full day' },
-          { label: 'Late arrivals', value: summary.late, icon: Clock, tile: 'bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300', hint: 'Counted as attended' },
-          { label: 'Absent', value: summary.absent, icon: XCircle, tile: 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300', hint: 'Missed school days' },
+          { label: tr('Present'), value: presentOnly, icon: CheckCircle2, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', hint: tr('On time, full day') },
+          { label: tr('Late arrivals'), value: summary.late, icon: Clock, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', hint: tr('Counted as attended') },
+          { label: tr('Absent'), value: summary.absent, icon: XCircle, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', hint: tr('Missed school days') },
         ].map((s) => {
           const Icon = s.icon;
           return (
             <Card key={s.label} className="flex items-center gap-4 p-5">
-              <span className={cn('icon-tile', s.tile)}><Icon className="h-5 w-5" aria-hidden="true" /></span>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{s.label}</p>
-                <p className="mt-1 font-display text-[26px] font-extrabold leading-none text-slate-900 dark:text-white">{s.value}<span className="ml-1 text-sm font-semibold text-slate-600 dark:text-slate-400">days</span></p>
-                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">{s.hint}</p>
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
+                <p className="mt-1 font-display text-[26px] font-semibold leading-none text-slate-900 dark:text-white">{s.value}<span className="ml-1 text-sm font-medium text-slate-600 dark:text-slate-300">{tr('days')}</span></p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{tr(s.hint)}</p>
               </div>
             </Card>
           );
@@ -175,20 +174,19 @@ export default function StudentAttendance() {
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         {/* Calendar */}
-        <Card className="p-5 sm:p-6">
+        <Card className="self-start p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><CalendarDays className="h-[18px] w-[18px]" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">{MONTH_NAMES[cursor.month]} {cursor.year}</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  {monthStats.total > 0 ? `${monthStats.total} school days · ${monthStats.percent}% attendance this month` : 'No recorded school days this month'}
+                <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{tr(MONTH_NAMES[cursor.month])} {cursor.year}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  {monthStats.total > 0 ? tr('{0} school days · {1}% attendance this month', monthStats.total, monthStats.percent) : tr('No recorded school days this month')}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5">
               <button
-                type="button" onClick={() => goMonth(-1)} aria-label="Previous month"
+                type="button" onClick={() => goMonth(-1)} aria-label={tr('Previous month')}
                 className="focus-ring flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-brand-300 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500/50"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -197,12 +195,10 @@ export default function StudentAttendance() {
                 type="button"
                 onClick={() => { setCursor({ year: today.getFullYear(), month: today.getMonth() }); setSelectedDate(toISODate(today)); }}
                 disabled={isCurrentMonth}
-                className="focus-ring h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition hover:border-brand-300 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-              >
-                Today
-              </button>
+                className="focus-ring h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 transition hover:border-brand-300 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              >{tr('Today')}</button>
               <button
-                type="button" onClick={() => goMonth(1)} disabled={isCurrentMonth} aria-label="Next month"
+                type="button" onClick={() => goMonth(1)} disabled={isCurrentMonth} aria-label={tr('Next month')}
                 className="focus-ring flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-brand-300 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -213,21 +209,21 @@ export default function StudentAttendance() {
           {/* Month mini stats */}
           {monthStats.total > 0 && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> {monthStats.present} present</span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" /> {monthStats.late} late</span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><span className="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true" /> {monthStats.absent} absent</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />{' '}{tr('{0} present', monthStats.present)}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />{' '}{tr('{0} late', monthStats.late)}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><span className="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true" />{' '}{tr('{0} absent', monthStats.absent)}</span>
             </div>
           )}
 
           {/* Week header */}
           <div className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2" aria-hidden="true">
             {WEEK_HEADERS.map((d) => (
-              <div key={d} className={cn('pb-1 text-center text-[11px] font-bold uppercase tracking-wider', d === 'Sun' ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-400')}>{d}</div>
+              <div key={d} className={cn('pb-1 text-center text-xs font-semibold ', d === 'Sun' ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-300')}>{tr(d)}</div>
             ))}
           </div>
 
           {/* Grid */}
-          <div className="grid grid-cols-7 gap-1.5 sm:gap-2" role="group" aria-label={`Attendance calendar for ${MONTH_NAMES[cursor.month]} ${cursor.year}`}>
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2" role="group" aria-label={tr('Attendance calendar for {0} {1}', tr(MONTH_NAMES[cursor.month]), cursor.year)}>
             {cells.map(({ date, inMonth }) => {
               const iso = toISODate(date);
               const record = inMonth ? byDate.get(iso) : undefined;
@@ -235,7 +231,7 @@ export default function StudentAttendance() {
               const isToday = iso === toISODate(today);
               const isSelected = iso === selectedDate && inMonth;
               const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-              const label = record ? `${formatDate(date)} — ${meta!.label}` : `${formatDate(date)} — ${inMonth ? (isWeekend ? 'Weekend' : 'No record') : ''}`;
+              const label = record ? `${formatDate(date)} · ${tr(meta!.label)}` : `${formatDate(date)} · ${inMonth ? (isWeekend ? tr('Weekend') : tr('No record')) : ''}`;
 
               if (!inMonth) {
                 return <div key={iso} className="min-h-[58px] rounded-xl sm:min-h-[72px]" aria-hidden="true" />;
@@ -246,7 +242,6 @@ export default function StudentAttendance() {
                   key={iso}
                   type="button"
                   onClick={() => setSelectedDate(iso)}
-                  aria-label={label}
                   aria-pressed={isSelected}
                   aria-current={isToday ? 'date' : undefined}
                   className={cn(
@@ -257,20 +252,22 @@ export default function StudentAttendance() {
                     isToday && !isSelected && 'border-brand-400 dark:border-brand-400',
                   )}
                 >
-                  <span className={cn('font-display text-sm font-extrabold leading-none sm:text-[15px]', record ? '' : 'text-slate-600 dark:text-slate-400')}>
+                  <span className={cn('font-display text-sm font-semibold leading-none sm:text-[15px]', record ? '' : 'text-slate-600 dark:text-slate-300')}>
                     {date.getDate()}
+                    <span className="sr-only">, {formatDate(date)} </span>
+                    <span className="sr-only sm:hidden">{record ? tr(meta!.label) : isWeekend ? tr('Weekend') : tr('No record')} </span>
                   </span>
                   {record && meta ? (
                     <>
                       <span className={cn('hidden h-1.5 w-1.5 rounded-full sm:block', meta.dot)} aria-hidden="true" />
-                      <span className="hidden text-[9px] font-extrabold uppercase tracking-wide sm:inline sm:text-[10px]">{meta.label}</span>
+                      <span className="hidden text-xs font-semibold sm:inline sm:text-xs">{tr(meta.label)}</span>
                       <span className={cn('h-1.5 w-1.5 rounded-full sm:hidden', meta.dot)} aria-hidden="true" />
                     </>
                   ) : (
-                    <span className="hidden text-[9px] font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400 sm:block">{isWeekend ? 'Weekend' : '—'}</span>
+                    <span className="hidden text-xs font-medium text-slate-600 dark:text-slate-300 sm:block">{isWeekend ? tr('Weekend') : '—'}</span>
                   )}
                   {isToday && (
-                    <span className="absolute -top-1 right-1 rounded-full bg-brand-600 px-1.5 py-px text-[8px] font-extrabold uppercase tracking-wide text-white sm:-top-2">Today</span>
+                    <span className="absolute -top-1 right-1 rounded-full bg-brand-600 px-1.5 py-px text-[10px] font-semibold text-white sm:-top-2">{tr('Today')}</span>
                   )}
                 </button>
               );
@@ -278,26 +275,25 @@ export default function StudentAttendance() {
           </div>
 
           {/* Legend */}
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-[11px] font-semibold text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500 dark:border-slate-800 dark:text-slate-300">
             {(Object.keys(STATUS_META) as AttendanceStatus[]).map((s) => (
               <span key={s} className="inline-flex items-center gap-1.5">
-                <span className={cn('h-2.5 w-2.5 rounded', STATUS_META[s].dot)} aria-hidden="true" /> {STATUS_META[s].label}
+                <span className={cn('h-2.5 w-2.5 rounded', STATUS_META[s].dot)} aria-hidden="true" /> {tr(STATUS_META[s].label)}
               </span>
             ))}
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded border border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true" /> No record / weekend
-            </span>
+              <span className="h-2.5 w-2.5 rounded border border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800" aria-hidden="true" />{' '}{tr('No record / weekend')}</span>
           </div>
         </Card>
 
         {/* Side panel */}
-        <aside aria-label="Attendance details" className="space-y-5">
+        <aside aria-label={tr('Attendance details')} className="space-y-5">
           {/* Selected day */}
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Selected day</p>
-              <h3 className="mt-1 text-base font-extrabold text-slate-900 dark:text-white">
-                {selectedDateObj ? `${DAY_NAMES[selectedDateObj.getDay()]}, ${formatDate(selectedDateObj)}` : 'Pick a date'}
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Selected day')}</p>
+              <h3 className="mt-1 text-base font-semibold text-slate-900 dark:text-white">
+                {selectedDateObj ? `${tr(DAY_NAMES[selectedDateObj.getDay()])}, ${formatDate(selectedDateObj)}` : tr('Pick a date')}
               </h3>
             </div>
             {selectedRecord ? (
@@ -307,15 +303,15 @@ export default function StudentAttendance() {
                 return (
                   <motion.div key={selectedRecord.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="p-5">
                     <div className={cn('flex items-center gap-3 rounded-2xl p-4', meta.soft)}>
-                      <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm dark:bg-slate-900', meta.text)}>
+                      <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-900', meta.text)}>
                         <Icon className="h-6 w-6" aria-hidden="true" />
                       </span>
                       <div>
-                        <p className={cn('font-display text-lg font-extrabold leading-none', meta.text)}>{meta.label}</p>
-                        <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">Recorded by your class teacher</p>
+                        <p className={cn('font-display text-lg font-semibold leading-none', meta.text)}>{tr(meta.label)}</p>
+                        <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Recorded by your class teacher')}</p>
                       </div>
                     </div>
-                    <p className="mt-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{meta.note}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{meta.note}</p>
                   </motion.div>
                 );
               })()
@@ -325,12 +321,12 @@ export default function StudentAttendance() {
                 const isFuture = selectedDateObj ? selectedDateObj.getTime() > today.getTime() && toISODate(selectedDateObj) !== toISODate(today) : false;
                 return (
                   <div className="flex flex-col items-center px-5 py-7 text-center">
-                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                       {isFuture ? <CalendarCheck2 className="h-6 w-6" aria-hidden="true" /> : <Info className="h-6 w-6" aria-hidden="true" />}
                     </span>
-                    <p className="mt-3 text-sm font-bold text-slate-700 dark:text-slate-200">{isFuture ? 'Upcoming day' : isWeekend ? 'Weekend — no classes' : 'No attendance record'}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                      {isFuture ? 'Attendance for future dates will appear once the register is marked.' : isWeekend ? 'Enjoy your weekend and recharge for the week ahead.' : 'There is no attendance entry for this date (holiday or not marked).'}
+                    <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">{isFuture ? tr('Upcoming day') : isWeekend ? tr('Weekend, no classes') : tr('No attendance record')}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
+                      {isFuture ? tr('Attendance for future dates will appear once the register is marked.') : isWeekend ? tr('Enjoy your weekend and recharge for the week ahead.') : tr('There is no attendance entry for this date (holiday or not marked).')}
                     </p>
                   </div>
                 );
@@ -338,42 +334,44 @@ export default function StudentAttendance() {
             )}
           </Card>
 
+          <AttendancePlanner attended={summary.present} total={summary.total} />
+
           {/* Threshold / insight */}
           <Card className="p-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"><TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Attendance insight</h3>
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" /></span>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Attendance insight')}</h3>
             </div>
-            <p className="mt-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {percentNow >= 90
-                ? `You’re above the 90% requirement with ${presentOnly + summary.late} attended days. Great consistency — keep it up!`
+                ? tr('You’re above the 90% requirement with {0} attended days. ', presentOnly + summary.late)
                 : percentNow >= 75
-                  ? 'You’re above the minimum 75% requirement, but aim for 90%+. Avoid unnecessary leave to stay comfortably above the line.'
-                  : 'Your attendance is below the 75% requirement. Please meet your class teacher and attend regularly to avoid exam eligibility issues.'}
+                  ? tr('You’re above the minimum 75% requirement, but aim for 90%+. Avoid unnecessary leave to stay comfortably above the line.')
+                  : tr('Your attendance is below the 75% requirement. Please meet your class teacher and attend regularly to avoid exam eligibility issues.')}
             </p>
             <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                <span>Current</span>
+              <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-300">
+                <span>{tr('Current')}</span>
                 <span>{percentNow}%</span>
               </div>
-              <ProgressBar value={percentNow} barClassName={tone === 'emerald' ? 'bg-gradient-to-r from-emerald-400 to-teal-500' : tone === 'amber' ? 'bg-gradient-to-r from-amber-400 to-orange-500' : 'bg-gradient-to-r from-rose-400 to-rose-600'} label="Attendance percentage" />
-              <div className="mt-1 flex justify-between text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                <span>0%</span><span>75% min</span><span>100%</span>
+              <ProgressBar value={percentNow} barClassName={tone === 'emerald' ? 'bg-emerald-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-rose-500'} label={tr('Attendance percentage')} />
+              <div className="mt-1 flex justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+                <span>0%</span><span>{tr('75% min')}</span><span>100%</span>
               </div>
             </div>
-            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-              <strong className="text-slate-700 dark:text-slate-200">75% attendance threshold:</strong> {meetsMinimum
-                ? `You can miss ${possibleAbsences} more day${possibleAbsences === 1 ? '' : 's'} while staying at or above 75%.`
-                : 'Your current attendance is below 75%.'}
+            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
+              <strong className="text-slate-700 dark:text-slate-200">{tr('75% attendance threshold:')}</strong> {meetsMinimum
+                ? tr('You can miss {0} more day{1} while staying at or above 75%.', possibleAbsences, possibleAbsences === 1 ? '' : 's')
+                : tr('Your current attendance is below 75%.')}
             </p>
-            <p className="mt-2 text-[10px] text-slate-600 dark:text-slate-400">Required 90% target: {percentNow >= 90 ? 'already achieved' : `attend ${neededFor90} more consecutive days (approx.) to reach 90%`}.</p>
+            <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{tr('Required 90% target: {0}.', percentNow >= 90 ? tr('already achieved') : tr('attend {0} more consecutive days (approx.) to reach 90%', neededFor90))}</p>
           </Card>
 
           {/* Recent records */}
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Recent records</h3>
-              <Badge variant="slate">{records.length} total</Badge>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Recent records')}</h3>
+              <Badge variant="slate">{tr('{0} total', records.length)}</Badge>
             </div>
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {recent.map((r) => {
@@ -392,11 +390,11 @@ export default function StudentAttendance() {
                           <RecentIcon className={cn('h-4 w-4', meta.text)} aria-hidden="true" />
                         </span>
                         <span>
-                          <span className="block text-[13px] font-bold text-slate-800 dark:text-slate-100">{formatDate(d)}</span>
-                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">{DAY_NAMES[d.getDay()]}</span>
+                          <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">{formatDate(d)}</span>
+                          <span className="block text-xs text-slate-500 dark:text-slate-300">{tr(DAY_NAMES[d.getDay()])}</span>
                         </span>
                       </span>
-                      <Badge variant={meta.variant}>{meta.label}</Badge>
+                      <Badge variant={meta.variant}>{tr(meta.label)}</Badge>
                     </button>
                   </li>
                 );

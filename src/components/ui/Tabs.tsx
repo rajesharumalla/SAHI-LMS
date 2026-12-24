@@ -1,6 +1,8 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
+import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { tr, useLanguage } from '../../lib/tr';
 
 export interface TabItem {
   id: string;
@@ -21,6 +23,8 @@ export interface TabsProps {
 
 /** Keyboard-accessible tab strip (arrow keys move focus, Enter/Space activates). */
 export function Tabs({ tabs, active, onChange, variant = 'underline', className, ariaLabel = 'Tabs', size = 'md' }: TabsProps) {
+  useLanguage();
+  const indicatorId = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -41,7 +45,7 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
       className={cn(
         'no-scrollbar flex max-w-full overflow-x-auto',
         variant === 'pill'
-          ? 'gap-1 rounded-2xl border border-slate-200/80 bg-white p-1.5 shadow-card dark:border-slate-800 dark:bg-slate-900/80'
+          ? 'gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950'
           : 'gap-1 border-b border-slate-200 dark:border-slate-800',
         className,
       )}
@@ -58,19 +62,25 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
-              'focus-ring relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-all',
-              size === 'sm' ? 'px-3 py-2 text-xs' : 'px-3.5 py-2.5 text-[13px]',
+              'focus-ring relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors',
+              size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
               variant === 'pill'
-                ? cn('rounded-xl', selected ? 'bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-indigo' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white')
-                : cn('-mb-px rounded-t-lg border-b-2', selected ? 'border-brand-600 text-brand-700 dark:border-brand-400 dark:text-brand-300' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-800 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200'),
+                ? cn('rounded-lg', selected ? 'text-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white')
+                : cn('-mb-px rounded-t-lg border-b-2', selected ? 'border-transparent text-brand-700 dark:text-brand-300' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-slate-200'),
             )}
           >
-            {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
-            {tab.label}
+            {selected && (
+              <motion.span
+                layoutId={indicatorId} aria-hidden="true" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className={variant === 'pill' ? 'absolute inset-0 rounded-lg bg-white shadow-card dark:bg-slate-800' : 'absolute inset-x-1 -bottom-0.5 h-0.5 bg-brand-600 dark:bg-brand-300'}
+              />
+            )}
+            {Icon && <Icon className="relative h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span className="relative">{tr(tab.label)}</span>
             {typeof tab.count === 'number' && (
               <span className={cn(
-                'inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
-                variant === 'pill' && selected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                'relative inline-flex min-w-[20px] items-center justify-center rounded-md px-1.5 py-1 text-xs font-medium leading-none tabular-nums',
+                variant === 'pill' && selected ? 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-100' : 'bg-slate-200/70 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
               )}>
                 {tab.count}
               </span>

@@ -3,18 +3,73 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --chart-accent: #2f7cc9;
+    --chart-neutral: #b3bcc8;
+    --chart-emerald: #3f906f;
+    --chart-amber: #c08a35;
+    --chart-rose: #c55b67;
+    --chart-sky: #5b9dbd;
+    --chart-violet: #83719f;
+    --chart-teal: #478788;
+    --chart-plum: #a5688f;
+    --chart-grid: rgb(24 29 37 / 0.08);
+    --chart-hover: rgb(24 29 37 / 0.04);
+    --track: #d3e0eb;
+    /* Light theme surfaces around the tricolour page. Every stop keeps body text above 4.5:1. */
+    --slate-50: 240 245 250;
+    --slate-100: 230 237 245;
+    --slate-200: 210 220 231;
+    --flag-base: linear-gradient(180deg, #fff0df 0%, #fffdfa 40%, #fcfefc 60%, #e2f4e3 100%);
+    --flag-saffron: 255 229 204;
+    --flag-green: 208 238 212;
+    --card-image: linear-gradient(180deg, #ffffff 0%, #f8fbfe 100%);
+    --hairline: rgb(20 40 70 / 0.10);
+    --frost: 255 255 255;
+    --frost-bar: 0.80;
+    --frost-sheet: 0.92;
+    --frost-side: 0.66;
+    --paper-image: linear-gradient(110deg, #ffeedd 0%, #fbfcfd 50%, #e1f3e3 100%);
+  }
+  .dark {
+    --chart-accent: #5c9fe2;
+    --chart-neutral: #55606f;
+    --chart-emerald: #5fab8b;
+    --chart-amber: #d0a041;
+    --chart-rose: #d67f88;
+    --chart-sky: #7db4d0;
+    --chart-violet: #a797c2;
+    --chart-teal: #62a2a3;
+    --chart-plum: #c08bad;
+    --chart-grid: rgb(238 240 243 / 0.09);
+    --chart-hover: rgb(238 240 243 / 0.05);
+    --track: #2f3844;
+    --slate-50: 246 247 249;
+    --slate-100: 238 240 243;
+    --slate-200: 224 228 233;
+    --flag-base: linear-gradient(180deg, #171310 0%, #0b0e13 42%, #0b0e13 58%, #0b1613 100%);
+    --flag-saffron: 42 28 17;
+    --flag-green: 13 37 26;
+    --card-image: linear-gradient(180deg, #191f28 0%, #151a22 100%);
+    --hairline: rgb(225 235 250 / 0.09);
+    --frost: 19 24 32;
+    --frost-bar: 0.80;
+    --frost-sheet: 0.92;
+    --frost-side: 0.72;
+    --paper-image: linear-gradient(110deg, #221c18 0%, #171c25 48%, #13211d 100%);
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-[#f4f6fc] font-sans text-slate-800 antialiased dark:bg-[#070b18] dark:text-slate-100;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    @apply bg-[#fdfdfb] font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
   }
 
   ::selection {
-    @apply bg-brand-600 text-white;
+    @apply bg-brand-200 text-brand-900;
   }
 
   * {
@@ -36,12 +91,23 @@
   }
 
   :where(:focus-visible) {
-    outline: 2px solid #4f46e5;
+    outline: 2px solid #1c66b4;
     outline-offset: 2px;
   }
 
   .dark :where(:focus-visible) {
-    outline-color: #a5b4fc;
+    outline-color: #9cc3ea;
+  }
+
+  /* One icon stroke everywhere. */
+  .lucide {
+    stroke-width: 1.6;
+  }
+
+  table,
+  output,
+  time {
+    font-variant-numeric: tabular-nums;
   }
 
   :where(.grid) > * {
@@ -51,35 +117,125 @@
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card dark:border-slate-800/80 dark:bg-slate-900/80;
+    @apply rounded-2xl border bg-white shadow-card dark:bg-slate-900 dark:shadow-none;
+    border-color: var(--hairline);
+    background-image: var(--card-image);
+  }
+
+  /* Rounder, more continuous corners where the browser can draw them. */
+  @supports (corner-shape: squircle) {
+    .card, .paper, .sheet { corner-shape: superellipse(1.35); }
+  }
+
+  /* Frosted chrome: the top bar, side menu, menus and dialogs only. Solid unless the browser can blur. */
+  .sheet { border-color: var(--hairline); background-color: rgb(var(--frost)); }
+  .frost-side { background-color: rgb(var(--frost)); border-color: var(--hairline); }
+  .frost-bar { position: sticky; border-color: var(--hairline); }
+  .frost-bar::before { content: ''; position: absolute; inset: 0; z-index: -1; background-color: rgb(var(--frost)); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sheet { background-color: rgb(var(--frost) / var(--frost-sheet)); -webkit-backdrop-filter: saturate(1.5) blur(24px); backdrop-filter: saturate(1.5) blur(24px); }
+    .frost-bar::before { background-color: rgb(var(--frost) / var(--frost-bar)); -webkit-backdrop-filter: saturate(1.5) blur(18px); backdrop-filter: saturate(1.5) blur(18px); }
+    /* Only the page light sits behind the fixed side menu and that is already soft, so it needs no blur. */
+    .frost-side { background-color: rgb(var(--frost) / var(--frost-side)); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .sheet, .frost-side, .frost-bar::before { background-color: rgb(var(--frost)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 
   .card-hover {
-    @apply transition-shadow duration-200 hover:shadow-card-hover;
+    @apply transition-[border-color,box-shadow] duration-150 hover:shadow-card-hover active:shadow-card dark:hover:border-slate-700 dark:hover:shadow-none;
   }
 
-  .input-base {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-brand-400;
+  /* Lead panel: a still, soft tricolour tint. One per view, so it always marks what matters first. */
+  .paper {
+    @apply border bg-[#fbfcfd] text-slate-800 shadow-card dark:bg-slate-900 dark:text-white dark:shadow-none;
+    border-color: var(--hairline);
+    background-image: var(--paper-image);
   }
+
+  /* Tricolour light behind every page. The base never moves; two soft sheets drift across it in
+     opposite directions. Each sheet holds two identical halves, so the loop has no visible join.
+     Small steps (20 a second) look continuous on shapes this soft and save the processor work of
+     redrawing at the full refresh rate. */
+  .flag-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background-image: var(--flag-base);
+  }
+  .flag-sheet {
+    position: absolute;
+    left: 0;
+    width: max(200vw, 2000px);
+    height: 80vh;
+    background-size: 50% 100%;
+    background-repeat: repeat-x;
+    will-change: transform;
+  }
+  .flag-sheet-saffron {
+    top: -25vh;
+    background-image:
+      radial-gradient(27% 50% at 27% 48%, rgb(var(--flag-saffron)) 0%, rgb(var(--flag-saffron) / 0.55) 45%, rgb(var(--flag-saffron) / 0) 100%),
+      radial-gradient(22% 38% at 77% 42%, rgb(var(--flag-saffron)) 0%, rgb(var(--flag-saffron) / 0.55) 45%, rgb(var(--flag-saffron) / 0) 100%);
+    animation: flag-drift 26s steps(130, end) infinite;
+  }
+  .flag-sheet-green {
+    bottom: -25vh;
+    background-image:
+      radial-gradient(27% 50% at 60% 52%, rgb(var(--flag-green)) 0%, rgb(var(--flag-green) / 0.55) 45%, rgb(var(--flag-green) / 0) 100%),
+      radial-gradient(20% 38% at 20% 58%, rgb(var(--flag-green)) 0%, rgb(var(--flag-green) / 0.55) 45%, rgb(var(--flag-green) / 0) 100%);
+    animation: flag-drift 32s steps(160, end) infinite reverse;
+  }
+  [data-bg-motion='off'] .flag-sheet { animation-play-state: paused; }
+
+  .input-base {
+    @apply h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-400 dark:disabled:bg-slate-900;
+  }
+  textarea.input-base { @apply h-auto py-2; }
+
+  .range {
+    @apply h-6 cursor-pointer appearance-none bg-transparent;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(to right, var(--chart-accent) var(--fill, 0%), var(--track) var(--fill, 0%));
+  }
+  .range::-moz-range-track { height: 6px; border-radius: 99px; background: var(--track); }
+  .range::-moz-range-progress { height: 6px; border-radius: 99px; background: var(--chart-accent); }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border-radius: 50%;
+    border: 3px solid #1c66b4;
+    background: #fff;
+    transition: transform 0.15s;
+  }
+  .range::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #1c66b4; background: #fff; }
+  .range:active::-webkit-slider-thumb { transform: scale(1.15); }
 
   .input-error {
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-500/10 dark:border-rose-500;
   }
 
   .label-base {
-    @apply mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200;
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200;
   }
 
   .section-heading {
-    @apply text-lg font-bold tracking-tight text-slate-900 dark:text-white;
+    @apply text-lg font-semibold text-slate-900 dark:text-white;
   }
 
   .muted {
-    @apply text-slate-500 dark:text-slate-400;
+    @apply text-slate-500 dark:text-slate-300;
   }
 
   .icon-tile {
-    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl;
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl;
   }
 
   .focus-ring {
@@ -87,19 +243,43 @@
   }
 
   .link-primary {
-    @apply font-semibold text-brand-600 transition hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200;
+    @apply font-medium text-brand-600 transition-colors hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200;
   }
 }
 
+@keyframes flag-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-12.5%, 5%, 0); }
+  50% { transform: translate3d(-25%, 0, 0); }
+  75% { transform: translate3d(-37.5%, -5%, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag-sheet { animation: none !important; }
+}
+
+@page timetable { size: A4 landscape; margin: 12mm; }
+
+@media print {
+  .flag-backdrop { display: none; }
+
+  /* Paper copy of the timetable: plain ink on white in either theme. */
+  .print-sheet { page: timetable; color: #111; font-size: 10pt; line-height: 1.35; }
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  html:has(.print-sheet), body:has(.print-sheet) { background: #fff !important; color-scheme: light; }
+  .print-sheet h1 { font-size: 16pt; font-weight: 600; }
+  .print-sheet table { width: 100%; margin-top: 5mm; border-collapse: collapse; table-layout: fixed; }
+  .print-sheet th, .print-sheet td { border: 1px solid #aaa; padding: 2mm; text-align: left; vertical-align: top; }
+  .print-sheet th { font-weight: 600; }
+  .print-sheet tr { break-inside: avoid; }
+  .print-sheet td div + div { margin-top: 2mm; border-top: 1px solid #ccc; padding-top: 2mm; }
+  .print-sheet strong, .print-sheet span, .print-sheet small { display: block; }
+  .print-sheet strong { font-weight: 600; }
+  .print-sheet small { font-weight: 400; }
+}
+
 @layer utilities {
-  .text-gradient {
-    @apply bg-gradient-to-r from-brand-600 via-brand-500 to-saffron-500 bg-clip-text text-transparent dark:from-brand-300 dark:via-indigo-300 dark:to-saffron-300;
-  }
-
-  .text-gradient-warm {
-    @apply bg-gradient-to-r from-saffron-400 via-amber-300 to-yellow-200 bg-clip-text text-transparent;
-  }
-
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -115,11 +295,6 @@
     background-size: 28px 28px;
   }
 
-  .bg-dots {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-    background-size: 20px 20px;
-  }
-
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }
@@ -127,11 +302,11 @@
 
 /* Recharts polish across light/dark mode */
 .recharts-cartesian-axis-tick-value {
-  font-size: 11px;
-  fill: #64748b;
+  font-size: 12px;
+  fill: #5d6876;
 }
 .dark .recharts-cartesian-axis-tick-value {
-  fill: #94a3b8;
+  fill: #a3acb8;
 }
 .recharts-default-tooltip {
   border-radius: 12px !important;
@@ -143,18 +318,8 @@
   font-size: 12px;
 }
 .dark .recharts-default-tooltip {
-  background: #0f172a !important;
+  background: #181d25 !important;
   color: #f1f5f9 !important;
-}
-
-/* Subtle waving flag animation used in the student hero illustration. */
-@keyframes flagWave {
-  0%, 100% {
-    transform: skewY(0deg) scaleY(1);
-  }
-  50% {
-    transform: skewY(-3.5deg) scaleY(1.04);
-  }
 }
 
 /* Accessibility: calm every decorative animation when the visitor asks for it. */
@@ -164,6 +329,14 @@
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
 }
+
+/* Chart legends read as text; the swatch carries the series colour. */
+.recharts-legend-item-text {
+  color: rgb(var(--legend-text)) !important;
+}
+:root { --legend-text: 71 85 105; }
+.dark { --legend-text: 203 213 225; }

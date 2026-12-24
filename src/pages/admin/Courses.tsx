@@ -26,6 +26,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { tr } from '../../lib/tr';
 
 const COLORS: CourseColor[] = ['indigo', 'sky', 'violet', 'emerald', 'rose', 'amber', 'teal', 'orange'];
 const ICONS = Object.keys(COURSE_ICONS) as CourseIcon[];
@@ -44,15 +45,15 @@ const EMPTY_FORM: CourseForm = {
 
 function validateCourse(f: CourseForm): Partial<Record<keyof CourseForm, string>> {
   const e: Partial<Record<keyof CourseForm, string>> = {};
-  if (f.title.trim().length < 3) e.title = 'Course title must be at least 3 characters.';
-  if (!/^[A-Za-z]{2,6}[- ]?\d{2,4}$/.test(f.code.trim())) e.code = 'Use a format like CS301 or MATH-201.';
-  if (f.description.trim().length < 15) e.description = 'Add a short description (at least 15 characters).';
-  if (!f.teacherId) e.teacherId = 'Assign a teacher to this course.';
+  if (f.title.trim().length < 3) e.title = tr('Course title must be at least 3 characters.');
+  if (!/^[A-Za-z]{2,6}[- ]?\d{2,4}$/.test(f.code.trim())) e.code = tr('Use a format like CS301 or MATH-201.');
+  if (f.description.trim().length < 15) e.description = tr('Add a short description (at least 15 characters).');
+  if (!f.teacherId) e.teacherId = tr('Assign a teacher to this course.');
   const credits = Number(f.credits);
-  if (!Number.isFinite(credits) || credits < 1 || credits > 6) e.credits = 'Credits must be between 1 and 6.';
+  if (!Number.isFinite(credits) || credits < 1 || credits > 6) e.credits = tr('Credits must be between 1 and 6.');
   if (f.addSlot) {
-    if (!f.room.trim()) e.room = 'Room / venue is required.';
-    if (!f.start || !f.end || f.start >= f.end) e.end = 'End time must be after the start time.';
+    if (!f.room.trim()) e.room = tr('Room / venue is required.');
+    if (!f.start || !f.end || f.start >= f.end) e.end = tr('End time must be after the start time.');
   }
   return e;
 }
@@ -136,7 +137,7 @@ export default function AdminCourses() {
     const nextErrors = validateCourse(form);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
-      setFormError('Please fix the highlighted fields before saving.');
+      setFormError(tr('Please fix the highlighted fields before saving.'));
       return;
     }
     setSaving(true);
@@ -152,12 +153,12 @@ export default function AdminCourses() {
       if (editing) {
         const updated = await updateCourse(editing.id, payload);
         setData((prev) => (prev ? prev.map((c) => (c.id === updated.id ? updated : c)) : prev));
-        toast('Course updated', { description: `${updated.title} (${updated.code}) was saved successfully.`, variant: 'success' });
+        toast(tr('Course updated'), { description: tr('{0} ({1}) was saved successfully.', updated.title, updated.code), variant: 'success' });
       } else {
         const created = await createCourse(payload);
         await refetch();
-        toast('Course created! 🎉', {
-          description: `${created.title} (${created.code}) is now live with ${created.lessonCount} lesson${created.lessonCount === 1 ? '' : 's'}.`,
+        toast(tr('Course created'), {
+          description: tr('{0} ({1}) is now live with {2} lesson{3}.', created.title, created.code, created.lessonCount, created.lessonCount === 1 ? '' : 's'),
           variant: 'success',
         });
       }
@@ -165,7 +166,7 @@ export default function AdminCourses() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'The course could not be saved. Please try again.';
       setFormError(message);
-      toast(editing ? 'Could not update course' : 'Could not create course', { description: message, variant: 'error' });
+      toast(editing ? tr('Could not update course') : tr('Could not create course'), { description: message, variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -176,11 +177,11 @@ export default function AdminCourses() {
     setDeleting(true);
     try {
       await deleteCourse(deleteTarget.id);
-      toast('Course removed', { description: `${deleteTarget.title} and its timetable slots, assignments and enrolments were removed.`, variant: 'success' });
+      toast(tr('Course removed'), { description: tr('{0} and its timetable slots, assignments and enrolments were removed.', deleteTarget.title), variant: 'success' });
       setDeleteTarget(null);
       await refetch();
     } catch (err) {
-      toast('Could not delete course', { description: err instanceof Error ? err.message : 'Please try again.', variant: 'error' });
+      toast(tr('Could not delete course'), { description: err instanceof Error ? err.message : tr('Please try again.'), variant: 'error' });
     } finally {
       setDeleting(false);
     }
@@ -205,16 +206,16 @@ export default function AdminCourses() {
   const handleAddSlot = async () => {
     if (!scheduleCourse) return;
     setSlotError('');
-    if (!slotRoom.trim()) { setSlotError('Room / venue is required.'); return; }
-    if (!slotStart || !slotEnd || slotStart >= slotEnd) { setSlotError('Class end time must be after the start time.'); return; }
+    if (!slotRoom.trim()) { setSlotError(tr('Room / venue is required.')); return; }
+    if (!slotStart || !slotEnd || slotStart >= slotEnd) { setSlotError(tr('Class end time must be after the start time.')); return; }
     setSlotBusy(true);
     try {
       await addScheduleSlot(scheduleCourse.id, { day: slotDay, start: slotStart, end: slotEnd, room: slotRoom.trim() });
       await refreshCourseSchedule(scheduleCourse.id);
       setSlotRoom('');
-      toast('Class scheduled', { description: `${scheduleCourse.title} added on ${slotDay}, ${formatClock(slotStart)} – ${formatClock(slotEnd)}.`, variant: 'success' });
+      toast(tr('Class scheduled'), { description: tr('{0} added on {1}, {2} – {3}.', scheduleCourse.title, slotDay, formatClock(slotStart), formatClock(slotEnd)), variant: 'success' });
     } catch (err) {
-      setSlotError(err instanceof Error ? err.message : 'Could not add this slot.');
+      setSlotError(err instanceof Error ? err.message : tr('Could not add this slot.'));
     } finally {
       setSlotBusy(false);
     }
@@ -227,9 +228,9 @@ export default function AdminCourses() {
     try {
       await deleteScheduleSlot(slotId);
       await refreshCourseSchedule(scheduleCourse.id);
-      toast('Period removed', { description: 'The period was removed from the timetable.', variant: 'success' });
+      toast(tr('Period removed'), { description: tr('The period was removed from the timetable.'), variant: 'success' });
     } catch (err) {
-      setSlotError(err instanceof Error ? err.message : 'Could not remove this slot.');
+      setSlotError(err instanceof Error ? err.message : tr('Could not remove this slot.'));
     } finally {
       setRemovingSlotId(null);
     }
@@ -259,23 +260,22 @@ export default function AdminCourses() {
     <div>
       <PageHeader
         title={t('navCourses')}
-        description="Create courses, assign faculty, shape the syllabus and manage weekly class schedules."
-        actions={<Button size="sm" icon={Plus} onClick={openAdd}>Add course</Button>}
+        description={tr('Create courses, assign faculty, shape the syllabus and manage weekly class schedules.')}
+        actions={<Button size="sm" icon={Plus} onClick={openAdd}>{tr('Add course')}</Button>}
       />
 
       {/* Summary strip */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: 'Active courses', value: (courses ?? []).length, icon: BookOpen, tile: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
-          { label: 'Total enrolments', value: totalStudents, icon: Users, tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
-          { label: 'Lessons published', value: totalLessons, icon: Layers, tile: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
-          { label: 'Weekly periods', value: totalSlots, icon: CalendarClock, tile: 'bg-orange-50 text-saffron-600 dark:bg-orange-500/15 dark:text-orange-300' },
+          { label: tr('Active courses'), value: (courses ?? []).length, icon: BookOpen, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Total enrolments'), value: totalStudents, icon: Users, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Lessons published'), value: totalLessons, icon: Layers, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+          { label: tr('Weekly periods'), value: totalSlots, icon: CalendarClock, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
         ].map((s) => (
           <Card key={s.label} className="flex items-center gap-4 p-4">
-            <span className={cn('icon-tile', s.tile)}><s.icon className="h-5 w-5" aria-hidden="true" /></span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{s.label}</p>
-              <p className="mt-0.5 font-display text-2xl font-extrabold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
             </div>
           </Card>
         ))}
@@ -285,43 +285,42 @@ export default function AdminCourses() {
       <Card className="mt-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
             <input
               type="search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search by course title, code or teacher…" aria-label="Search courses" className="input-base pl-10"
+              placeholder={tr('Search by course title, code or teacher…')} aria-label={tr('Search courses')} className="input-base pl-10"
             />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-            <Select aria-label="Filter by class" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-[190px]">
-              <option value="">All classes</option>
+            <Select aria-label={tr('Filter by class')} value={classFilter} onChange={(e) => setClassFilter(e.target.value)} className="sm:w-[190px]">
+              <option value="">{tr('All classes')}</option>
               {CLASS_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
             </Select>
-            <Select aria-label="Filter by teacher" value={teacherFilter} onChange={(e) => setTeacherFilter(e.target.value)} className="sm:w-[190px]">
-              <option value="">All teachers</option>
+            <Select aria-label={tr('Filter by teacher')} value={teacherFilter} onChange={(e) => setTeacherFilter(e.target.value)} className="sm:w-[190px]">
+              <option value="">{tr('All teachers')}</option>
               {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name}</option>)}
             </Select>
-            {hasFilters && <Button variant="ghost" size="sm" icon={X} onClick={clearFilters} className="col-span-2 sm:col-span-1">Clear</Button>}
+            {hasFilters && <Button variant="ghost" size="sm" icon={X} onClick={clearFilters} className="col-span-2 sm:col-span-1">{tr('Clear')}</Button>}
           </div>
         </div>
         {courses && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-            <Filter className="h-3.5 w-3.5" aria-hidden="true" /> Showing <strong className="text-slate-800 dark:text-slate-200">{filtered.length}</strong> of {courses.length} course{courses.length === 1 ? '' : 's'}
-            {loading && <RefreshCw className="h-3 w-3 animate-spin text-brand-500" aria-hidden="true" />}
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-300">
+            <Filter className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Showing')}{' '}<strong className="text-slate-800 dark:text-slate-200">{filtered.length}</strong>{' '}{tr('of {0} course{1}', courses.length, courses.length === 1 ? '' : 's')}{loading && <RefreshCw className="h-3 w-3 animate-spin text-brand-500" aria-hidden="true" />}
           </p>
         )}
       </Card>
 
       {/* Courses grid */}
       {error ? (
-        <Card className="mt-5 p-6"><ErrorState title="Couldn’t load courses" message={error} onRetry={refetch} /></Card>
+        <Card className="mt-5 p-6"><ErrorState title={tr('Couldn’t load courses')} message={error} onRetry={refetch} /></Card>
       ) : loading && !courses ? (
         <div className="mt-5"><PageSkeleton cards={0} /></div>
       ) : filtered.length === 0 ? (
         <Card className="mt-5 p-6">
           <EmptyState
-            icon={BookOpen} title={hasFilters ? 'No courses match your filters' : 'No courses yet'}
-            description={hasFilters ? 'Try a different keyword or clear the filters.' : 'Create your first course, assign a teacher and add topics to build the syllabus.'}
-            action={hasFilters ? <Button size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button> : <Button size="sm" icon={Plus} onClick={openAdd}>Add course</Button>}
+            icon={BookOpen} title={hasFilters ? tr('No courses match your filters') : tr('No courses yet')}
+            description={hasFilters ? tr('Try a different keyword or clear the filters.') : tr('Create your first course, assign a teacher and add topics to build the syllabus.')}
+            action={hasFilters ? <Button size="sm" variant="outline" onClick={clearFilters}>{tr('Clear filters')}</Button> : <Button size="sm" icon={Plus} onClick={openAdd}>{tr('Add course')}</Button>}
           />
         </Card>
       ) : (
@@ -333,41 +332,39 @@ export default function AdminCourses() {
                 key={course.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: Math.min(i * 0.04, 0.35) }}
                 className="card card-hover flex flex-col overflow-hidden"
               >
-                <div className={cn('relative h-24 bg-gradient-to-br p-4 text-white', COURSE_GRADIENTS[course.color] ?? COURSE_GRADIENTS.indigo)}>
-                  <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-white/15 blur-xl" aria-hidden="true" />
-                  <div className="pointer-events-none absolute inset-0 bg-dots opacity-25" aria-hidden="true" />
+                <div className={cn('relative h-24 p-4 ', COURSE_GRADIENTS[course.color] ?? COURSE_GRADIENTS.indigo)}>
                   <div className="relative flex items-start justify-between gap-2">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 backdrop-blur"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                    <span className="rounded-lg bg-black/20 px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur">{course.code}</span>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/75 dark:bg-white/10"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                    <span className="rounded-lg bg-white/75 dark:bg-black/20 px-2 py-1 text-xs font-semibold ">{course.code}</span>
                   </div>
-                  <p className="absolute bottom-2.5 right-4 text-[10px] font-bold uppercase tracking-wider text-white/75">{course.credits} credits</p>
+                  <p className="absolute bottom-2.5 right-4 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('{0} credits', course.credits)}</p>
                 </div>
                 <div className="flex flex-1 flex-col p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="indigo">{course.className}</Badge>
                     <Badge variant="slate">{course.stream}</Badge>
                   </div>
-                  <h2 className="mt-2 font-display text-[17px] font-extrabold leading-snug tracking-tight text-slate-900 dark:text-white">{course.title}</h2>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400"><UserRound className="h-3.5 w-3.5" aria-hidden="true" /> {course.teacherName}</p>
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">{course.description}</p>
+                  <h2 className="mt-2 font-display text-[17px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{course.title}</h2>
+                  <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-300"><UserRound className="h-3.5 w-3.5" aria-hidden="true" /> {course.teacherName}</p>
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{course.description}</p>
 
-                  <div className="mt-3.5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 py-2.5 text-center dark:bg-slate-800/50">
-                    <div><p className="font-display text-lg font-extrabold leading-none text-slate-900 dark:text-white">{course.studentCount}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Students</p></div>
-                    <div><p className="font-display text-lg font-extrabold leading-none text-slate-900 dark:text-white">{course.lessonCount}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Lessons</p></div>
-                    <div><p className="font-display text-lg font-extrabold leading-none text-slate-900 dark:text-white">{course.schedule.length}</p><p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Periods</p></div>
+                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 py-2 text-center dark:bg-slate-800/50">
+                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.studentCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p></div>
+                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.lessonCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p></div>
+                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.schedule.length}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Periods')}</p></div>
                   </div>
 
                   {course.schedule.length > 0 && (
-                    <p className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-300">
                       <Clock className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />
-                      <span className="truncate">{course.schedule[0].day.slice(0, 3)} {formatClock(course.schedule[0].start)} · {course.schedule[0].room}{course.schedule.length > 1 ? ` +${course.schedule.length - 1} more` : ''}</span>
+                      <span className="truncate">{tr(course.schedule[0].day.slice(0, 3))} {formatClock(course.schedule[0].start)} · {course.schedule[0].room}{course.schedule.length > 1 ? tr(' +{0} more', course.schedule.length - 1) : ''}</span>
                     </p>
                   )}
 
                   <div className="mt-auto flex items-center gap-2 pt-4">
-                    <Button size="sm" variant="outline" icon={CalendarDays} onClick={() => openSchedule(course)} className="flex-1">Schedule</Button>
-                    <Button size="sm" variant="secondary" icon={Pencil} onClick={() => openEdit(course)} className="flex-1">Edit</Button>
-                    <button type="button" aria-label={`Delete ${course.title}`} title="Delete course" onClick={() => setDeleteTarget(course)} className="focus-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300">
+                    <Button size="sm" variant="outline" icon={CalendarDays} onClick={() => openSchedule(course)} className="flex-1">{tr('Schedule')}</Button>
+                    <Button size="sm" variant="secondary" icon={Pencil} onClick={() => openEdit(course)} className="flex-1">{tr('Edit')}</Button>
+                    <button type="button" aria-label={tr('Delete {0}', course.title)} title={tr('Delete course')} onClick={() => setDeleteTarget(course)} className="focus-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300">
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
@@ -381,80 +378,80 @@ export default function AdminCourses() {
       {/* ----------------------------- Add/edit modal ---------------------------- */}
       <Modal
         open={formOpen} onClose={() => { if (!saving) setFormOpen(false); }}
-        title={editing ? `Edit course — ${editing.title}` : 'Create a new course'}
-        description={editing ? 'Update course details, faculty assignment and appearance.' : 'Set up the course, assign a teacher and add topics to build the starter syllabus.'}
+        title={editing ? tr('Edit course: {0}', editing.title) : tr('Create a new course')}
+        description={editing ? tr('Update course details, faculty assignment and appearance.') : tr('Set up the course, assign a teacher and add topics to build the starter syllabus.')}
         size="xl" closeOnBackdrop={!saving}
         footer={
           <>
-            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>Cancel</Button>
-            <Button type="submit" form="course-form" loading={saving} icon={editing ? undefined : Plus}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create course'}</Button>
+            <Button variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>{tr('Cancel')}</Button>
+            <Button type="submit" form="course-form" loading={saving} icon={editing ? undefined : Plus}>{saving ? tr('Saving…') : editing ? tr('Save changes') : tr('Create course')}</Button>
           </>
         }
       >
         <form id="course-form" onSubmit={handleSave} noValidate className="space-y-6">
           {formError && (
-            <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-              <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {formError}
+            <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+              <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(formError)}
             </div>
           )}
 
           <fieldset>
-            <legend className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Course details</legend>
+            <legend className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Course details')}</legend>
             <div className="grid gap-4 sm:grid-cols-6">
-              <Field label="Course title" htmlFor="co-title" error={errors.title} required className="sm:col-span-4">
-                <Input id="co-title" value={form.title} error={Boolean(errors.title)} onChange={(e) => setField('title', e.target.value)} placeholder="e.g. Introduction to Data Science" autoComplete="off" />
+              <Field label={tr('Course title')} htmlFor="co-title" error={errors.title} required className="sm:col-span-4">
+                <Input id="co-title" value={form.title} error={Boolean(errors.title)} onChange={(e) => setField('title', e.target.value)} placeholder={tr('e.g. Introduction to Data Science')} autoComplete="off" />
               </Field>
-              <Field label="Course code" htmlFor="co-code" error={errors.code} required className="sm:col-span-2">
-                <Input id="co-code" value={form.code} error={Boolean(errors.code)} onChange={(e) => setField('code', e.target.value.toUpperCase())} placeholder="CS301" autoComplete="off" />
+              <Field label={tr('Course code')} htmlFor="co-code" error={errors.code} required className="sm:col-span-2">
+                <Input id="co-code" value={form.code} error={Boolean(errors.code)} onChange={(e) => setField('code', e.target.value.toUpperCase())} placeholder={tr('CS301')} autoComplete="off" />
               </Field>
-              <Field label="Class / programme" htmlFor="co-class" required className="sm:col-span-3">
+              <Field label={tr('Class / programme')} htmlFor="co-class" required className="sm:col-span-3">
                 <Select id="co-class" value={form.className} onChange={(e) => setField('className', e.target.value)}>
                   {CLASS_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select>
               </Field>
-              <Field label="Assigned teacher" htmlFor="co-teacher" error={errors.teacherId} required className="sm:col-span-3">
+              <Field label={tr('Assigned teacher')} htmlFor="co-teacher" error={errors.teacherId} required className="sm:col-span-3">
                 <Select id="co-teacher" value={form.teacherId} error={Boolean(errors.teacherId)} onChange={(e) => setField('teacherId', e.target.value)}>
-                  <option value="">Select a teacher…</option>
-                  {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name} — {tc.department}</option>)}
+                  <option value="">{tr('Select a teacher…')}</option>
+                  {teachers.map((tc) => <option key={tc.id} value={tc.id}>{tc.name} · {tc.department}</option>)}
                 </Select>
               </Field>
-              <Field label="Credits" htmlFor="co-credits" error={errors.credits} hint="1 – 6" required className="sm:col-span-2">
+              <Field label={tr('Credits')} htmlFor="co-credits" error={errors.credits} hint="1 – 6" required className="sm:col-span-2">
                 <Input id="co-credits" type="number" min={1} max={6} value={form.credits} error={Boolean(errors.credits)} onChange={(e) => setField('credits', e.target.value)} />
               </Field>
               <div className="sm:col-span-4">
-                <p className="label-base">Stream (auto)</p>
-                <p className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">{streamForClass(form.className)}</p>
+                <p className="label-base">{tr('Stream (auto)')}</p>
+                <p className="flex h-11 items-center rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">{streamForClass(form.className)}</p>
               </div>
-              <Field label="Description" htmlFor="co-desc" error={errors.description} required className="sm:col-span-6">
-                <Textarea id="co-desc" rows={3} value={form.description} error={Boolean(errors.description)} onChange={(e) => setField('description', e.target.value)} placeholder="What will students learn in this course?" />
+              <Field label={tr('Description')} htmlFor="co-desc" error={errors.description} required className="sm:col-span-6">
+                <Textarea id="co-desc" rows={3} value={form.description} error={Boolean(errors.description)} onChange={(e) => setField('description', e.target.value)} placeholder={tr('What will students learn in this course?')} />
               </Field>
             </div>
           </fieldset>
 
           <fieldset>
-            <legend className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Card appearance</legend>
+            <legend className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Card appearance')}</legend>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <p className="label-base">Colour theme</p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Course colour">
+                <p className="label-base">{tr('Colour theme')}</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={tr('Course colour')}>
                   {COLORS.map((c) => (
                     <button
-                      key={c} type="button" onClick={() => setField('color', c)} aria-label={`Colour ${c}`} aria-pressed={form.color === c}
-                      className={cn('focus-ring h-9 w-9 rounded-xl bg-gradient-to-br transition', COURSE_GRADIENTS[c], form.color === c ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : 'opacity-70 hover:opacity-100')}
+                      key={c} type="button" onClick={() => setField('color', c)} aria-label={tr('Colour {0}', c)} aria-pressed={form.color === c}
+                      className={cn('focus-ring h-9 w-9 rounded-xl transition', COURSE_GRADIENTS[c], form.color === c ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : 'opacity-70 hover:opacity-100')}
                     />
                   ))}
                 </div>
               </div>
               <div>
-                <p className="label-base">Icon</p>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Course icon">
+                <p className="label-base">{tr('Icon')}</p>
+                <div className="flex flex-wrap gap-2" role="group" aria-label={tr('Course icon')}>
                   {ICONS.map((key) => {
                     const Icon = COURSE_ICONS[key];
                     const active = form.icon === key;
                     return (
                       <button
-                        key={key} type="button" onClick={() => setField('icon', key)} aria-label={`Icon ${key}`} aria-pressed={active}
-                        className={cn('focus-ring flex h-9 w-9 items-center justify-center rounded-xl border transition', active ? 'border-brand-500 bg-brand-50 text-brand-600 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-300' : 'border-slate-200 text-slate-500 hover:border-brand-300 dark:border-slate-700 dark:text-slate-400')}
+                        key={key} type="button" onClick={() => setField('icon', key)} aria-label={tr('Icon {0}', key)} aria-pressed={active}
+                        className={cn('focus-ring flex h-9 w-9 items-center justify-center rounded-xl border transition', active ? 'border-brand-500 bg-brand-50 text-brand-600 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-300' : 'border-slate-200 text-slate-500 hover:border-brand-300 dark:border-slate-700 dark:text-slate-300')}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -465,50 +462,50 @@ export default function AdminCourses() {
             </div>
             {/* Preview */}
             <div className="mt-4 flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-              <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-sm', COURSE_GRADIENTS[form.color])}>
+              <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', COURSE_GRADIENTS[form.color])}>
                 {(() => { const Icon = COURSE_ICONS[form.icon]; return <Icon className="h-5 w-5" aria-hidden="true" />; })()}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{form.title || 'Course title preview'}</p>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">{form.code || 'CODE'} · {form.className} · {teachers.find((tc) => tc.id === form.teacherId)?.name ?? 'Teacher not assigned'}</p>
+                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{form.title || tr('Course title preview')}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{form.code || tr('CODE')} · {form.className} · {teachers.find((tc) => tc.id === form.teacherId)?.name ?? tr('Teacher not assigned')}</p>
               </div>
             </div>
           </fieldset>
 
           {!editing && (
             <fieldset>
-              <legend className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Syllabus topics</legend>
-              <Field label="Topics (one per line)" htmlFor="co-syllabus" hint="Each line becomes a lesson in the starter module. Leave blank for a default welcome lesson.">
-                <Textarea id="co-syllabus" rows={5} value={form.syllabus} onChange={(e) => setField('syllabus', e.target.value)} placeholder={'Introduction to the field\nCore concepts and definitions\nProblem solving techniques\nApplications and case studies'} />
+              <legend className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Syllabus topics')}</legend>
+              <Field label={tr('Topics (one per line)')} htmlFor="co-syllabus" hint={tr('Each line becomes a lesson in the starter module. Leave blank for a default welcome lesson.')}>
+                <Textarea id="co-syllabus" rows={5} value={form.syllabus} onChange={(e) => setField('syllabus', e.target.value)} placeholder={tr('Introduction to the field\nCore concepts and definitions\nProblem solving techniques\nApplications and case studies')} />
               </Field>
             </fieldset>
           )}
 
           <fieldset>
-            <legend className="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Weekly schedule</legend>
-            <label className="inline-flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <legend className="mb-3 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Weekly schedule')}</legend>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
               <input type="checkbox" checked={form.addSlot} onChange={(e) => setField('addSlot', e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
-              {editing ? 'Add another weekly period' : 'Add a weekly period now'}
+              {editing ? tr('Add another weekly period') : tr('Add a weekly period now')}
             </label>
             {form.addSlot && (
               <div className="mt-3 grid gap-4 sm:grid-cols-4">
-                <Field label="Day" htmlFor="co-day">
+                <Field label={tr('Day')} htmlFor="co-day">
                   <Select id="co-day" value={form.day} onChange={(e) => setField('day', e.target.value as Weekday)}>
-                    {DAY_ORDER.map((d) => <option key={d} value={d}>{d}</option>)}
+                    {DAY_ORDER.map((d) => <option key={d} value={d}>{tr(d)}</option>)}
                   </Select>
                 </Field>
-                <Field label="Start time" htmlFor="co-start">
+                <Field label={tr('Start time')} htmlFor="co-start">
                   <Input id="co-start" type="time" value={form.start} onChange={(e) => setField('start', e.target.value)} />
                 </Field>
-                <Field label="End time" htmlFor="co-end" error={errors.end}>
+                <Field label={tr('End time')} htmlFor="co-end" error={errors.end}>
                   <Input id="co-end" type="time" value={form.end} error={Boolean(errors.end)} onChange={(e) => setField('end', e.target.value)} />
                 </Field>
-                <Field label="Room" htmlFor="co-room" error={errors.room}>
-                  <Input id="co-room" value={form.room} error={Boolean(errors.room)} onChange={(e) => setField('room', e.target.value)} placeholder="e.g. Lab 2 / Room 204" />
+                <Field label={tr('Room')} htmlFor="co-room" error={errors.room}>
+                  <Input id="co-room" value={form.room} error={Boolean(errors.room)} onChange={(e) => setField('room', e.target.value)} placeholder={tr('e.g. Lab 2 / Room 204')} />
                 </Field>
               </div>
             )}
-            {editing && <p className="mt-2.5 text-xs text-slate-500 dark:text-slate-400">Manage or remove existing periods from the <strong>Schedule</strong> button on the course card.</p>}
+            {editing && <p className="mt-3 text-xs text-slate-500 dark:text-slate-300">{tr('Manage or remove existing periods from the')}{' '}<strong>{tr('Schedule')}</strong>{' '}{tr('button on the course card.')}</p>}
           </fieldset>
         </form>
       </Modal>
@@ -516,34 +513,34 @@ export default function AdminCourses() {
       {/* ------------------------------ Schedule modal --------------------------- */}
       <Modal
         open={Boolean(scheduleCourse)} onClose={() => { if (!slotBusy && !removingSlotId) setScheduleCourse(null); }}
-        title={scheduleCourse ? `Schedule — ${scheduleCourse.title}` : 'Schedule'}
+        title={scheduleCourse ? tr('Schedule: {0}', scheduleCourse.title) : tr('Schedule')}
         description={scheduleCourse ? `${scheduleCourse.code} · ${scheduleCourse.className} · ${scheduleCourse.teacherName}` : undefined}
         size="lg" closeOnBackdrop={!slotBusy && !removingSlotId}
-        footer={<Button variant="outline" onClick={() => setScheduleCourse(null)} disabled={slotBusy || Boolean(removingSlotId)}>Close</Button>}
+        footer={<Button variant="outline" onClick={() => setScheduleCourse(null)} disabled={slotBusy || Boolean(removingSlotId)}>{tr('Close')}</Button>}
       >
         {scheduleCourse && (
           <div className="space-y-5">
             {/* Existing slots */}
             <div>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Current periods ({scheduleSlots.length})</h3>
+              <h3 className="text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Current periods ({0})', scheduleSlots.length)}</h3>
               {scheduleSlots.length === 0 ? (
-                <p className="mt-2 rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">No periods scheduled yet. Add the first class using the form below.</p>
+                <p className="mt-2 rounded-xl border border-dashed border-slate-300 px-4 py-5 text-center text-xs text-slate-500 dark:border-slate-700 dark:text-slate-300">{tr('No periods scheduled yet. Add the first class using the form below.')}</p>
               ) : (
                 <ul className="mt-2 space-y-2">
                   {scheduleSlots.map((slot) => (
-                    <li key={slot.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm dark:bg-slate-900 dark:text-brand-300"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
+                    <li key={slot.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-2 dark:border-slate-800 dark:bg-slate-800/50">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 dark:bg-slate-900 dark:text-brand-300"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-bold text-slate-900 dark:text-white">{slot.day}</p>
-                        <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(slot.day)}</p>
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-300">
                           <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" /> {formatClock(slot.start)} – {formatClock(slot.end)}</span>
                           <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {slot.room}</span>
                         </p>
                       </div>
                       <button
-                        type="button" aria-label={`Remove ${slot.day} period at ${slot.start}`} disabled={Boolean(removingSlotId) || slotBusy}
+                        type="button" aria-label={tr('Remove {0} period at {1}', tr(slot.day), slot.start)} disabled={Boolean(removingSlotId) || slotBusy}
                         onClick={() => void handleRemoveSlot(slot.id)}
-                        className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                        className="focus-ring flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                       >
                         {removingSlotId === slot.id ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
                       </button>
@@ -555,35 +552,33 @@ export default function AdminCourses() {
 
             {/* Add slot form */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><Plus className="h-4 w-4 text-brand-500" aria-hidden="true" /> Add a period</h3>
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Plus className="h-4 w-4 text-brand-500" aria-hidden="true" />{' '}{tr('Add a period')}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <Field label="Day" htmlFor="slot-day">
+                <Field label={tr('Day')} htmlFor="slot-day">
                   <Select id="slot-day" value={slotDay} onChange={(e) => setSlotDay(e.target.value as Weekday)}>
-                    {DAY_ORDER.map((d) => <option key={d} value={d}>{d}</option>)}
+                    {DAY_ORDER.map((d) => <option key={d} value={d}>{tr(d)}</option>)}
                   </Select>
                 </Field>
-                <Field label="Room / venue" htmlFor="slot-room" required>
-                  <Input id="slot-room" value={slotRoom} onChange={(e) => { setSlotRoom(e.target.value); if (slotError) setSlotError(''); }} placeholder="e.g. Room 204" />
+                <Field label={tr('Room / venue')} htmlFor="slot-room" required>
+                  <Input id="slot-room" value={slotRoom} onChange={(e) => { setSlotRoom(e.target.value); if (slotError) setSlotError(''); }} placeholder={tr('e.g. Room 204')} />
                 </Field>
-                <Field label="Start time" htmlFor="slot-start">
+                <Field label={tr('Start time')} htmlFor="slot-start">
                   <Input id="slot-start" type="time" value={slotStart} onChange={(e) => { setSlotStart(e.target.value); if (slotError) setSlotError(''); }} />
                 </Field>
-                <Field label="End time" htmlFor="slot-end">
+                <Field label={tr('End time')} htmlFor="slot-end">
                   <Input id="slot-end" type="time" value={slotEnd} onChange={(e) => { setSlotEnd(e.target.value); if (slotError) setSlotError(''); }} />
                 </Field>
               </div>
               {slotError && (
-                <p role="alert" className="mt-3 flex items-start gap-1.5 rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-                  <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {slotError}
+                <p role="alert" className="mt-3 flex items-start gap-1.5 rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                  <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {tr(slotError)}
                 </p>
               )}
               <div className="mt-3 flex justify-end">
-                <Button size="sm" icon={Plus} loading={slotBusy} disabled={Boolean(removingSlotId)} onClick={() => void handleAddSlot()}>{slotBusy ? 'Adding…' : 'Add period'}</Button>
+                <Button size="sm" icon={Plus} loading={slotBusy} disabled={Boolean(removingSlotId)} onClick={() => void handleAddSlot()}>{slotBusy ? tr('Adding…') : tr('Add period')}</Button>
               </div>
-              <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-                <GraduationCap className="mt-px h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                A period cannot overlap with another class period for {scheduleCourse.className}.
-              </p>
+              <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
+                <GraduationCap className="mt-px h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />{tr('A period cannot overlap with another class period for {0}.', scheduleCourse.className)}</p>
             </div>
           </div>
         )}
@@ -593,10 +588,10 @@ export default function AdminCourses() {
         open={Boolean(deleteTarget)}
         onClose={() => { if (!deleting) setDeleteTarget(null); }}
         onConfirm={handleDelete}
-        title="Delete this course?"
-        message={deleteTarget ? `${deleteTarget.title} (${deleteTarget.code}) will be removed along with its timetable slots, assignments, discussions and ${deleteTarget.studentCount} student enrolment${deleteTarget.studentCount === 1 ? '' : 's'}. This cannot be undone.` : ''}
-        confirmLabel={deleting ? 'Deleting…' : 'Delete course'}
-        cancelLabel="Keep course"
+        title={tr('Delete this course?')}
+        message={deleteTarget ? tr('{0} ({1}) will be removed along with its timetable slots, assignments, discussions and {2} student enrolment{3}. This cannot be undone.', deleteTarget.title, deleteTarget.code, deleteTarget.studentCount, deleteTarget.studentCount === 1 ? '' : 's') : ''}
+        confirmLabel={deleting ? tr('Deleting…') : tr('Delete course')}
+        cancelLabel={tr('Keep course')}
         variant="danger"
         icon={Trash2}
         loading={deleting}

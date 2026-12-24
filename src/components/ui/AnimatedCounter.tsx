@@ -17,11 +17,11 @@ function formatNumber(value: number, decimals: number, prefix: string, suffix: s
 }
 
 /** Count-up number animation that starts when scrolled into view. */
-export function AnimatedCounter({ value, prefix = '', suffix = '', decimals = 0, duration = 1300, className, formatter }: AnimatedCounterProps) {
+export function AnimatedCounter({ value, prefix = '', suffix = '', decimals = 0, duration = 500, className, formatter }: AnimatedCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
   const [inView, setInView] = useState(false);
-  const [display, setDisplay] = useState(0);
-  const fromRef = useRef(0);
+  const [display, setDisplay] = useState(value);
+  const fromRef = useRef(value);
 
   useEffect(() => {
     const el = ref.current;

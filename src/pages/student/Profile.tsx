@@ -2,14 +2,13 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  AlertTriangle, BadgeCheck, Bell, BookOpen, CalendarDays, CheckCircle2, Droplets, FileText, Globe,
-  GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone,
-  RefreshCcw, ShieldCheck, Sparkles, Sun, User, UserRound, Users, Wallet,
+  AlertTriangle, BadgeCheck, Bell, BookOpen, CalendarDays, CheckCircle2, Droplets, FileText, Globe, GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone, RefreshCcw, ShieldCheck, Info, Sun, User, UserRound, Users, Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getStudentProfile, type StudentProfileData } from '../../services/studentService';
+import { getStudentResults, type StudentResultsData } from '../../services/examService';
 import { changePassword, getCredentialSummary } from '../../services/authService';
 import { resetDb } from '../../services/mockDb';
 import { MIN_PASSWORD_LENGTH, passwordStrength, validateNewPassword } from '../../lib/password';
@@ -25,6 +24,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { tr, useLanguage } from '../../lib/tr';
 
 type TabId = 'overview' | 'preferences' | 'security';
 
@@ -62,11 +62,12 @@ const STRENGTH_META = [
   { label: 'Too short', bar: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
   { label: 'Weak', bar: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
   { label: 'Fair', bar: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400' },
-  { label: 'Good', bar: 'bg-sky-500', text: 'text-sky-600 dark:text-sky-400' },
+  { label: 'Good', bar: 'bg-sky-500', text: 'text-sky-600 dark:text-sky-300' },
   { label: 'Strong', bar: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-400' },
 ] as const;
 
 function StrengthMeter({ password }: { password: string }) {
+  useLanguage();
   const strength = passwordStrength(password);
   const meta = STRENGTH_META[strength.score];
   return (
@@ -79,7 +80,7 @@ function StrengthMeter({ password }: { password: string }) {
           />
         ))}
       </div>
-      <p className={cn('mt-1 text-[11px] font-semibold', meta.text)}>Password strength: {meta.label}</p>
+      <p className={cn('mt-1 text-xs font-medium', meta.text)}>{tr('Password strength: {0}', tr(meta.label))}</p>
     </div>
   );
 }
@@ -87,10 +88,10 @@ function StrengthMeter({ password }: { password: string }) {
 function InfoRow({ icon: Icon, label, value, mono }: { icon: typeof User; label: string; value: string; mono?: boolean }) {
   return (
     <div className="relative min-w-0 py-3 pl-11">
-      <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"><span className="absolute left-0 top-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+      <dt className="text-xs font-medium text-slate-600 dark:text-slate-300"><span className="absolute left-0 top-3 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>{label}</dt>
-      <dd className={cn('mt-0.5 [overflow-wrap:anywhere] text-sm font-semibold text-slate-800 dark:text-slate-100', mono && 'font-mono text-[13px]')}>{value || '—'}</dd>
+      <dd className={cn('mt-0.5 [overflow-wrap:anywhere] text-sm font-medium text-slate-800 dark:text-slate-100', mono && 'font-mono text-sm')}>{value || '—'}</dd>
     </div>
   );
 }
@@ -103,7 +104,10 @@ export default function StudentProfile() {
   const { user, theme, toggleTheme, language, setLanguage, toast, t, refreshUser, logout } = useApp();
   const studentId = user?.linkedId ?? 's1';
 
-  const { data, loading, error, refetch } = useApi<StudentProfileData>(() => getStudentProfile(studentId), [studentId]);
+  const { data, loading, error, refetch } = useApi<StudentProfileData & { results: StudentResultsData }>(async () => {
+    const [profile, results] = await Promise.all([getStudentProfile(studentId), getStudentResults(studentId)]);
+    return { ...profile, results };
+  }, [studentId]);
 
   const [tab, setTab] = useState<TabId>(() => {
     const fromQuery = searchParams.get('tab');
@@ -146,10 +150,10 @@ export default function StudentProfile() {
   const handlePassword = async (event: FormEvent) => {
     event.preventDefault();
     const errors: typeof pwErrors = {};
-    if (!currentPw) errors.current = 'Enter your current password.';
+    if (!currentPw) errors.current = tr('Enter your current password.');
     const newProblem = validateNewPassword(newPw, currentPw || undefined);
     if (newProblem) errors.next = newProblem;
-    if (confirmPw !== newPw) errors.confirm = 'Passwords do not match.';
+    if (confirmPw !== newPw) errors.confirm = tr('Passwords do not match.');
     setPwErrors(errors);
     setPwFormError('');
     if (Object.keys(errors).length > 0) return;
@@ -162,8 +166,8 @@ export default function StudentProfile() {
       setNewPw('');
       setConfirmPw('');
       setCredVersion((v) => v + 1);
-      toast('Password updated', {
-        description: 'Your new password is saved to your account. Use it the next time you sign in.',
+      toast(tr('Password updated'), {
+        description: tr('Your new password is saved to your account. Use it the next time you sign in.'),
         variant: 'success',
       });
     } catch (err) {
@@ -173,7 +177,7 @@ export default function StudentProfile() {
       } else {
         setPwFormError(message);
       }
-      toast('Could not update password', { description: message, variant: 'error' });
+      toast(tr('Could not update password'), { description: message, variant: 'error' });
     } finally {
       setSavingPw(false);
     }
@@ -184,7 +188,7 @@ export default function StudentProfile() {
     try {
       await resetDb();
     } catch (error) {
-      toast('Could not reset demo data', { description: error instanceof Error ? error.message : undefined, variant: 'error' });
+      toast(tr('Could not reset demo data'), { description: error instanceof Error ? error.message : undefined, variant: 'error' });
       setResetting(false);
       return;
     }
@@ -196,21 +200,21 @@ export default function StudentProfile() {
       // Newly admitted students don't exist in the seeded database anymore — sign out safely.
       logout();
       navigate('/login', { replace: true });
-      toast('Demo data reset', { description: 'All demo records were restored. Please sign in again.', variant: 'success' });
+      toast(tr('Demo data reset'), { description: tr('All demo records were restored. Please sign in again.'), variant: 'success' });
       return;
     }
     await refetch();
     setCredVersion((v) => v + 1);
     setResetting(false);
     setResetOpen(false);
-    toast('Demo data reset', { description: 'All mock records have been restored to their original seeded state.', variant: 'success' });
+    toast(tr('Demo data reset'), { description: tr('All mock records have been restored to their original seeded state.'), variant: 'success' });
   };
 
   if (loading && !data) return <PageSkeleton cards={3} />;
   if (error || !data || !student || !stats) {
     return (
       <Card className="p-6">
-        <ErrorState title="Couldn’t load your profile" message={error ?? 'Please try again in a moment.'} onRetry={refetch} />
+        <ErrorState title={tr('Couldn’t load your profile')} message={error ?? tr('Please try again in a moment.')} onRetry={refetch} />
       </Card>
     );
   }
@@ -223,57 +227,51 @@ export default function StudentProfile() {
     <div>
       <PageHeader
         title={t('navProfileSettings')}
-        description="Manage your personal details, academic information and app preferences."
+        description={tr('Manage your personal details, academic information and app preferences.')}
       />
 
       {/* Profile hero */}
       <motion.section
         initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-        className="relative isolate overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
-        aria-label="Profile summary"
+        className="relative isolate overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
+        aria-label={tr('Profile summary')}
       >
-        <div className="relative h-28 overflow-hidden bg-gradient-to-r from-brand-700 via-brand-600 to-indigo-500 sm:h-32">
-          <div className="pointer-events-none absolute inset-0 bg-dots opacity-40" aria-hidden="true" />
-          <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-saffron-300/30 blur-2xl" aria-hidden="true" />
-          <div className="pointer-events-none absolute -bottom-16 left-1/3 h-40 w-40 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
-          <div className="absolute inset-x-0 bottom-0 h-1.5 bg-gradient-to-r from-saffron-500 via-white to-emerald-500" aria-hidden="true" />
+        <div className="relative h-28 overflow-hidden paper sm:h-32">
         </div>
 
         <div className="relative px-5 pb-5 sm:px-6 sm:pb-6">
           <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
-              <div className="rounded-3xl bg-white p-1.5 shadow-card-hover dark:bg-slate-900">
+              <div className="rounded-2xl bg-white p-1.5 shadow-card-hover dark:bg-slate-900">
                 <Avatar name={student.name} color={student.avatarColor} size="xl" className="!h-20 !w-20 !text-2xl sm:!h-24 sm:!w-24" />
               </div>
               <div className="pb-1">
-                <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{student.name}</h2>
-                <p className="mt-0.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  {student.classSection} · Roll no. {student.rollNo}
-                </p>
+                <h2 className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{student.name}</h2>
+                <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('{0} · Roll no. {1}', student.classSection, student.rollNo)}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="indigo" icon={GraduationCap}>{student.academicYear}</Badge>
-              <Badge variant="emerald" icon={BadgeCheck}>Active student</Badge>
-              <Badge variant={feeMeta.variant} icon={Wallet}>{feeMeta.label}</Badge>
+              <Badge variant="emerald" icon={BadgeCheck}>{tr('Active student')}</Badge>
+              <Badge variant={feeMeta.variant} icon={Wallet}>{tr(feeMeta.label)}</Badge>
             </div>
           </div>
 
           {/* Quick stats */}
           <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: 'Overall GPA', value: student.gpa.toFixed(1), sub: 'out of 10', icon: GraduationCap, tile: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300' },
-              { label: 'Attendance', value: `${student.attendancePercent}%`, sub: `${data.attendanceSummary.present} of ${data.attendanceSummary.total} days`, icon: CalendarDays, tile: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
-              { label: 'Enrolled courses', value: String(stats.courses), sub: `${stats.completedLessons} lessons completed`, icon: BookOpen, tile: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
-              { label: 'Fees paid', value: `${stats.paidPercent}%`, sub: `${formatINR(student.paidFee)} of ${formatINR(student.totalFee)}`, icon: Wallet, tile: 'bg-orange-50 text-saffron-600 dark:bg-orange-500/15 dark:text-orange-300' },
+              { label: tr('Overall GPA'), value: data.results.results.length ? data.results.overallGpa.toFixed(1) : '—', sub: data.results.results.length ? tr('out of 10') : tr('No results published'), icon: GraduationCap, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+              { label: tr('Attendance'), value: `${student.attendancePercent}%`, sub: tr('{0} of {1} days', data.attendanceSummary.present, data.attendanceSummary.total), icon: CalendarDays, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+              { label: tr('Enrolled courses'), value: String(stats.courses), sub: tr('{0} lessons completed', stats.completedLessons), icon: BookOpen, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
+              { label: tr('Fees paid'), value: `${stats.paidPercent}%`, sub: tr('{0} of {1}', formatINR(student.paidFee), formatINR(student.totalFee)), icon: Wallet, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
             ].map((s) => (
-              <div key={s.label} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+              <div key={s.label} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{s.label}</p>
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', s.tile)}><s.icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
                 </div>
-                <p className="mt-1.5 font-display text-xl font-extrabold leading-none text-slate-900 dark:text-white">{s.value}</p>
-                <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">{s.sub}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
               </div>
             ))}
           </div>
@@ -282,39 +280,38 @@ export default function StudentProfile() {
 
       <Tabs
         className="mt-6"
-        ariaLabel="Profile sections"
+        ariaLabel={tr('Profile sections')}
         active={tab}
         onChange={(id) => setTab(id as TabId)}
         tabs={[
-          { id: 'overview', label: 'Profile details', icon: User },
-          { id: 'preferences', label: 'Preferences', icon: Palette },
-          { id: 'security', label: 'Security & demo', icon: ShieldCheck },
+          { id: 'overview', label: tr('Profile details'), icon: User },
+          { id: 'preferences', label: tr('Preferences'), icon: Palette },
+          { id: 'security', label: tr('Security & demo'), icon: ShieldCheck },
         ]}
       />
 
       {/* -------------------------------- Overview ------------------------------- */}
       {tab === 'overview' && (
-        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" className="mt-5 grid gap-5 xl:grid-cols-12">
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" className="mt-5 grid items-start gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><UserRound className="h-[18px] w-[18px]" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Personal information</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Details on record with the school office</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Personal information')}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Details on record with the school office')}</p>
               </div>
             </div>
             <div className="mt-4 grid gap-x-6 divide-y divide-slate-100 dark:divide-slate-800 sm:grid-cols-2 sm:divide-y-0">
               <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-                <InfoRow icon={User} label="Full name" value={student.name} />
-                <InfoRow icon={Mail} label="Email address" value={student.email} />
-                <InfoRow icon={Phone} label="Mobile number" value={`+91 ${student.phone}`} />
-                <InfoRow icon={User} label="Gender" value={student.gender} />
+                <InfoRow icon={User} label={tr('Full name')} value={student.name} />
+                <InfoRow icon={Mail} label={tr('Email address')} value={student.email} />
+                <InfoRow icon={Phone} label={tr('Mobile number')} value={`+91 ${student.phone}`} />
+                <InfoRow icon={User} label={tr('Gender')} value={tr(student.gender)} />
               </dl>
               <dl className="divide-y divide-slate-100 dark:divide-slate-800">
-                <InfoRow icon={CalendarDays} label="Date of birth" value={dobValid ? formatDate(dob) : '—'} />
-                <InfoRow icon={Droplets} label="Blood group" value={student.bloodGroup} />
-                <InfoRow icon={MapPin} label="Address" value={`${student.address}, ${student.city}, ${student.state}`} />
-                <InfoRow icon={FileText} label="Admission date" value={formatDate(new Date(student.admissionDate))} />
+                <InfoRow icon={CalendarDays} label={tr('Date of birth')} value={dobValid ? formatDate(dob) : '—'} />
+                <InfoRow icon={Droplets} label={tr('Blood group')} value={student.bloodGroup} />
+                <InfoRow icon={MapPin} label={tr('Address')} value={`${student.address}, ${student.city}, ${student.state}`} />
+                <InfoRow icon={FileText} label={tr('Admission date')} value={formatDate(new Date(student.admissionDate))} />
               </dl>
             </div>
           </Card>
@@ -322,49 +319,45 @@ export default function StudentProfile() {
           <div className="space-y-5 xl:col-span-5">
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><Users className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Parent / guardian</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Primary contact for attendance and fees</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Parent / guardian')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Primary contact for attendance and fees')}</p>
                 </div>
               </div>
-              <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/50">
+              <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
                 <Avatar name={student.guardian.name} color={student.avatarColor} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{student.guardian.name}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">{student.guardian.relation} · {student.guardian.occupation}</p>
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{student.guardian.name}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr(student.guardian.relation)} · {student.guardian.occupation}</p>
                 </div>
               </div>
               <dl className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
-                <InfoRow icon={Phone} label="Guardian mobile" value={`+91 ${student.guardian.phone}`} />
+                <InfoRow icon={Phone} label={tr('Guardian mobile')} value={`+91 ${student.guardian.phone}`} />
               </dl>
             </Card>
 
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"><GraduationCap className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Academic information</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Current enrolment details</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Academic information')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Current enrolment details')}</p>
                 </div>
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-3">
                 {[
-                  { label: 'Class / programme', value: student.classSection },
-                  { label: 'Stream', value: student.stream },
-                  { label: 'Roll number', value: student.rollNo },
-                  { label: 'Academic year', value: student.academicYear || getAcademicYear() },
+                  { label: tr('Class / programme'), value: student.classSection },
+                  { label: tr('Stream'), value: student.stream },
+                  { label: tr('Roll number'), value: student.rollNo },
+                  { label: tr('Academic year'), value: student.academicYear || getAcademicYear() },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 px-3.5 py-3 dark:border-slate-800 dark:bg-slate-800/40">
-                    <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">{item.label}</dt>
-                    <dd className="mt-1 text-[13px] font-bold text-slate-800 dark:text-slate-100">{item.value}</dd>
+                  <div key={item.label} className="rounded-xl border border-slate-100 bg-slate-50/60 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                    <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(item.label)}</dt>
+                    <dd className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{item.value}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50/70 px-3 py-2.5 text-[11px] leading-relaxed text-brand-700 dark:bg-brand-500/10 dark:text-brand-200">
-                <Sparkles className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Need to correct any of these details? Contact the school administration office with supporting documents.
-              </p>
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-brand-50/70 px-3 py-2 text-xs leading-relaxed text-brand-700 dark:bg-brand-500/10 dark:text-brand-200">
+                <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tr('Need to correct any of these details? Contact the school administration office with supporting documents.')}</p>
             </Card>
           </div>
         </div>
@@ -372,19 +365,18 @@ export default function StudentProfile() {
 
       {/* ------------------------------ Preferences ------------------------------ */}
       {tab === 'preferences' && (
-        <div role="tabpanel" id="panel-preferences" aria-labelledby="tab-preferences" className="mt-5 grid gap-5 xl:grid-cols-12">
+        <div role="tabpanel" id="panel-preferences" aria-labelledby="tab-preferences" className="mt-5 grid items-start gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><Palette className="h-[18px] w-[18px]" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Appearance</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Choose how SAHI LMS looks on this device</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Appearance')}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Choose how SAHI LMS looks on this device')}</p>
               </div>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="Theme">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label={tr('Theme')}>
               {[
-                { id: 'light' as const, label: 'Light', hint: 'Clean and bright for daytime study', icon: Sun, preview: 'from-slate-50 to-white', dot: 'bg-slate-200' },
-                { id: 'dark' as const, label: 'Dark', hint: 'Easy on the eyes for late-night revision', icon: Moon, preview: 'from-slate-900 to-slate-800', dot: 'bg-slate-700' },
+                { id: 'light' as const, label: tr('Light'), hint: tr('Clean and bright for daytime study'), icon: Sun, preview: 'bg-slate-50', dot: 'bg-slate-200' },
+                { id: 'dark' as const, label: tr('Dark'), hint: tr('Easy on the eyes for late-night revision'), icon: Moon, preview: 'bg-slate-900', dot: 'bg-slate-700' },
               ].map((opt) => {
                 const active = theme === opt.id;
                 const Icon = opt.icon;
@@ -397,7 +389,7 @@ export default function StudentProfile() {
                       active ? 'border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/20 dark:border-brand-400 dark:bg-brand-500/10' : 'border-slate-200 bg-white hover:border-brand-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-500/50',
                     )}
                   >
-                    <div className={cn('mb-3 h-20 overflow-hidden rounded-xl border border-slate-200/60 bg-gradient-to-br p-2 dark:border-slate-700/60', opt.preview)} aria-hidden="true">
+                    <div className={cn('mb-3 h-20 overflow-hidden rounded-xl border border-slate-200/60 p-2 dark:border-slate-700/60', opt.preview)} aria-hidden="true">
                       <div className="flex h-full gap-1.5">
                         <div className="w-1/4 rounded-md bg-brand-600/80" />
                         <div className="flex flex-1 flex-col gap-1.5">
@@ -410,12 +402,12 @@ export default function StudentProfile() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                        <Icon className="h-4 w-4" aria-hidden="true" /> {opt.label}
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                        <Icon className="h-4 w-4" aria-hidden="true" /> {tr(opt.label)}
                       </span>
-                      {active && <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white"><CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Active</span>}
+                      {active && <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{' '}{tr('Active')}</span>}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{opt.hint}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-300">{tr(opt.hint)}</p>
                   </button>
                 );
               })}
@@ -424,21 +416,20 @@ export default function StudentProfile() {
 
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><Languages className="h-[18px] w-[18px]" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Language</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Interface labels in English or Hindi</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Language')}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Interface labels in English or Hindi')}</p>
               </div>
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="Language">
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label={tr('Language')}>
               {[
-                { id: 'en' as const, label: 'English', native: 'English', hint: 'Default interface language', icon: Globe },
-                { id: 'hi' as const, label: 'Hindi', native: 'हिन्दी', hint: 'मुख्य लेबल हिंदी में', icon: Languages },
+                { id: 'en' as const, label: tr('English'), native: 'English', hint: tr('Default interface language'), icon: Globe },
+                { id: 'hi' as const, label: tr('Hindi'), native: 'हिन्दी', hint: 'मुख्य लेबल हिंदी में', icon: Languages },
               ].map((opt) => {
                 const active = language === opt.id;
                 return (
                   <button
-                    key={opt.id} type="button" onClick={() => { setLanguage(opt.id); toast(opt.id === 'hi' ? 'भाषा हिंदी में बदल गई' : 'Language set to English', { variant: 'success' }); }}
+                    key={opt.id} type="button" onClick={() => { setLanguage(opt.id); toast(opt.id === 'hi' ? 'भाषा हिंदी में बदल गई' : tr('Language set to English'), { variant: 'success' }); }}
                     aria-pressed={active}
                     className={cn(
                       'focus-ring rounded-2xl border p-4 text-left transition',
@@ -446,44 +437,41 @@ export default function StudentProfile() {
                     )}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-indigo-500 text-white shadow-sm"><opt.icon className="h-5 w-5" aria-hidden="true" /></span>
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50"><opt.icon className="h-5 w-5" aria-hidden="true" /></span>
                       {active && <CheckCircle2 className="h-5 w-5 text-brand-600 dark:text-brand-300" aria-hidden="true" />}
                     </span>
-                    <p className="mt-3 text-base font-extrabold text-slate-900 dark:text-white">{opt.native}</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-400">{opt.label} · {opt.hint}</p>
+                    <p className="mt-3 text-base font-semibold text-slate-900 dark:text-white">{opt.native}</p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">{tr(opt.label)} · {tr(opt.hint)}</p>
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-              Navigation and common labels switch language instantly. Detailed page content is shown in English in this demo.
-            </p>
+            <p className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">{tr('The interface switches language instantly. Names, course content and saved records stay in the language they were entered in.')}</p>
           </Card>
 
           <Card className="p-5 sm:p-6 xl:col-span-12">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-50 text-saffron-600 dark:bg-orange-500/15 dark:text-orange-300"><Bell className="h-[18px] w-[18px]" aria-hidden="true" /></span>
               <div>
-                <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Notification preferences</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">Saved on this device for the demo</p>
+                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Notification preferences')}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved on this device for the demo')}</p>
               </div>
             </div>
             <ul className="mt-4 grid gap-3 md:grid-cols-2">
               {([
-                { key: 'assignments' as const, label: 'Assignment reminders', hint: 'Due-date reminders and grading alerts' },
-                { key: 'exams' as const, label: 'Exam updates', hint: 'Datesheet changes and result publications' },
-                { key: 'fees' as const, label: 'Fee reminders', hint: 'Upcoming due dates and payment receipts' },
-                { key: 'notices' as const, label: 'School notices', hint: 'Events, holidays and general circulars' },
+                { key: 'assignments' as const, label: tr('Assignment reminders'), hint: tr('Due-date reminders and grading alerts') },
+                { key: 'exams' as const, label: tr('Exam updates'), hint: tr('Datesheet changes and result publications') },
+                { key: 'fees' as const, label: tr('Fee reminders'), hint: tr('Upcoming due dates and payment receipts') },
+                { key: 'notices' as const, label: tr('School notices'), hint: tr('Events, holidays and general circulars') },
               ]).map((item) => {
                 const checked = notifs[item.key];
                 return (
-                  <li key={item.key} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-3.5 dark:border-slate-800 dark:bg-slate-800/40">
+                  <li key={item.key} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-4 dark:border-slate-800 dark:bg-slate-800/40">
                     <div>
-                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{item.label}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{item.hint}</p>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{tr(item.label)}</p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr(item.hint)}</p>
                     </div>
                     <button
-                      type="button" role="switch" aria-checked={checked} aria-label={item.label}
+                      type="button" role="switch" aria-checked={checked} aria-label={tr(item.label)}
                       onClick={() => setNotifs((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
                       className={cn('focus-ring relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700')}
                     >
@@ -499,63 +487,59 @@ export default function StudentProfile() {
 
       {/* --------------------------- Security & demo data ------------------------- */}
       {tab === 'security' && (
-        <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" className="mt-5 grid gap-5 xl:grid-cols-12">
+        <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" className="mt-5 grid items-start gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300"><KeyRound className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Change password</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Saved to your account — needed the next time you sign in</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Change password')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved to your account, needed the next time you sign in')}</p>
                 </div>
               </div>
               {credential && (
                 credential.isDefaultPassword ? (
-                  <Badge variant="amber" icon={AlertTriangle}>Default password in use</Badge>
+                  <Badge variant="amber" icon={AlertTriangle}>{tr('Default password in use')}</Badge>
                 ) : (
-                  <Badge variant="emerald" icon={ShieldCheck}>Personal password set</Badge>
+                  <Badge variant="emerald" icon={ShieldCheck}>{tr('Personal password set')}</Badge>
                 )
               )}
             </div>
 
             {credential?.isDefaultPassword && (
-              <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <div className="mt-5 flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <p>
-                  You’re signing in with the <strong>default password</strong> issued when your profile was created.
-                  Choose a personal password below — your account switches to it immediately.
-                </p>
+                <p>{tr('You’re signing in with the')}{' '}<strong>{tr('default password')}</strong>{' '}{tr('issued when your profile was created. Choose a personal password below. Your account switches to it immediately.')}</p>
               </div>
             )}
 
             <form onSubmit={handlePassword} noValidate className="mt-5 space-y-4">
               {pwFormError && (
-                <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
-                  <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {pwFormError}
+                <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-2 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                  <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {tr(pwFormError)}
                 </div>
               )}
               <Field
-                label="Current password" htmlFor="pw-current" error={pwErrors.current} required
-                hint={credential?.isDefaultPassword ? 'Use the default password shared with you at admission' : undefined}
+                label={tr('Current password')} htmlFor="pw-current" error={pwErrors.current} required
+                hint={credential?.isDefaultPassword ? tr('Use the default password shared with you at admission') : undefined}
               >
-                <Input id="pw-current" type="password" autoComplete="current-password" placeholder="Enter current password" value={currentPw} error={Boolean(pwErrors.current)} onChange={(e) => { setCurrentPw(e.target.value); if (pwErrors.current || pwFormError) { setPwErrors((p) => ({ ...p, current: undefined })); setPwFormError(''); } }} />
+                <Input id="pw-current" type="password" autoComplete="current-password" placeholder={tr('Enter current password')} value={currentPw} error={Boolean(pwErrors.current)} onChange={(e) => { setCurrentPw(e.target.value); if (pwErrors.current || pwFormError) { setPwErrors((p) => ({ ...p, current: undefined })); setPwFormError(''); } }} />
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="New password" htmlFor="pw-new" error={pwErrors.next} hint={`At least ${MIN_PASSWORD_LENGTH} characters with a letter and a number`} required>
-                  <Input id="pw-new" type="password" autoComplete="new-password" placeholder="Create a new password" value={newPw} error={Boolean(pwErrors.next)} onChange={(e) => { setNewPw(e.target.value); if (pwErrors.next || pwFormError) { setPwErrors((p) => ({ ...p, next: undefined })); setPwFormError(''); } }} />
+                <Field label={tr('New password')} htmlFor="pw-new" error={pwErrors.next} hint={tr('At least {0} characters with a letter and a number', MIN_PASSWORD_LENGTH)} required>
+                  <Input id="pw-new" type="password" autoComplete="new-password" placeholder={tr('Create a new password')} value={newPw} error={Boolean(pwErrors.next)} onChange={(e) => { setNewPw(e.target.value); if (pwErrors.next || pwFormError) { setPwErrors((p) => ({ ...p, next: undefined })); setPwFormError(''); } }} />
                   {newPw && <StrengthMeter password={newPw} />}
                 </Field>
-                <Field label="Confirm new password" htmlFor="pw-confirm" error={pwErrors.confirm} required>
-                  <Input id="pw-confirm" type="password" autoComplete="new-password" placeholder="Re-enter new password" value={confirmPw} error={Boolean(pwErrors.confirm)} onChange={(e) => { setConfirmPw(e.target.value); if (pwErrors.confirm) setPwErrors((p) => ({ ...p, confirm: undefined })); }} />
+                <Field label={tr('Confirm new password')} htmlFor="pw-confirm" error={pwErrors.confirm} required>
+                  <Input id="pw-confirm" type="password" autoComplete="new-password" placeholder={tr('Re-enter new password')} value={confirmPw} error={Boolean(pwErrors.confirm)} onChange={(e) => { setConfirmPw(e.target.value); if (pwErrors.confirm) setPwErrors((p) => ({ ...p, confirm: undefined })); }} />
                   {confirmPw && confirmPw === newPw && !pwErrors.confirm && (
-                    <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Passwords match</p>
+                    <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Passwords match')}</p>
                   )}
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400"><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Stored in this browser’s demo database and checked at sign-in.</p>
+                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Stored in this browser’s demo database and checked at sign-in.')}</p>
                 <Button type="submit" loading={savingPw} icon={savingPw ? undefined : ShieldCheck}>
-                  {savingPw ? 'Updating…' : 'Update password'}
+                  {savingPw ? tr('Updating…') : tr('Update password')}
                 </Button>
               </div>
             </form>
@@ -564,24 +548,23 @@ export default function StudentProfile() {
           <div className="space-y-5 xl:col-span-5">
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300"><ShieldCheck className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Account & session</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Live sign-in details from your profile record</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Account & session')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Live sign-in details from your profile record')}</p>
                 </div>
               </div>
               <dl className="mt-4 space-y-3 text-xs">
                 {[
-                  { label: 'Signed in as', value: user?.name ?? student.name },
-                  { label: 'Login identifier', value: credential?.identifier ?? user?.identifier ?? student.rollNo },
-                  { label: 'Role', value: 'Student' },
-                  { label: 'Password status', value: credential ? (credential.isDefaultPassword ? 'Default password — change it' : 'Personal password set') : 'Not created yet' },
-                  { label: 'Password updated', value: credential ? formatDate(new Date(credential.updatedAt)) : '—' },
-                  { label: 'Last sign-in', value: credential?.lastLoginAt ? formatDateTime(new Date(credential.lastLoginAt)) : 'This session' },
+                  { label: tr('Signed in as'), value: user?.name ?? student.name },
+                  { label: tr('Login identifier'), value: credential?.identifier ?? user?.identifier ?? student.rollNo },
+                  { label: tr('Role'), value: tr('Student') },
+                  { label: tr('Password status'), value: credential ? (credential.isDefaultPassword ? tr('Default password, change it') : tr('Personal password set')) : tr('Not created yet') },
+                  { label: tr('Password updated'), value: credential ? formatDate(new Date(credential.updatedAt)) : '—' },
+                  { label: tr('Last sign-in'), value: credential?.lastLoginAt ? formatDateTime(new Date(credential.lastLoginAt)) : tr('This session') },
                 ].map((row) => (
-                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2.5 last:border-0 last:pb-0 dark:border-slate-800">
-                    <dt className="shrink-0 text-slate-500 dark:text-slate-400">{row.label}</dt>
-                    <dd className="text-right font-bold text-slate-800 dark:text-slate-100">{row.value}</dd>
+                  <div key={row.label} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0 dark:border-slate-800">
+                    <dt className="shrink-0 text-slate-500 dark:text-slate-300">{tr(row.label)}</dt>
+                    <dd className="text-right font-semibold text-slate-800 dark:text-slate-100">{row.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -589,24 +572,18 @@ export default function StudentProfile() {
 
             <Card className="border-rose-200/80 p-5 dark:border-rose-500/30 sm:p-6">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><AlertTriangle className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-[15px] font-bold text-slate-900 dark:text-white">Reset demo data</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">Restore the original sample records</p>
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Reset demo data')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Restore the original sample records')}</p>
                 </div>
               </div>
-              <p className="mt-3 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                This restores all students, fees, assignments, attendance, library loans and notices to their original seeded state.
-                Anything you changed during the demo — payments, submissions, book issues — will be undone.
-              </p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{tr('This restores all students, fees, assignments, attendance, library loans and notices to their original seeded state. Anything you changed during the demo, payments, submissions, book issues, will be undone.')}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button variant="danger" icon={RefreshCcw} onClick={() => setResetOpen(true)}>Reset demo data</Button>
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400"><Monitor className="h-3.5 w-3.5" aria-hidden="true" /> Only affects this browser</span>
+                <Button variant="danger" icon={RefreshCcw} onClick={() => setResetOpen(true)}>{tr('Reset demo data')}</Button>
+                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300"><Monitor className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Only affects this browser')}</span>
               </div>
-              <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-                <Home className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                You’ll stay signed in. Theme and language preferences are kept.
-              </div>
+              <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
+                <Home className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tr('You’ll stay signed in. Theme and language preferences are kept.')}</div>
             </Card>
           </div>
         </div>
@@ -616,10 +593,10 @@ export default function StudentProfile() {
         open={resetOpen}
         onClose={() => { if (!resetting) setResetOpen(false); }}
         onConfirm={handleReset}
-        title="Reset all demo data?"
-        message="Every change you made in this demo (fee payments, assignment submissions, lesson progress, book loans, etc.) will be lost and the original sample data will be restored."
-        confirmLabel={resetting ? 'Resetting…' : 'Yes, reset everything'}
-        cancelLabel="Keep my changes"
+        title={tr('Reset all demo data?')}
+        message={tr('Every change you made in this demo (fee payments, assignment submissions, lesson progress, book loans, etc.) will be lost and the original sample data will be restored.')}
+        confirmLabel={resetting ? tr('Resetting…') : tr('Yes, reset everything')}
+        cancelLabel={tr('Keep my changes')}
         variant="danger"
         icon={RefreshCcw}
         loading={resetting}

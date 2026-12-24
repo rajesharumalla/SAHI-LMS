@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X, type LucideIcon } from 'lucide-react';
 import { useApp, type ToastVariant } from '../../context/AppContext';
 import { cn } from '../../lib/utils';
+import { tr } from '../../lib/tr';
 
 const config: Record<ToastVariant, { icon: LucideIcon; ring: string; iconBg: string }> = {
   success: { icon: CheckCircle2, ring: 'border-emerald-200/70 dark:border-emerald-500/30', iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
@@ -31,10 +32,10 @@ export function ToastViewport() {
               initial={{ opacity: 0, y: -12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 24, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               role={toast.variant === 'error' ? 'alert' : 'status'}
               className={cn(
-                'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border bg-white/95 p-3.5 shadow-card-hover backdrop-blur dark:bg-slate-900/95',
+                'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border sheet p-4 shadow-card-hover dark:bg-slate-800',
                 ring,
               )}
             >
@@ -42,12 +43,12 @@ export function ToastViewport() {
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-slate-900 dark:text-white">{toast.title}</p>
-                {toast.description && <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{toast.description}</p>}
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(toast.title)}</p>
+                {toast.description && <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-300">{tr(toast.description)}</p>}
               </div>
               <button
-                type="button" onClick={() => dismissToast(toast.id)} aria-label="Dismiss notification"
-                className="focus-ring -mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                type="button" onClick={() => dismissToast(toast.id)} aria-label={tr('Dismiss notification')}
+                className="focus-ring -mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>

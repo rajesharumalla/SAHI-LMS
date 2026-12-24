@@ -143,14 +143,14 @@ export async function getAdminDashboard(): Promise<AdminDashboardData> {
       },
       feeMonthly, attendanceTrend, attendanceByClass: byClass,
       attendanceDonut: [
-        { name: 'Present', value: presentCount, color: '#10b981' },
-        { name: 'Late', value: lateCount, color: '#f59e0b' },
-        { name: 'Absent', value: absentCount, color: '#f43f5e' },
+        { name: 'Present', value: presentCount, color: '#2fa57d' },
+        { name: 'Late', value: lateCount, color: '#df8f33' },
+        { name: 'Absent', value: absentCount, color: '#df7480' },
       ],
       feeDistribution: [
-        { name: 'Paid', value: paid, color: '#10b981' },
-        { name: 'Partial', value: partial, color: '#f59e0b' },
-        { name: 'Due', value: due, color: '#f43f5e' },
+        { name: 'Paid', value: paid, color: '#2fa57d' },
+        { name: 'Partial', value: partial, color: '#df8f33' },
+        { name: 'Due', value: due, color: '#df7480' },
       ],
       classStrength,
       recentActivities: [...db.activities].sort((a, b) => +new Date(b.timestamp) - +new Date(a.timestamp)).slice(0, 7),
@@ -218,7 +218,12 @@ export async function getTeacherDashboard(teacherId: string): Promise<TeacherDas
       .filter((n) => n.audience === 'all' || n.audience === 'teachers')
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.date) - +new Date(a.date))
       .slice(0, 4);
-    const recentActivities = [...db.activities]
+    // Only updates from this teacher's own courses and leave requests.
+    const courseTitles = myCoursesRaw.map((c) => c.title);
+    const recentActivities = db.activities
+      .filter((a) => a.userId === teacherId
+        || (a.userId !== undefined && studentIds.has(a.userId) && courseTitles.some((title) => a.description.includes(title)))
+        || a.description.startsWith(teacher.name))
       .sort((a, b) => +new Date(b.timestamp) - +new Date(a.timestamp))
       .slice(0, 6);
 

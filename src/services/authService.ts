@@ -10,7 +10,7 @@ import type { AuthCredential, AuthUser, Role } from '../types';
 import { getDb, persistDb } from './mockDb';
 import { institutionForClass } from '../lib/programmes';
 import { ServiceError, delay, simulate } from './api';
-import { credentialKey, DEFAULT_STUDENT_PASSWORD, hashPassword, validateNewPassword, verifyPassword } from '../lib/password';
+import { credentialKey, DEFAULT_STUDENT_PASSWORD, DEFAULT_TEACHER_PASSWORD, hashPassword, validateNewPassword, verifyPassword } from '../lib/password';
 
 interface DemoCredential {
   role: Role;
@@ -117,7 +117,7 @@ async function signInToDemoPortal(role: Role, identifier: string, password: stri
   if (!valid || getDb().credentials[credentialKey(cred.role, cred.linkedId)] !== cred) {
     throw new ServiceError(
       cred.isDefaultPassword
-        ? 'Incorrect password. New students sign in with the default password shared at admission — ask the admin to reset it if you have forgotten it.'
+        ? `Incorrect password. New ${role === 'teacher' ? 'teachers' : 'students'} sign in with the starter password shared by the school office. Ask the admin to reset it if you have forgotten it.`
         : 'Incorrect password. Please try again.',
     );
   }
@@ -190,6 +190,26 @@ export async function resetStudentPassword(studentId: string): Promise<{ identif
   }, 520);
 }
 
+/** Reissue the shared starter password for a teacher, without returning it. */
+export async function resetTeacherPassword(teacherId: string): Promise<{ identifier: string }> {
+  return simulate(async () => {
+    const passwordHash = await hashPassword(DEFAULT_TEACHER_PASSWORD);
+    const db = getDb();
+    const teacher = db.teachers.find((row) => row.id === teacherId);
+    if (!teacher) throw new ServiceError('Teacher not found. It may have been deleted.');
+    const key = credentialKey('teacher', teacherId);
+    const now = new Date().toISOString();
+    const existing = db.credentials[key];
+    db.credentials[key] = {
+      role: 'teacher', linkedId: teacherId, identifier: teacher.email, email: teacher.email, name: teacher.name,
+      passwordHash, isDefaultPassword: true, createdAt: existing?.createdAt ?? now, updatedAt: now,
+      lastLoginAt: existing?.lastLoginAt,
+    };
+    persistDb();
+    return { identifier: teacher.email };
+  }, 520);
+}
+
 /** Non-secret credential status for profile pages (never returns the password). */
 export function getCredentialSummary(role: Role, linkedId: string): CredentialSummary | null {
   const cred = getDb().credentials[credentialKey(role, linkedId)];
@@ -208,7 +228,7 @@ export function getDemoAccount(role: Role) {
 export async function loginWithDemoAccount(role: Role): Promise<AuthUser> {
   const account = getDemoAccount(role);
   const current = getCredentialSummary(role, DEMO_LINKED_IDS[role]);
-  const password = role === 'student' && current?.isDefaultPassword ? DEFAULT_STUDENT_PASSWORD : DEMO_CREDENTIALS[role].password;
+  const password = role !== 'admin' && current?.isDefaultPassword ? DEFAULT_STUDENT_PASSWORD : DEMO_CREDENTIALS[role].password;
   try {
     return await login(role, account.identifier, password);
   } catch (error) {

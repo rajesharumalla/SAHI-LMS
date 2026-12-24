@@ -1,3 +1,4 @@
+import { BackgroundMotionButton } from '../ui/BackgroundMotionButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -16,6 +17,7 @@ import { cn, formatDate, timeAgo } from '../../lib/utils';
 import { NOTICE_CATEGORY_META } from '../../lib/noticeMeta';
 import { Avatar } from '../ui/Avatar';
 import { Modal } from '../ui/Modal';
+import { tr } from '../../lib/tr';
 
 interface SearchResult {
   id: string;
@@ -39,6 +41,22 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  // "/" or Ctrl/⌘+K jumps to search from anywhere outside a form field.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName));
+      const shortcut = (event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+      if (!shortcut || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const q = query.trim();
@@ -157,9 +175,9 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
       const all = await listNotices(audience);
       const ids = await markAllNoticesRead(user.id, all.map((n) => n.id));
       setReadIds(ids);
-      toast('All caught up!', { description: 'All notices are marked as read.', variant: 'success' });
+      toast(tr('All caught up'), { description: tr('All notices are marked as read.'), variant: 'success' });
     } catch (err) {
-      toast('Could not mark notices as read', { description: err instanceof Error ? err.message : undefined, variant: 'error' });
+      toast(tr('Could not mark notices as read'), { description: err instanceof Error ? err.message : undefined, variant: 'error' });
     }
   };
 
@@ -206,86 +224,93 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
     setUserOpen(false);
     logout();
     navigate(`/login?role=${user.role}`, { replace: true });
-    toast('Signed out', { description: 'You have been logged out securely.', variant: 'info' });
+    toast(tr('Signed out'), { description: tr('You have been logged out securely.'), variant: 'info' });
   };
 
   const profilePath = `/${user.role}/profile`;
   const searchExpanded = searchOpen && query.trim().length >= 2;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#080d1d]/85">
+    <header className="frost-bar top-0 z-30 border-b">
       <div className="flex h-[68px] items-center gap-1 px-2 sm:gap-3 sm:px-5 lg:px-7">
         <button
-          type="button" onClick={onMenuClick} aria-label="Open navigation menu" aria-expanded={mobileOpen} aria-controls={mobileOpen ? 'mobile-navigation' : undefined}
+          type="button" onClick={onMenuClick} aria-label={tr('Open navigation menu')} aria-expanded={mobileOpen} aria-controls={mobileOpen ? 'mobile-navigation' : undefined}
           className="focus-ring flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
 
         {/* Search */}
-        <div ref={searchRef} role="search" aria-label="Portal search" className="relative min-w-0 flex-1 sm:max-w-xl">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400 sm:left-3.5" aria-hidden="true" />
+        <div ref={searchRef} role="search" aria-label={tr('Portal search')} className="relative min-w-0 flex-1 sm:max-w-xl">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-300 max-[359px]:hidden sm:left-3.5" aria-hidden="true" />
           <input
-            type="search" value={query}
+            ref={inputRef} type="search" value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setResults([]);
+              setActiveIndex(0);
               setSearchError(false);
               setSearching(e.target.value.trim().length >= 2);
               setSearchOpen(true);
             }}
             onFocus={() => { if (query.trim().length >= 2) setSearchOpen(true); }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && searchExpanded && !searching && results.length > 0) { e.preventDefault(); selectResult(results[0]); }
+              if (e.key === 'Enter' && searchExpanded && !searching && results.length > 0) { e.preventDefault(); selectResult(results[activeIndex] ?? results[0]); }
+              if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && searchExpanded && results.length > 0) {
+                e.preventDefault();
+                setActiveIndex((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+              }
             }}
-            placeholder={t('search')} aria-label={t('searchPlaceholder')}
+            placeholder={t('search')} aria-label={t('searchPlaceholder')} aria-keyshortcuts="/ Control+K Meta+K"
+            aria-describedby={searchExpanded && results[activeIndex] ? 'global-search-active' : undefined}
             aria-controls={searchExpanded ? 'global-search-results' : undefined}
-            className="h-11 w-full rounded-2xl border border-transparent bg-slate-100/80 pl-8 pr-7 text-sm text-slate-800 outline-none transition placeholder:text-slate-600 focus:border-brand-300 focus:bg-white focus:ring-4 focus:ring-brand-500/10 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-500/60 dark:focus:bg-slate-900 sm:pl-10 sm:pr-9 [&::-webkit-search-cancel-button]:appearance-none"
+            className={cn('h-11 w-full rounded-2xl border border-transparent bg-slate-100/80 pl-8 max-[359px]:pl-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-600 focus:border-brand-300 focus:bg-white focus:ring-4 focus:ring-brand-500/10 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-500/60 dark:focus:bg-slate-900 sm:pl-10 sm:pr-9 [&::-webkit-search-cancel-button]:appearance-none', query ? 'pr-9' : 'pr-2')}
           />
           {searching ? (
             <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-brand-500" aria-hidden="true" />
           ) : query ? (
             <button
-              type="button" onClick={() => { setQuery(''); setResults([]); setSearchOpen(false); }} aria-label="Clear search"
+              type="button" onClick={() => { setQuery(''); setResults([]); setSearchOpen(false); }} aria-label={tr('Clear search')}
               className="focus-ring absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-800"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-          ) : null}
+          ) : (
+            <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 md:block" aria-hidden="true">/</kbd>
+          )}
+          {searchExpanded && results[activeIndex] && <span id="global-search-active" className="sr-only">{tr('Press Enter to open {0}', results[activeIndex].title)}</span>}
 
           <AnimatePresence>
             {searchExpanded && (
               <motion.div
-                id="global-search-results" role="region" aria-label="Search results"
+                id="global-search-results" role="region" aria-label={tr('Search results')}
                 initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
                 transition={{ duration: 0.15 }}
-                className="card absolute left-0 top-[calc(100%+8px)] z-50 max-h-[min(420px,70dvh)] w-[min(22rem,calc(100vw-4.5rem))] overflow-y-auto p-2 shadow-card-hover sm:w-full sm:min-w-[300px]"
+                className="sheet rounded-2xl border absolute left-0 top-[calc(100%+8px)] z-50 max-h-[min(420px,70dvh)] w-[min(22rem,calc(100vw-4.5rem))] overflow-y-auto p-2 shadow-card-hover sm:w-full sm:min-w-[300px]"
               >
                 {searching && results.length === 0 ? (
-                  <div role="status" className="flex items-center gap-2 px-3 py-5 text-sm text-slate-600 dark:text-slate-400"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Searching…</div>
+                  <div role="status" className="flex items-center gap-2 px-3 py-5 text-sm text-slate-600 dark:text-slate-300"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{' '}{tr('Searching…')}</div>
                 ) : searchError ? (
-                  <p role="status" className="px-3 py-5 text-sm text-slate-600 dark:text-slate-400">Search is temporarily unavailable. Try entering your search again.</p>
+                  <p role="status" className="px-3 py-5 text-sm text-slate-600 dark:text-slate-300">{tr('Search is temporarily unavailable. Try entering your search again.')}</p>
                 ) : results.length === 0 ? (
-                  <div role="status" className="px-3 py-5 text-center text-sm text-slate-600 dark:text-slate-400">
-                    No matches for “<span className="font-semibold text-slate-700 dark:text-slate-200">{query.trim()}</span>”. Try a course, assignment, or name.
-                  </div>
+                  <div role="status" className="px-3 py-5 text-center text-sm text-slate-600 dark:text-slate-300">{tr('No matches for “')}<span className="font-medium text-slate-700 dark:text-slate-200">{query.trim()}</span>{tr('”. Try a course, assignment, or name.')}</div>
                 ) : (
-                  results.map((result) => {
+                  results.map((result, index) => {
                     const Icon = result.icon;
                     return (
                       <button
                         key={`${result.group}-${result.id}`} type="button"
-                        onClick={() => selectResult(result)}
-                        className="focus-ring flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                        onClick={() => selectResult(result)} onMouseEnter={() => setActiveIndex(index)}
+                        className={cn('focus-ring flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition', index === activeIndex && 'bg-brand-50 dark:bg-slate-800')}
                       >
                         <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', result.tone)}>
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{result.title}</span>
-                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{result.subtitle}</span>
+                          <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{result.title}</span>
+                          <span className="block truncate text-xs text-slate-500 dark:text-slate-300">{result.subtitle}</span>
                         </span>
-                        <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">{result.group}</span>
+                        <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-300">{result.group}</span>
                       </button>
                     );
                   })
@@ -299,33 +324,34 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
           {/* Language */}
           <button
             type="button" onClick={toggleLanguage}
-            aria-label={language === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
-            title={language === 'en' ? 'हिंदी में बदलें' : 'Switch to English'}
-            className="focus-ring inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto sm:px-2.5"
+            aria-label={language === 'en' ? tr('EN, switch language to Hindi') : tr('हिं, switch language to English')}
+            title={language === 'en' ? 'हिंदी में बदलें' : tr('Switch to English')}
+            className="focus-ring hidden h-10 w-10 items-center justify-center gap-1.5 rounded-xl text-xs min-[380px]:inline-flex font-medium text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 sm:w-auto sm:px-3"
           >
             <Languages className="h-[18px] w-[18px]" aria-hidden="true" />
-            <span className="hidden sm:inline">{language === 'en' ? 'EN' : 'हिं'}</span>
+            <span className="hidden sm:inline">{language === 'en' ? tr('EN') : 'हिं'}</span>
           </button>
 
           {/* Theme */}
           <button
-            type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? tr('Switch to light mode') : tr('Switch to dark mode')}
+            title={theme === 'dark' ? tr('Light mode') : tr('Dark mode')}
             className="focus-ring flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
-            {theme === 'dark' ? <Sun className="h-[19px] w-[19px]" aria-hidden="true" /> : <Moon className="h-[19px] w-[19px]" aria-hidden="true" />}
+            {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" aria-hidden="true" /> : <Moon className="h-[18px] w-[18px]" aria-hidden="true" />}
           </button>
+          <BackgroundMotionButton className="hidden sm:inline-flex text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 xl:px-3" />
 
           {/* Notifications */}
           <div ref={notifRef} className="sm:relative">
             <button
               type="button" onClick={() => { if (!notifOpen) void refreshNotices(); setNotifOpen((v) => !v); setUserOpen(false); }}
-              aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`} aria-expanded={notifOpen} aria-controls={notifOpen ? 'notification-panel' : undefined}
+              aria-label={tr('Notifications{0}', unread > 0 ? tr(', {0} unread', unread) : '')} aria-expanded={notifOpen} aria-controls={notifOpen ? 'notification-panel' : undefined}
               className="focus-ring relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
-              <Bell className="h-[19px] w-[19px]" aria-hidden="true" />
+              <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
               {unread > 0 && (
-                <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white dark:ring-[#080d1d]">
+                <span className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-semibold leading-none text-white ring-2 ring-white dark:ring-slate-900">
                   {unread}
                 </span>
               )}
@@ -333,25 +359,24 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
             <AnimatePresence>
               {notifOpen && (
                 <motion.div
-                  id="notification-panel" role="region" aria-label="Notifications"
+                  id="notification-panel" role="region" aria-label={tr('Notifications')}
                   initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }}
                   transition={{ duration: 0.16 }}
-                  className="card absolute left-3 right-3 top-full z-50 overflow-hidden shadow-card-hover sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px]"
+                  className="sheet rounded-2xl border absolute left-3 right-3 top-full z-50 overflow-hidden shadow-card-hover sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px]"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Notifications</h3>
-                      {unread > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">{unread} new</span>}
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Notifications')}</h3>
+                      {unread > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">{tr('{0} new', unread)}</span>}
                     </div>
                     {unread > 0 && (
-                      <button type="button" onClick={handleMarkAllRead} className="focus-ring inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10">
-                        <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> Mark all read
-                      </button>
+                      <button type="button" onClick={handleMarkAllRead} className="focus-ring inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/10">
+                        <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Mark all read')}</button>
                     )}
                   </div>
                   <div className="max-h-[min(340px,60dvh)] overflow-y-auto">
                     {notices.length === 0 ? (
-                      <p className="px-4 py-8 text-center text-sm text-slate-500">You’re all caught up. No notices yet.</p>
+                      <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-300">{tr('You’re all caught up. No notices yet.')}</p>
                     ) : notices.map((notice) => {
                       const meta = NOTICE_CATEGORY_META[notice.category];
                       const Icon = meta.icon;
@@ -366,10 +391,10 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-start gap-2">
-                              <span className="line-clamp-2 flex-1 text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{notice.title}</span>
-                              {isUnread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-label="Unread" />}
+                              <span className="line-clamp-2 flex-1 text-sm font-medium leading-snug text-slate-800 dark:text-slate-100">{notice.title}</span>
+                              {isUnread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-label={tr('Unread')} />}
                             </span>
-                            <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-400">{meta.label} · {timeAgo(notice.date)}</span>
+                            <span className="mt-1 block text-xs text-slate-500 dark:text-slate-300">{tr(meta.label)} · {timeAgo(notice.date)}</span>
                           </span>
                         </button>
                       );
@@ -378,10 +403,8 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
                   {user.role !== 'teacher' && <button
                     type="button"
                     onClick={() => { setNotifOpen(false); navigate(`/${user.role}/notices`); }}
-                    className="focus-ring block w-full border-t border-slate-100 px-4 py-2.5 text-center text-xs font-bold text-brand-600 transition hover:bg-brand-50 dark:border-slate-800 dark:text-brand-300 dark:hover:bg-brand-500/10"
-                  >
-                    View all notices
-                  </button>}
+                    className="focus-ring block w-full border-t border-slate-100 px-4 py-2 text-center text-sm font-medium text-brand-600 transition hover:bg-brand-50 dark:border-slate-800 dark:text-brand-300 dark:hover:bg-brand-500/10"
+                  >{tr('View all notices')}</button>}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -391,36 +414,37 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
           <div ref={userRef} className="relative ml-0.5 pl-1.5 sm:ml-1 sm:border-l sm:border-slate-200 sm:pl-3 dark:sm:border-slate-800">
             <button
               type="button" onClick={() => { setUserOpen((v) => !v); setNotifOpen(false); }}
-              aria-expanded={userOpen} aria-label={`Account menu for ${user.name}`} aria-controls={userOpen ? 'account-panel' : undefined}
-              className="focus-ring flex items-center gap-2.5 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-expanded={userOpen} aria-controls={userOpen ? 'account-panel' : undefined}
+              className="focus-ring flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800"
             >
+              <span className="sr-only">{tr('Account menu,')}{' '}</span>
               <Avatar name={user.name} color={user.avatarColor} size="sm" />
               <span className="hidden min-w-0 text-left md:block">
-                <span className="block max-w-[150px] truncate text-[13px] font-bold leading-tight text-slate-900 dark:text-white">{user.name}</span>
-                <span className="block max-w-[150px] truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">{user.role === 'admin' ? 'Administrator' : user.role === 'teacher' ? 'Faculty' : user.subtitle}</span>
+                <span className="block max-w-[220px] truncate text-sm font-semibold leading-tight text-slate-900 dark:text-white">{user.name}</span>
+                <span className="block max-w-[220px] truncate text-xs leading-tight text-slate-500 dark:text-slate-300">{user.role === 'admin' ? tr('Administrator') : user.role === 'teacher' ? tr('Faculty') : user.subtitle.split(' · ').slice(0, 2).join(' · ')}</span>
               </span>
-              <ChevronDown className={cn('hidden h-4 w-4 text-slate-400 transition-transform md:block', userOpen && 'rotate-180')} aria-hidden="true" />
+              <ChevronDown className={cn('hidden h-4 w-4 text-slate-500 dark:text-slate-400 transition-transform md:block', userOpen && 'rotate-180')} aria-hidden="true" />
             </button>
             <AnimatePresence>
               {userOpen && (
                 <motion.div
-                  id="account-panel" role="group" aria-label="Account actions"
+                  id="account-panel" role="group" aria-label={tr('Account actions')}
                   initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }}
                   transition={{ duration: 0.16 }}
-                  className="card absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden p-2 shadow-card-hover"
+                  className="sheet rounded-2xl border absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden p-2 shadow-card-hover"
                 >
-                  <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-slate-800/60">
+                  <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
                     <Avatar name={user.name} color={user.avatarColor} size="md" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{user.name}</p>
-                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{user.email}</p>
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-300">{user.email}</p>
                     </div>
                   </div>
                   <div className="mt-1.5 space-y-0.5">
-                    {user.role !== 'admin' && <button type="button" onClick={() => { setUserOpen(false); navigate(profilePath); }} className="focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
-                      <UserCog className="h-4 w-4 text-slate-400" aria-hidden="true" /> {t('profile')} &amp; {t('settings')}
+                    {user.role !== 'admin' && <button type="button" onClick={() => { setUserOpen(false); navigate(profilePath); }} className="focus-ring flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800">
+                      <UserCog className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" /> {t('profile')} &amp; {t('settings')}
                     </button>}
-                    <button type="button" onClick={handleLogout} className="focus-ring flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
+                    <button type="button" onClick={handleLogout} className="focus-ring flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-rose-600 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10">
                       <LogOut className="h-4 w-4" aria-hidden="true" /> {t('logout')}
                     </button>
                   </div>
@@ -430,7 +454,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
           </div>
         </div>
       </div>
-      <Modal open={activeNotice !== null} onClose={() => setActiveNotice(null)} title={activeNotice?.title ?? 'Notice'} description={activeNotice ? `${activeNotice.author} · ${formatDate(activeNotice.date)}` : undefined}>
+      <Modal open={activeNotice !== null} onClose={() => setActiveNotice(null)} title={activeNotice?.title ?? tr('Notice')} description={activeNotice ? `${activeNotice.author} · ${formatDate(activeNotice.date)}` : undefined}>
         <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300">{activeNotice?.content}</p>
       </Modal>
     </header>

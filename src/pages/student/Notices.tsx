@@ -20,6 +20,7 @@ import { Modal } from '../../components/ui/Modal';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
+import { tr, dateLocale } from '../../lib/tr';
 
 type CategoryFilter = 'all' | NoticeCategory;
 
@@ -94,9 +95,9 @@ export default function StudentNotices() {
     try {
       const next = await markAllNoticesRead(userId, unreadIds);
       setData((prev) => (prev ? { ...prev, readIds: next } : prev));
-      toast('All caught up!', { description: `${unreadIds.length} notice${unreadIds.length === 1 ? '' : 's'} marked as read.`, variant: 'success' });
+      toast(tr('All caught up'), { description: tr('{0} notice{1} marked as read.', unreadIds.length, unreadIds.length === 1 ? '' : 's'), variant: 'success' });
     } catch (err) {
-      toast('Could not update notices', { description: err instanceof Error ? err.message : undefined, variant: 'error' });
+      toast(tr('Could not update notices'), { description: err instanceof Error ? err.message : undefined, variant: 'error' });
     } finally {
       setMarkingAll(false);
     }
@@ -117,7 +118,7 @@ export default function StudentNotices() {
   if (error || !data) {
     return (
       <Card className="p-6">
-        <ErrorState title="Couldn’t load notices" message={error ?? 'Please try again in a moment.'} onRetry={refetch} />
+        <ErrorState title={tr('Couldn’t load notices')} message={error ?? tr('Please try again in a moment.')} onRetry={refetch} />
       </Card>
     );
   }
@@ -125,11 +126,11 @@ export default function StudentNotices() {
   return (
     <div>
       <PageHeader
-        title="Notices & Announcements"
-        description="Stay updated with exam schedules, events, holidays and important circulars from your school."
+        title={tr('Notices & Announcements')}
+        description={tr('Stay updated with exam schedules, events, holidays and important circulars from your school.')}
         actions={
           <Button variant="outline" icon={CheckCheck} loading={markingAll} disabled={unreadIds.length === 0} onClick={handleMarkAll}>
-            {unreadIds.length === 0 ? 'All caught up' : `Mark all read (${unreadIds.length})`}
+            {unreadIds.length === 0 ? tr('All caught up') : tr('Mark all read ({0})', unreadIds.length)}
           </Button>
         }
       />
@@ -137,27 +138,21 @@ export default function StudentNotices() {
       {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="flex items-center gap-4 p-4">
-          <span className="icon-tile bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><Megaphone className="h-5 w-5" aria-hidden="true" /></span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Total notices</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold leading-none text-slate-900 dark:text-white">{notices.length}</p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Total notices')}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{notices.length}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
-          <span className="relative icon-tile bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
-            <BellRing className="h-5 w-5" aria-hidden="true" />
-            {unreadIds.length > 0 && <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" aria-hidden="true" />}
-          </span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Unread</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold leading-none text-slate-900 dark:text-white">{unreadIds.length}</p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Unread')}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{unreadIds.length}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
-          <span className="icon-tile bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><CalendarDays className="h-5 w-5" aria-hidden="true" /></span>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Upcoming events</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold leading-none text-slate-900 dark:text-white">{upcomingEvents.length}</p>
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Upcoming events')}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{upcomingEvents.length}</p>
           </div>
         </Card>
       </div>
@@ -168,29 +163,27 @@ export default function StudentNotices() {
           {/* Toolbar */}
           <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center">
             <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               <input
                 type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search notices…" aria-label="Search notices"
+                placeholder={tr('Search notices…')} aria-label={tr('Search notices')}
                 className="input-base pl-10"
               />
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2 self-start text-xs font-bold text-slate-600 dark:text-slate-300 lg:self-auto">
+            <label className="inline-flex cursor-pointer items-center gap-2 self-start text-xs font-medium text-slate-600 dark:text-slate-300 lg:self-auto">
               <button
                 type="button" role="switch" aria-checked={unreadOnly} onClick={() => setUnreadOnly((v) => !v)}
                 className={cn('focus-ring relative h-6 w-11 shrink-0 rounded-full transition-colors', unreadOnly ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700')}
               >
                 <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', unreadOnly ? 'translate-x-[22px]' : 'translate-x-0.5')} aria-hidden="true" />
-              </button>
-              Unread only
-            </label>
+              </button>{tr('Unread only')}</label>
             {hasFilters && (
-              <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>Clear</Button>
+              <Button variant="ghost" size="sm" icon={X} onClick={clearFilters}>{tr('Clear')}</Button>
             )}
           </Card>
 
           {/* Category chips */}
-          <div className="no-scrollbar mt-3.5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter notices by category">
+          <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={tr('Filter notices by category')}>
             {CATEGORIES.map((c) => {
               const active = category === c;
               const meta = c === 'all' ? null : NOTICE_CATEGORY_META[c];
@@ -199,15 +192,15 @@ export default function StudentNotices() {
                 <button
                   key={c} type="button" onClick={() => setCategory(c)} aria-pressed={active}
                   className={cn(
-                    'focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition',
+                    'focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition',
                     active
-                      ? 'bg-gradient-to-r from-brand-600 to-indigo-500 text-white shadow-indigo'
+                      ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500/50 dark:hover:text-brand-300',
                   )}
                 >
                   {ChipIcon && <ChipIcon className="h-3.5 w-3.5" aria-hidden="true" />}
-                  {c === 'all' ? 'All' : meta!.label}
-                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] leading-none', active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400')}>{categoryCounts[c] ?? 0}</span>
+                  {c === 'all' ? tr('All') : tr(meta!.label)}
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-xs leading-none', active ? 'bg-white text-brand-800 dark:bg-slate-900 dark:text-brand-100' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300')}>{categoryCounts[c] ?? 0}</span>
                 </button>
               );
             })}
@@ -219,9 +212,9 @@ export default function StudentNotices() {
               <Card className="p-6">
                 <EmptyState
                   icon={hasFilters ? Filter : Bell}
-                  title={hasFilters ? 'No notices match your filters' : 'No notices yet'}
-                  description={hasFilters ? 'Try a different category, search term or turn off “Unread only”.' : 'Announcements from your school will appear here as soon as they are published.'}
-                  action={hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}
+                  title={hasFilters ? tr('No notices match your filters') : tr('No notices yet')}
+                  description={hasFilters ? tr('Try a different category, search term or turn off “Unread only”.') : tr('Announcements from your school will appear here as soon as they are published.')}
+                  action={hasFilters ? <Button variant="outline" size="sm" onClick={clearFilters}>{tr('Clear filters')}</Button> : undefined}
                 />
               </Card>
             ) : (
@@ -249,19 +242,18 @@ export default function StudentNotices() {
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             {notice.pinned && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
-                                <Pin className="h-3 w-3" aria-hidden="true" /> Pinned
-                              </span>
+                              <span className="inline-flex items-center gap-1 rounded-md bg-orange-100 px-1.5 py-0.5 text-xs font-semibold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                                <Pin className="h-3 w-3" aria-hidden="true" />{' '}{tr('Pinned')}</span>
                             )}
-                            <span className={cn('text-[15px] leading-snug text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300', unread ? 'font-extrabold' : 'font-bold')}>
+                            <span className={cn('text-[15px] leading-snug text-slate-900 group-hover:text-brand-700 dark:text-white dark:group-hover:text-brand-300', unread ? 'font-semibold' : 'font-semibold')}>
                               {notice.title}
                             </span>
-                            {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="Unread" />}
+                            {unread && <span className="h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label={tr('Unread')} />}
                           </span>
-                          <span className="mt-1.5 line-clamp-2 block text-[13px] leading-relaxed text-slate-500 dark:text-slate-400">{notice.content}</span>
-                          <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            <Badge variant={meta.tone}>{meta.label}</Badge>
-                            <span>{AUDIENCE_LABEL[notice.audience]}</span>
+                          <span className="mt-1.5 line-clamp-2 block text-sm leading-relaxed text-slate-500 dark:text-slate-300">{notice.content}</span>
+                          <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-300">
+                            <Badge variant={meta.tone}>{tr(meta.label)}</Badge>
+                            <span>{tr(AUDIENCE_LABEL[notice.audience])}</span>
                             <span aria-hidden="true">·</span>
                             <span>{notice.author}</span>
                             <span aria-hidden="true">·</span>
@@ -279,36 +271,35 @@ export default function StudentNotices() {
         </div>
 
         {/* Events sidebar */}
-        <aside aria-label="Upcoming events" className="space-y-5 xl:sticky xl:top-[88px] xl:self-start">
+        <aside aria-label={tr('Upcoming events')} className="space-y-5 xl:sticky xl:top-[88px] xl:self-start">
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300"><CalendarDays className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">Upcoming events</h2>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">Mark your calendar</p>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Upcoming events')}</h2>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Mark your calendar')}</p>
                 </div>
               </div>
               <Badge variant="violet">{upcomingEvents.length}</Badge>
             </div>
             {upcomingEvents.length === 0 ? (
-              <p className="px-5 py-7 text-center text-xs text-slate-500 dark:text-slate-400">No upcoming events right now.</p>
+              <p className="px-5 py-7 text-center text-xs text-slate-500 dark:text-slate-300">{tr('No upcoming events right now.')}</p>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {upcomingEvents.map((event: SchoolEvent) => {
                   const meta = EVENT_TYPE_META[event.type];
                   const d = parseISODate(event.date);
                   return (
-                    <li key={event.id} className="flex items-start gap-3 px-5 py-3.5">
+                    <li key={event.id} className="flex items-start gap-3 px-5 py-4">
                       <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-slate-50 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800/60 dark:text-slate-200 dark:ring-slate-700">
-                        <span className="text-[9px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-brand-300">{d.toLocaleDateString('en-IN', { month: 'short' })}</span>
-                        <span className="font-display text-lg font-extrabold leading-none">{d.getDate()}</span>
+                        <span className="text-sm font-medium text-brand-600 dark:text-brand-300">{d.toLocaleDateString(dateLocale(), { month: 'short' })}</span>
+                        <span className="font-display text-lg font-semibold leading-none">{d.getDate()}</span>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-bold leading-snug text-slate-800 dark:text-slate-100">{event.title}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                          <span className={cn('inline-flex items-center gap-1 font-bold', meta.label === 'Sports' ? 'text-amber-800 dark:text-amber-400' : meta.label === 'Exam' ? 'text-brand-600 dark:text-brand-300' : 'text-violet-600 dark:text-violet-300')}>
-                            <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" /> {meta.label}
+                        <p className="text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">{event.title}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-300">
+                          <span className={cn('inline-flex items-center gap-1 font-semibold', meta.label === 'Sports' ? 'text-amber-800 dark:text-amber-400' : meta.label === 'Exam' ? 'text-brand-600 dark:text-brand-300' : 'text-violet-600 dark:text-violet-300')}>
+                            <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" /> {tr(meta.label)}
                           </span>
                           <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {event.venue}</span>
                         </p>
@@ -320,9 +311,9 @@ export default function StudentNotices() {
             )}
           </Card>
 
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
-            <p className="font-bold text-slate-700 dark:text-slate-200">Stay in the loop</p>
-            <p className="mt-1">You receive notices meant for <strong>students</strong> and <strong>everyone</strong>. Exam dates, fee reminders and event updates are posted here first.</p>
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
+            <p className="font-semibold text-slate-700 dark:text-slate-200">{tr('Stay in the loop')}</p>
+            <p className="mt-1">{tr('You receive notices meant for')}{' '}<strong>{tr('students')}</strong>{' '}{tr('and')}{' '}<strong>{tr('everyone')}</strong>{tr('. Exam dates, fee reminders and event updates are posted here first.')}</p>
           </div>
         </aside>
       </div>
@@ -333,7 +324,7 @@ export default function StudentNotices() {
         onClose={() => setActiveId(null)}
         title={activeNotice ? activeNotice.title : ''}
         size="lg"
-        footer={<Button onClick={() => setActiveId(null)}>Close</Button>}
+        footer={<Button onClick={() => setActiveId(null)}>{tr('Close')}</Button>}
       >
         {activeNotice && (() => {
           const meta = NOTICE_CATEGORY_META[activeNotice.category];
@@ -343,21 +334,20 @@ export default function StudentNotices() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', meta.tile)}><Icon className="h-5 w-5" aria-hidden="true" /></span>
-                <Badge variant={meta.tone}>{meta.label}</Badge>
-                {activeNotice.pinned && <Badge variant="orange" icon={Pin}>Pinned</Badge>}
-                <Badge variant="slate">{AUDIENCE_LABEL[activeNotice.audience]}</Badge>
+                <Badge variant={meta.tone}>{tr(meta.label)}</Badge>
+                {activeNotice.pinned && <Badge variant="orange" icon={Pin}>{tr('Pinned')}</Badge>}
+                <Badge variant="slate">{tr(AUDIENCE_LABEL[activeNotice.audience])}</Badge>
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{activeNotice.author}</span>
-                <span>Published {d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-300">
+                <span className="font-medium text-slate-700 dark:text-slate-200">{activeNotice.author}</span>
+                <span>{tr('Published {0}', d.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</span>
                 <span>· {timeAgo(activeNotice.date)}</span>
               </div>
               <div className="mt-4 whitespace-pre-line rounded-2xl border border-slate-100 bg-slate-50/70 p-4 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-200 sm:p-5">
                 {activeNotice.content}
               </div>
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">
-                <Bell className="h-3.5 w-3.5" aria-hidden="true" /> This notice is marked as read. You can revisit it anytime.
-              </p>
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300">
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('This notice is marked as read. You can revisit it anytime.')}</p>
             </div>
           );
         })()}

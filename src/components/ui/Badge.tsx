@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { tr, useLanguage } from '../../lib/tr';
 
 export type BadgeVariant = 'indigo' | 'emerald' | 'amber' | 'rose' | 'slate' | 'sky' | 'violet' | 'orange' | 'teal';
 
@@ -32,17 +33,18 @@ export interface BadgeProps {
 
 /** Compact status/category pill. */
 export function Badge({ children, variant = 'slate', dot = false, icon: Icon, className, size = 'sm' }: BadgeProps) {
+  useLanguage();
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold ring-1 ring-inset',
-        size === 'sm' ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs',
+        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg font-medium ring-1 ring-inset',
+        size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2 text-sm',
         styles[variant], className,
       )}
     >
       {dot && <span className={cn('h-1.5 w-1.5 rounded-full', dotColors[variant])} aria-hidden="true" />}
       {Icon && <Icon className="h-3 w-3" aria-hidden="true" />}
-      {children}
+      {typeof children === 'string' ? tr(children) : children}
     </span>
   );
 }

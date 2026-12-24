@@ -3,6 +3,7 @@
  * Future Supabase replacement: tables `teachers`, `leave_requests`, `timetable_slots`.
  */
 import type { LeaveRequest, Teacher, TimetableSlot } from '../types';
+import { DEFAULT_TEACHER_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { avatarColorFor, isValidEmail, isValidPhone } from '../lib/utils';
 import { addActivity, getDb, persistDb } from './mockDb';
 import { ServiceError, assert, simulate, uid } from './api';
@@ -116,7 +117,8 @@ function validateTeacherInput(input: TeacherInput, existingId?: string) {
 }
 
 export async function createTeacher(input: TeacherInput): Promise<Teacher> {
-  return simulate(() => {
+  return simulate(async () => {
+    const passwordHash = await hashPassword(DEFAULT_TEACHER_PASSWORD);
     validateTeacherInput(input);
     const db = getDb();
     const teacher: Teacher = {
@@ -129,6 +131,11 @@ export async function createTeacher(input: TeacherInput): Promise<Teacher> {
       avatarColor: avatarColorFor(input.name),
     };
     db.teachers.push(teacher);
+    const now = new Date().toISOString();
+    db.credentials[credentialKey('teacher', teacher.id)] = {
+      role: 'teacher', linkedId: teacher.id, identifier: teacher.email, email: teacher.email, name: teacher.name,
+      passwordHash, isDefaultPassword: true, createdAt: now, updatedAt: now,
+    };
     addActivity(db, {
       type: 'teacher', title: 'New faculty member added',
       description: `${teacher.name} joined the ${teacher.department} department as ${teacher.designation}.`,
@@ -153,6 +160,9 @@ export async function updateTeacher(id: string, input: TeacherInput): Promise<Te
       designation: input.designation.trim(), bio: input.bio.trim(), avatarColor: db.teachers[index].avatarColor,
     };
     db.teachers[index] = updated;
+    // Keep the sign-in account in sync with the teacher's record.
+    const cred = db.credentials[credentialKey('teacher', id)];
+    if (cred) Object.assign(cred, { identifier: updated.email, email: updated.email, name: updated.name });
     addActivity(db, {
       type: 'teacher', title: 'Faculty record updated',
       description: `${updated.name}’s profile was updated by the admin.`,
@@ -174,6 +184,7 @@ export async function deleteTeacher(id: string): Promise<{ id: string }> {
       throw new ServiceError(`Reassign ${assigned.map((c) => c.title).join(', ')} before removing this teacher.`);
     }
     db.teachers = db.teachers.filter((t) => t.id !== id);
+    delete db.credentials[credentialKey('teacher', id)];
     db.leaveRequests = db.leaveRequests.filter((l) => l.teacherId !== id);
     addActivity(db, {
       type: 'teacher', title: 'Faculty member removed',

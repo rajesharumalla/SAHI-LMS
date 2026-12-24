@@ -31,7 +31,7 @@ export function ConfirmDialog({
       )}
     >
       <div className="flex items-start gap-4">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${variant === 'danger' ? 'bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300'}`}>
+        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${variant === 'danger' ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300'}`}>
           <Icon className="h-6 w-6" aria-hidden="true" />
         </span>
         <p className="pt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{message}</p>

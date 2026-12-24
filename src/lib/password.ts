@@ -9,6 +9,8 @@
 import type { Role } from '../types';
 
 export const DEFAULT_STUDENT_PASSWORD = 'SahiLMS@2026';
+/** Teachers start with the same shared password and must also replace it at first sign-in. */
+export const DEFAULT_TEACHER_PASSWORD = DEFAULT_STUDENT_PASSWORD;
 const PASSWORD_ALGORITHM = 'pbkdf2-sha256';
 const PASSWORD_ITERATIONS = 600_000;
 const SALT_BYTES = 16;

@@ -1234,13 +1234,12 @@ function buildSeedCredentials(
     role: 'admin', linkedId: 'admin-1', identifier: adminEmail, email: adminEmail, name: 'Dr. S. K. Rao',
     passwordHash: hashes['admin-1'], isDefaultPassword: false, createdAt: now, updatedAt: now,
   };
-  const primaryTeacher = teacherList.find((teacher) => teacher.id === 't1');
-  if (primaryTeacher) {
-    credentials[credentialKey('teacher', primaryTeacher.id)] = {
-      role: 'teacher', linkedId: primaryTeacher.id, identifier: primaryTeacher.email, email: primaryTeacher.email,
-      name: primaryTeacher.name, passwordHash: hashes.t1, isDefaultPassword: false, createdAt: now, updatedAt: now,
+  teacherList.forEach((teacher) => {
+    credentials[credentialKey('teacher', teacher.id)] = {
+      role: 'teacher', linkedId: teacher.id, identifier: teacher.email, email: teacher.email, name: teacher.name,
+      passwordHash: hashes[teacher.id], isDefaultPassword: teacher.id !== 't1', createdAt: now, updatedAt: now,
     };
-  }
+  });
   studentList.forEach((student) => {
     credentials[credentialKey('student', student.id)] = {
       role: 'student', linkedId: student.id, identifier: student.rollNo, email: student.email, name: student.name,

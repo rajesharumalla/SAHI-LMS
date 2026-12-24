@@ -7,6 +7,7 @@ import { getAssignmentStats, listAssignments } from '../../services/assignmentSe
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { PageSkeleton } from '../ui/PageSkeleton';
+import { tr } from '../../lib/tr';
 
 const COLLAPSE_KEY = 'sahilms_sidebar_collapsed';
 
@@ -49,9 +50,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen">
-      <a href="#main-content" className="sr-only z-[200] rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
-        Skip to main content
-      </a>
+      <a href="#main-content" className="sr-only z-[200] rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{tr('Skip to main content')}</a>
 
       <Sidebar
         items={items} collapsed={collapsed} onToggleCollapse={() => setCollapsed((v) => !v)}
@@ -66,19 +65,17 @@ export function AppShell() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={location.pathname}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
               >
                 <Suspense fallback={<PageSkeleton />}>{outlet}</Suspense>
               </motion.div>
             </AnimatePresence>
           </div>
         </main>
-        <footer className="border-t border-slate-200/60 px-4 py-4 text-center text-[11px] text-slate-600 dark:border-slate-800/60 sm:px-6 lg:px-8 dark:text-slate-400">
-          © {new Date().getFullYear()} SAHI LMS · {t('learnBuildGrow')} · Frontend demo with mock services
-        </footer>
+        <footer className="border-t border-slate-200/60 px-4 py-4 text-center text-xs text-slate-600 dark:border-slate-800/60 sm:px-6 lg:px-8 dark:text-slate-300">{tr('© {0} SAHI LMS · {1} · Frontend demo with mock services', new Date().getFullYear(), t('learnBuildGrow'))}</footer>
       </div>
     </div>
   );

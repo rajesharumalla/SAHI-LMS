@@ -1,7 +1,7 @@
 import { AVATAR_COLORS, cn, getInitials } from '../../lib/utils';
 
 const sizes = {
-  xs: 'h-7 w-7 text-[10px]',
+  xs: 'h-7 w-7 text-xs',
   sm: 'h-9 w-9 text-xs',
   md: 'h-11 w-11 text-sm',
   lg: 'h-14 w-14 text-lg',
@@ -21,7 +21,7 @@ export function Avatar({ name, color = 'indigo', size = 'md', className, ring = 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-wide',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold ',
         AVATAR_COLORS[color] ?? AVATAR_COLORS.indigo,
         sizes[size],
         ring && 'ring-2 ring-white dark:ring-slate-900',

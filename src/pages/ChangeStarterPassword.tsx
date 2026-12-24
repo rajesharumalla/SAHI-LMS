@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
 import { Field, Input } from '../components/ui/Input';
 import { Logo } from '../components/ui/Logo';
+import { tr } from '../lib/tr';
 
 export default function ChangeStarterPassword() {
   useDocumentTitle('Change password');
@@ -20,14 +21,16 @@ export default function ChangeStarterPassword() {
   const [errors, setErrors] = useState<Partial<Record<'current' | 'password' | 'confirmation' | 'form', string>>>({});
   const [saving, setSaving] = useState(false);
 
+  const role = user?.role === 'teacher' ? 'teacher' : 'student';
+  const home = `/${role}`;
   const from: unknown = location.state?.from;
   const path = typeof from === 'string' ? from.split(/[?#]/, 1)[0] : '';
-  const destination = typeof from === 'string' && path !== '/student/change-password'
-    && (path === '/student' || path.startsWith('/student/')) ? from : '/student';
+  const destination = typeof from === 'string' && path !== `${home}/change-password`
+    && (path === home || path.startsWith(`${home}/`)) ? from : home;
 
-  if (!user) return <Navigate replace to="/login?role=student" />;
+  if (!user) return <Navigate replace to="/login" />;
   if (!user.passwordIsDefault) return <Navigate replace to={destination} />;
-  const studentId = user.linkedId;
+  const linkedId = user.linkedId;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,9 +44,9 @@ export default function ChangeStarterPassword() {
     if (Object.values(nextErrors).some(Boolean)) return;
     setSaving(true);
     try {
-      await changePassword('student', studentId, current, password);
+      await changePassword(role, linkedId, current, password);
       refreshUser({ passwordIsDefault: false });
-      toast('Password updated');
+      toast(tr('Password updated'));
     } catch (error) {
       setErrors({ form: error instanceof Error ? error.message : 'Couldn’t change your password.' });
     } finally {
@@ -57,22 +60,22 @@ export default function ChangeStarterPassword() {
         <Logo />
         <div className="mt-6 flex items-center gap-3">
           <KeyRound className="h-6 w-6 text-brand-700 dark:text-brand-300" aria-hidden="true" />
-          <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Set your personal password</h1>
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">{tr('Set your personal password')}</h1>
         </div>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Change your starter password to continue to your student portal.</p>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{tr('Change your starter password to continue to your {0} portal.', tr(role))}</p>
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          {errors.form && <p role="alert" className="text-sm font-semibold text-rose-700 dark:text-rose-300">{errors.form}</p>}
-          <Field label="Starter password" htmlFor="starter-password" error={errors.current} required>
+          {errors.form && <p role="alert" className="text-sm font-medium text-rose-700 dark:text-rose-300">{tr(errors.form)}</p>}
+          <Field label={tr('Starter password')} htmlFor="starter-password" error={errors.current} required>
             <Input id="starter-password" type="password" autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} error={Boolean(errors.current)} />
           </Field>
-          <Field label="New password" htmlFor="personal-password" hint="Use at least 8 characters, including a letter and a number." error={errors.password} required>
+          <Field label={tr('New password')} htmlFor="personal-password" hint={tr('Use at least 8 characters, including a letter and a number.')} error={errors.password} required>
             <Input id="personal-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} error={Boolean(errors.password)} />
           </Field>
-          <Field label="Confirm new password" htmlFor="confirm-personal-password" error={errors.confirmation} required>
+          <Field label={tr('Confirm new password')} htmlFor="confirm-personal-password" error={errors.confirmation} required>
             <Input id="confirm-personal-password" type="password" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} error={Boolean(errors.confirmation)} />
           </Field>
-          <Button type="submit" fullWidth loading={saving}>Save and continue</Button>
-          <Link to="/login?role=student" replace onClick={logout} className="focus-ring block rounded text-center text-sm font-semibold text-brand-700 dark:text-brand-300">Sign out</Link>
+          <Button type="submit" fullWidth loading={saving}>{tr('Save and continue')}</Button>
+          <Link to={`/login?role=${role}`} replace onClick={logout} className="focus-ring block rounded text-center text-sm font-medium text-brand-700 dark:text-brand-300">{tr('Sign out')}</Link>
         </form>
       </Card>
     </main>

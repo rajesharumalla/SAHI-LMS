@@ -20,7 +20,8 @@ export interface SubjectGpa {
   gpa: number;
   color: CourseColor;
   icon: CourseIcon;
-  trend: number;
+  /** Change since the first term, or null until both terms are published. */
+  trend: number | null;
 }
 
 export interface GradeCardRow {
@@ -153,11 +154,28 @@ export async function toggleExamResults(id: string): Promise<ExamWithMeta> {
   });
 }
 
+/** Results are recorded per term, so an exam covers results of its kind dated within two weeks of it. */
+const RESULT_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether a student may see a result. The nearest matching exam decides: until
+ * the admin publishes it, its marks stay hidden. Results from earlier terms
+ * with no exam on the schedule have no publish switch and remain visible.
+ */
+function isReleased(result: ExamResult, exams: Exam[]): boolean {
+  const gap = (exam: Exam) => Math.abs(+new Date(exam.date) - +new Date(result.examDate));
+  const [exam] = exams
+    .filter((row) => row.courseId === result.courseId && result.term.startsWith(row.type) && gap(row) <= RESULT_WINDOW_MS)
+    .sort((a, b) => gap(a) - gap(b));
+  return exam ? exam.resultsPublished : true;
+}
+
+/** A student's own results: only what the school has published, including every average built from them. */
 export async function getStudentResults(studentId: string): Promise<StudentResultsData> {
   return simulate(() => {
     const db = getDb();
     const results = db.examResults
-      .filter((r) => r.studentId === studentId)
+      .filter((r) => r.studentId === studentId && isReleased(r, db.exams))
       .sort((a, b) => TERM_ORDER.indexOf(a.term) - TERM_ORDER.indexOf(b.term));
     const courseIds = Array.from(new Set(results.map((r) => r.courseId)));
     const byCourse = new Map<string, ExamResult[]>();
@@ -195,7 +213,7 @@ export async function getStudentResults(studentId: string): Promise<StudentResul
       return {
         subject: g.subject, courseIds: g.ids, gpa: round1(gp),
         color: firstCourse?.color ?? 'indigo', icon: firstCourse?.icon ?? 'book',
-        trend: round1((pctOf(lastTerm) - pctOf(firstTerm)) / 10),
+        trend: firstTerm.length && lastTerm.length ? round1((pctOf(lastTerm) - pctOf(firstTerm)) / 10) : null,
       };
     });
     const overallGpa = subjectGpa.length ? round1(subjectGpa.reduce((sum, s) => sum + s.gpa, 0) / subjectGpa.length) : 0;

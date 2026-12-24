@@ -1,8 +1,9 @@
 import type { AuthCredential, MockDatabase } from '../types';
-import { DEFAULT_STUDENT_PASSWORD, credentialKey, hashPassword } from '../lib/password';
+import { DEFAULT_STUDENT_PASSWORD, DEFAULT_TEACHER_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { institutionForClass } from '../lib/programmes';
 import { clone, configureHostedOperations, ServiceError, simulate } from './api';
 import { createSeedDatabase as buildSeed } from './mockSeed';
+import seedHashes from './mockSeedHashes.json';
 import { supabase } from './supabaseClient';
 
 export { ACADEMIC_YEAR, addActivity, dateOnlyOffset, hoursFromNow } from './mockSeed';
@@ -82,6 +83,32 @@ export function createSeedDatabase(): MockDatabase {
   return buildSeed(DB_VERSION);
 }
 
+/**
+ * Give every teacher a sign-in account. Workspaces saved before teacher logins
+ * existed only hold the demo teacher's account. Nothing else is changed.
+ * Returns true when an account was added or its login email was corrected.
+ */
+async function ensureTeacherCredentials(db: MockDatabase): Promise<boolean> {
+  const starterHashes: Record<string, string> = seedHashes;
+  const now = new Date().toISOString();
+  const changes = await Promise.all(db.teachers.map(async (teacher) => {
+    const key = credentialKey('teacher', teacher.id);
+    const existing = db.credentials[key];
+    if (existing) {
+      if (existing.email === teacher.email && existing.identifier === teacher.email && existing.name === teacher.name) return false;
+      Object.assign(existing, { identifier: teacher.email, email: teacher.email, name: teacher.name });
+      return true;
+    }
+    const seeded = teacher.id === 't1' ? undefined : starterHashes[teacher.id];
+    db.credentials[key] = {
+      role: 'teacher', linkedId: teacher.id, identifier: teacher.email, email: teacher.email, name: teacher.name,
+      passwordHash: seeded ?? await hashPassword(DEFAULT_TEACHER_PASSWORD), isDefaultPassword: true, createdAt: now, updatedAt: now,
+    };
+    return true;
+  }));
+  return changes.some(Boolean);
+}
+
 async function migrate(original: LegacyDatabase): Promise<MockDatabase> {
   const seed = createSeedDatabase();
   const db: MockDatabase = { ...seed, ...original, version: DB_VERSION, credentials: {} };
@@ -129,6 +156,7 @@ async function migrate(original: LegacyDatabase): Promise<MockDatabase> {
       passwordHash: await hashPassword(DEFAULT_STUDENT_PASSWORD), isDefaultPassword: true, createdAt: now, updatedAt: now,
     };
   }));
+  await ensureTeacherCredentials(db);
   return db;
 }
 
@@ -154,8 +182,9 @@ async function loadWorkspace(ownerId: string) {
   if (error) throw new ServiceError('Could not load your demo workspace from Supabase. Please try again.');
   const snapshot = data ? parseSnapshot(data.snapshot) : serialize(createSeedDatabase());
   workspace = { ownerId, revision: data?.revision ?? null };
-  committed = snapshot;
-  cache = deserialize(snapshot);
+  const loaded = deserialize(snapshot);
+  committed = await ensureTeacherCredentials(loaded) ? serialize(loaded) : snapshot;
+  cache = loaded;
 }
 
 async function saveWorkspace(snapshot: StoredDatabase) {
@@ -234,7 +263,10 @@ async function load() {
   } catch { /* Corrupt or unavailable browser storage starts a fresh demo. */ }
 
   if (saved && typeof saved === 'object' && 'tables' in saved && saved.version === DB_VERSION && Array.isArray(saved.tables?.students)) {
-    cache = deserialize(saved);
+    const loaded = deserialize(saved);
+    const upgraded = await ensureTeacherCredentials(loaded);
+    cache = loaded;
+    if (upgraded) persistDb();
     return;
   }
   cache = saved && typeof saved === 'object' && 'students' in saved && Array.isArray(saved.students) && [1, 2].includes(saved.version)

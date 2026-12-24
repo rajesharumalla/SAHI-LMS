@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AuthUser, Role } from '../types';
 import { login as loginRequest, loginWithDemoAccount, restoreSession } from '../services/authService';
-import { translate, type Language } from '../lib/i18n';
+import { loadLanguage, setActiveLanguage, translate, type Language } from '../lib/i18n';
 
 export type Theme = 'light' | 'dark';
 export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
@@ -22,6 +22,8 @@ interface AppContextValue {
   refreshUser: (patch: Partial<AuthUser>) => void;
   theme: Theme;
   toggleTheme: () => void;
+  backgroundMotion: boolean;
+  toggleBackgroundMotion: () => void;
   language: Language;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
@@ -33,7 +35,8 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 const USER_KEY = 'sahilms_user';
-const THEME_KEY = 'sahilms_theme';
+const THEME_KEY = 'sahilms_theme_v2';
+const MOTION_KEY = 'sahilms_bg_motion';
 const LANG_KEY = 'sahilms_lang';
 
 function readStoredUser(): AuthUser | null {
@@ -64,11 +67,14 @@ function persistUser(user: AuthUser | null, remember: boolean) {
   } catch { /* The active session stays in memory. */ }
 }
 
+function readInitialMotion(): boolean {
+  try { return localStorage.getItem(MOTION_KEY) !== 'off'; } catch { return true; }
+}
+
 function readInitialTheme(): Theme {
   try {
     const stored = localStorage.getItem(THEME_KEY);
     if (stored === 'dark' || stored === 'light') return stored;
-    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
   } catch {
     // ignore
   }
@@ -89,7 +95,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
   const rememberUser = useRef(!readUserFrom(() => sessionStorage));
   const [theme, setTheme] = useState<Theme>(() => readInitialTheme());
+  const [backgroundMotion, setBackgroundMotion] = useState<boolean>(() => readInitialMotion());
   const [language, setLanguageState] = useState<Language>(() => readInitialLanguage());
+  setActiveLanguage(language);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const timers = useRef<Record<string, number>>({});
 
@@ -100,6 +108,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = theme;
     try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.bgMotion = backgroundMotion ? 'on' : 'off';
+    try { localStorage.setItem(MOTION_KEY, backgroundMotion ? 'on' : 'off'); } catch { /* ignore */ }
+  }, [backgroundMotion]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -152,14 +165,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const toggleBackgroundMotion = useCallback(() => setBackgroundMotion((prev) => !prev), []);
   const toggleTheme = useCallback(() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')), []);
-  const setLanguage = useCallback((lang: Language) => setLanguageState(lang), []);
-  const toggleLanguage = useCallback(() => setLanguageState((prev) => (prev === 'en' ? 'hi' : 'en')), []);
+  const setLanguage = useCallback((lang: Language) => {
+    void loadLanguage(lang).catch(() => undefined).then(() => setLanguageState(lang));
+  }, []);
+  const toggleLanguage = useCallback(() => setLanguage(language === 'en' ? 'hi' : 'en'), [language, setLanguage]);
   const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(language, key, vars), [language]);
 
   const value = useMemo<AppContextValue>(() => ({
-    user, login, loginDemo, logout, refreshUser, theme, toggleTheme, language, setLanguage, toggleLanguage, t, toasts, toast, dismissToast,
-  }), [user, login, loginDemo, logout, refreshUser, theme, toggleTheme, language, setLanguage, toggleLanguage, t, toasts, toast, dismissToast]);
+    user, login, loginDemo, logout, refreshUser, theme, toggleTheme, backgroundMotion, toggleBackgroundMotion, language, setLanguage, toggleLanguage, t, toasts, toast, dismissToast,
+  }), [user, login, loginDemo, logout, refreshUser, theme, toggleTheme, backgroundMotion, toggleBackgroundMotion, language, setLanguage, toggleLanguage, t, toasts, toast, dismissToast]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
