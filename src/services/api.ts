@@ -1,4 +1,4 @@
-/** Shared helpers for the mock service layer. */
+/** Shared helpers for the service layer. */
 
 export class ServiceError extends Error {
   constructor(message: string) {
@@ -30,13 +30,11 @@ export function configureLocalOperations(run: RunOperation) {
 }
 
 /**
- * Simulates a network request: waits, runs the handler against the mock DB
- * and returns a deep clone so callers can never mutate the store directly.
+ * Runs one operation on the saved records, online or in this browser, and returns a copy so callers
+ * can never change the store directly.
  */
-export async function simulate<T>(handler: () => T | Promise<T>, ms = 320): Promise<T> {
-  if (runHostedOperation) return runHostedOperation(handler);
-  await delay(ms);
-  return runLocalOperation(handler);
+export async function request<T>(handler: () => T | Promise<T>): Promise<T> {
+  return runHostedOperation ? runHostedOperation(handler) : runLocalOperation(handler);
 }
 
 let counter = 0;

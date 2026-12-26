@@ -4,7 +4,7 @@
  */
 import type { CourseColor, CourseIcon, Exam, ExamResult } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface ExamWithMeta extends Exam {
   courseTitle: string;
@@ -98,7 +98,7 @@ function enrichExam(exam: Exam): ExamWithMeta {
 }
 
 export async function listExams(query: { studentId?: string; className?: string } = {}): Promise<ExamWithMeta[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     let courseIds: Set<string> | null = null;
     if (query.studentId) {
@@ -112,7 +112,7 @@ export async function listExams(query: { studentId?: string; className?: string 
 }
 
 export async function createExam(input: ExamInput): Promise<ExamWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     assert(input.title.trim().length >= 5, 'Exam title must be at least 5 characters.');
     const course = db.courses.find((c) => c.id === input.courseId);
@@ -139,7 +139,7 @@ export async function createExam(input: ExamInput): Promise<ExamWithMeta> {
 }
 
 export async function toggleExamResults(id: string): Promise<ExamWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const exam = db.exams.find((e) => e.id === id);
     if (!exam) throw new ServiceError('Exam not found.');
@@ -172,7 +172,7 @@ function isReleased(result: ExamResult, exams: Exam[]): boolean {
 
 /** A student's own results: only what the school has published, including every average built from them. */
 export async function getStudentResults(studentId: string): Promise<StudentResultsData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const results = db.examResults
       .filter((r) => r.studentId === studentId && isReleased(r, db.exams))
@@ -249,7 +249,7 @@ export async function getStudentResults(studentId: string): Promise<StudentResul
 
 /** Average marks percentage per subject across all students (admin analytics). */
 export async function getExamPerformance(): Promise<Array<{ subject: string; average: number; highest: number; students: number }>> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const groups = new Map<string, { sum: number; count: number; highest: number; students: Set<string>; subject: string }>();
     db.examResults.forEach((r) => {

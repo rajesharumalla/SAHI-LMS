@@ -350,7 +350,7 @@ export function FlowDiagram({
           const look: FlowState = waiting ? 'upcoming' : n.state;
           const before = play?.countFrom?.[n.id];
           const moved = phase === null || (arrives >= 0 ? phase >= 2 * arrives + 2 : leaves < 0 || phase >= 2 * leaves + 1);
-          const reveal = cn(travel && !waiting && 'transition-opacity duration-300', waiting && 'opacity-0');
+          const reveal = cn(travel && !waiting && 'transition-opacity duration-200', waiting && 'opacity-0');
           return [
             heading && (
               <li key={`head-${n.col}`} className="relative z-10 bg-[#fcfdff] py-1 text-sm dark:bg-slate-900">
@@ -376,7 +376,7 @@ export function FlowDiagram({
                 aria-pressed={selectedId === undefined ? undefined : selectedId === n.id}
                 className={cn(
                   'focus-ring flex h-full min-h-[64px] w-full items-start gap-3 rounded-xl border p-3 text-left transition-[background-color,border-color,box-shadow] hover:border-brand-500 dark:hover:border-brand-400',
-                  travel ? 'relative duration-300' : 'duration-200',
+                  travel ? 'relative duration-200' : 'duration-200',
                   NODE_TONE[look],
                   selectedId === n.id && !waiting && 'border-solid border-brand-600 shadow-[0_0_0_1px_#1c66b4] dark:border-brand-300 dark:shadow-[0_0_0_1px_#9abfe2]',
                 )}

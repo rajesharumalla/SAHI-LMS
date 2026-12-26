@@ -1,18 +1,20 @@
-import { lazy, type ReactNode } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useApp } from './context/AppContext';
 import { homeForRole } from './lib/navigation';
 import type { Role } from './types';
-import { AppShell } from './components/layout/AppShell';
-import { ToastViewport } from './components/ui/Toast';
+import { StartScreen } from './components/ui/StartScreen';
 import { TricolourBackdrop } from './components/ui/TricolourBackdrop';
 
 // Public pages
 import Landing from './pages/Landing';
-import Login from './pages/Login';
 import NotFound from './pages/NotFound';
-import ChangeStarterPassword from './pages/ChangeStarterPassword';
+
+const Login = lazy(() => import('./pages/Login'));
+const ChangeStarterPassword = lazy(() => import('./pages/ChangeStarterPassword'));
+const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })));
+const ToastViewport = lazy(() => import('./components/ui/Toast').then((m) => ({ default: m.ToastViewport })));
 
 // Student portal
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
@@ -84,6 +86,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <TricolourBackdrop />
     <BrowserRouter>
+      <Suspense fallback={<StartScreen />}>
       <Routes>
         {/* Public */}
         <Route path="/" element={<Landing />} />
@@ -163,8 +166,9 @@ export default function App() {
         {/* Fallback */}
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
 
-      <ToastViewport />
+      <Suspense fallback={null}><ToastViewport /></Suspense>
     </BrowserRouter>
     </MotionConfig>
   );

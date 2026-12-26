@@ -10,7 +10,7 @@
 
 ## Explore the portals
 
-On the [demo sign-in page](https://sahi-lms.vercel.app/login), select **Administrator**, **Teacher** or **Student**, then choose **Use demo account**. The demo starts with **64 fictional students, 20 faculty members and 25 courses**.
+On the [demo sign-in page](https://sahi-lms.vercel.app/login), select **Administrator**, **Teacher** or **Student**, then choose **Open the demo account**. The demo starts with **64 fictional students, 20 faculty members and 25 courses**.
 
 | Administrator | Teacher | Student |
 | --- | --- | --- |

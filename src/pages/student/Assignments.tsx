@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  AlertCircle, ArrowRight, ArrowUpRight, CalendarClock, CheckCircle2, Clock, Columns3, FileCheck2,
+  AlertCircle, ArrowRight, ArrowUpRight, CheckCircle2, Clock, Columns3, FileCheck2,
   List, Search, SlidersHorizontal, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -16,7 +16,7 @@ import { courseIconFor } from '../../lib/courseVisuals';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Input, Select } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Input';
 import { Table, type Column } from '../../components/ui/Table';
 import { Pagination } from '../../components/ui/Pagination';
 import { Countdown } from '../../components/ui/Countdown';
@@ -25,6 +25,7 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, useLanguage } from '../../lib/tr';
 import { CountUp } from '../../components/ui/AnimatedCounter';
+import { soft } from '../../lib/motion';
 
 type ViewMode = 'kanban' | 'table';
 type StatusFilter = 'all' | AssignmentStatus;
@@ -272,7 +273,7 @@ export default function StudentAssignments() {
                     <div className="flex flex-1 flex-col gap-3">
                       <AnimatePresence initial={false}>
                         {items.map((a) => (
-                          <motion.div key={a.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2 }}>
+                          <motion.div key={a.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={soft}>
                             <AssignmentCard assignment={a} onOpen={() => navigate(`/student/assignments/${a.id}`)} />
                           </motion.div>
                         ))}

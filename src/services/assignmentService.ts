@@ -4,7 +4,7 @@
  */
 import type { Assignment, AssignmentStatus, CourseColor, CourseIcon } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate } from './api';
+import { ServiceError, assert, request } from './api';
 
 export interface AssignmentWithCourse extends Assignment {
   courseTitle: string;
@@ -71,7 +71,7 @@ function normalizeOverdue(): void {
 }
 
 export async function listAssignments(query: AssignmentQuery = {}): Promise<AssignmentWithCourse[]> {
-  return simulate(() => {
+  return request(() => {
     normalizeOverdue();
     const db = getDb();
     return db.assignments
@@ -85,7 +85,7 @@ export async function listAssignments(query: AssignmentQuery = {}): Promise<Assi
 }
 
 export async function getAssignmentById(id: string, studentId: string): Promise<AssignmentWithCourse> {
-  return simulate(() => {
+  return request(() => {
     normalizeOverdue();
     const assignment = getDb().assignments.find((a) => a.id === id && a.studentId === studentId);
     if (!assignment) throw new ServiceError('Assignment not found. It may have been removed.');
@@ -94,7 +94,7 @@ export async function getAssignmentById(id: string, studentId: string): Promise<
 }
 
 export async function getAssignmentStats(studentId: string): Promise<AssignmentStats> {
-  return simulate(() => {
+  return request(() => {
     normalizeOverdue();
     const items = getDb().assignments.filter((a) => a.studentId === studentId);
     return {
@@ -104,11 +104,11 @@ export async function getAssignmentStats(studentId: string): Promise<AssignmentS
       overdue: items.filter((a) => a.status === 'overdue').length,
       total: items.length,
     };
-  }, 150);
+  });
 }
 
 export async function submitAssignment(id: string, studentId: string, payload: SubmitPayload): Promise<AssignmentWithCourse> {
-  return simulate(() => {
+  return request(() => {
     normalizeOverdue();
     const db = getDb();
     const assignment = db.assignments.find((a) => a.id === id && a.studentId === studentId);
@@ -137,7 +137,7 @@ export async function submitAssignment(id: string, studentId: string, payload: S
     });
     persistDb();
     return enrichAssignment(assignment);
-  }, 700);
+  });
 }
 
 export async function gradeAssignment(
@@ -146,7 +146,7 @@ export async function gradeAssignment(
   feedback: string,
   gradedBy: string,
 ): Promise<AssignmentWithCourse> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const assignment = db.assignments.find((a) => a.id === id);
     if (!assignment) throw new ServiceError('Assignment not found.');
@@ -168,5 +168,5 @@ export async function gradeAssignment(
     });
     persistDb();
     return enrichAssignment(assignment);
-  }, 520);
+  });
 }

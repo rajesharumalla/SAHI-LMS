@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, BadgeCheck, Bell, BookOpen, CalendarDays, CheckCircle2, Droplets, FileText, Globe, GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone, RefreshCcw, ShieldCheck, Info, Sun, User, UserRound, Users, Wallet,
+  AlertTriangle, BadgeCheck, BookOpen, CalendarDays, CheckCircle2, Droplets, FileText, Globe, GraduationCap, Languages, Lock, Mail, MapPin, Moon, Palette, Phone, ShieldCheck, Info, Sun, User, Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -10,7 +10,6 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getStudentProfile, type StudentProfileData } from '../../services/studentService';
 import { getStudentResults, type StudentResultsData } from '../../services/examService';
 import { changePassword, getCredentialSummary } from '../../services/authService';
-import { resetDb } from '../../services/mockDb';
 import { MIN_PASSWORD_LENGTH, passwordStrength, validateNewPassword } from '../../lib/password';
 import type { FeeStatus } from '../../types';
 import { cn, formatDate, formatDateTime, formatINR, getAcademicYear } from '../../lib/utils';
@@ -20,7 +19,6 @@ import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Field, Input } from '../../components/ui/Input';
 import { Tabs } from '../../components/ui/Tabs';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -34,30 +32,6 @@ const FEE_STATUS_META: Record<FeeStatus, { label: string; variant: 'emerald' | '
   partial: { label: 'Partially paid', variant: 'amber' },
   due: { label: 'Payment due', variant: 'rose' },
 };
-
-const NOTIF_KEY = 'sahilms_notif_prefs';
-
-interface NotifPrefs {
-  assignments: boolean;
-  exams: boolean;
-  fees: boolean;
-  notices: boolean;
-}
-
-const DEFAULT_NOTIFS: NotifPrefs = { assignments: true, exams: true, fees: true, notices: false };
-
-function readNotifs(): NotifPrefs {
-  try {
-    const raw = localStorage.getItem(NOTIF_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<NotifPrefs>;
-      return { ...DEFAULT_NOTIFS, ...parsed };
-    }
-  } catch {
-    // ignore
-  }
-  return DEFAULT_NOTIFS;
-}
 
 const STRENGTH_META = [
   { label: 'Too short', bar: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400' },
@@ -77,7 +51,7 @@ function StrengthMeter({ password }: { password: string }) {
         {[0, 1, 2, 3].map((i) => (
           <span
             key={i}
-            className={cn('h-1.5 flex-1 rounded-full transition-colors duration-300', i < strength.score ? meta.bar : 'bg-slate-200 dark:bg-slate-700')}
+            className={cn('h-1.5 flex-1 rounded-full transition-colors duration-200', i < strength.score ? meta.bar : 'bg-slate-200 dark:bg-slate-700')}
           />
         ))}
       </div>
@@ -100,9 +74,8 @@ function InfoRow({ icon: Icon, label, value, mono }: { icon: typeof User; label:
 /** Student → Profile & Settings: personal, guardian and academic details plus appearance, language, security and demo controls. */
 export default function StudentProfile() {
   useDocumentTitle('Profile & Settings');
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, theme, toggleTheme, language, setLanguage, toast, t, refreshUser, logout } = useApp();
+  const { user, theme, toggleTheme, language, setLanguage, toast, t, refreshUser } = useApp();
   const studentId = user?.linkedId ?? 's1';
 
   const { data, loading, error, refetch } = useApi<StudentProfileData & { results: StudentResultsData }>(async () => {
@@ -114,9 +87,6 @@ export default function StudentProfile() {
     const fromQuery = searchParams.get('tab');
     return fromQuery === 'security' || fromQuery === 'preferences' ? fromQuery : 'overview';
   });
-  const [notifs, setNotifs] = useState<NotifPrefs>(() => readNotifs());
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   // Real (mock-database backed) password form
   const [currentPw, setCurrentPw] = useState('');
@@ -133,10 +103,6 @@ export default function StudentProfile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [studentId, credVersion, dataVersion],
   );
-
-  useEffect(() => {
-    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs)); } catch { /* ignore */ }
-  }, [notifs]);
 
   const student = data?.student;
   const stats = useMemo(() => {
@@ -183,33 +149,6 @@ export default function StudentProfile() {
     } finally {
       setSavingPw(false);
     }
-  };
-
-  const handleReset = async () => {
-    setResetting(true);
-    try {
-      await resetDb();
-    } catch (error) {
-      toast(tr('Could not reset demo data'), { description: error instanceof Error ? error.message : undefined, variant: 'error' });
-      setResetting(false);
-      return;
-    }
-    try {
-      localStorage.removeItem(NOTIF_KEY);
-    } catch { /* ignore */ }
-    setNotifs(DEFAULT_NOTIFS);
-    if (studentId !== 's1') {
-      // Newly admitted students don't exist in the seeded database anymore — sign out safely.
-      logout();
-      navigate('/login', { replace: true });
-      toast(tr('Demo data reset'), { description: tr('All demo records were restored. Please sign in again.'), variant: 'success' });
-      return;
-    }
-    await refetch();
-    setCredVersion((v) => v + 1);
-    setResetting(false);
-    setResetOpen(false);
-    toast(tr('Demo data reset'), { description: tr('All mock records have been restored to their original seeded state.'), variant: 'success' });
   };
 
   if (loading && !data) return <PageSkeleton cards={3} />;
@@ -287,7 +226,7 @@ export default function StudentProfile() {
         tabs={[
           { id: 'overview', label: tr('Profile details'), icon: User },
           { id: 'preferences', label: tr('Preferences'), icon: Palette },
-          { id: 'security', label: tr('Security & demo'), icon: ShieldCheck },
+          { id: 'security', label: tr('Security'), icon: ShieldCheck },
         ]}
       />
 
@@ -449,44 +388,10 @@ export default function StudentProfile() {
             </div>
             <p className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">{tr('The interface switches language instantly. Names, course content and saved records stay in the language they were entered in.')}</p>
           </Card>
-
-          <Card className="p-5 sm:p-6 xl:col-span-12">
-            <div className="flex items-center gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-ink">{tr('Notification preferences')}</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved on this device for the demo')}</p>
-              </div>
-            </div>
-            <ul className="mt-4 grid gap-3 md:grid-cols-2">
-              {([
-                { key: 'assignments' as const, label: tr('Assignment reminders'), hint: tr('Due-date reminders and grading alerts') },
-                { key: 'exams' as const, label: tr('Exam updates'), hint: tr('Datesheet changes and result publications') },
-                { key: 'fees' as const, label: tr('Fee reminders'), hint: tr('Upcoming due dates and payment receipts') },
-                { key: 'notices' as const, label: tr('School notices'), hint: tr('Events, holidays and general circulars') },
-              ]).map((item) => {
-                const checked = notifs[item.key];
-                return (
-                  <li key={item.key} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-4 dark:border-slate-800 dark:bg-slate-800/40">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{tr(item.label)}</p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr(item.hint)}</p>
-                    </div>
-                    <button
-                      type="button" role="switch" aria-checked={checked} aria-label={tr(item.label)}
-                      onClick={() => setNotifs((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                      className={cn('focus-ring relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700')}
-                    >
-                      <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[22px]' : 'translate-x-0.5')} aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
         </div>
       )}
 
-      {/* --------------------------- Security & demo data ------------------------- */}
+      {/* --------------------------- Security ------------------------- */}
       {tab === 'security' && (
         <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" className="mt-5 grid items-start gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-7">
@@ -538,7 +443,7 @@ export default function StudentProfile() {
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Stored in this browser’s demo database and checked at sign-in.')}</p>
+                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Only a scrambled form of your password is kept.')}</p>
                 <Button type="submit" loading={savingPw} icon={savingPw ? undefined : ShieldCheck}>
                   {savingPw ? tr('Updating…') : tr('Update password')}
                 </Button>
@@ -571,37 +476,10 @@ export default function StudentProfile() {
               </dl>
             </Card>
 
-            <Card className="border-rose-200/80 p-5 dark:border-rose-500/30 sm:p-6">
-              <div className="flex items-center gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-ink">{tr('Reset demo data')}</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Restore the original sample records')}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{tr('This restores all students, fees, assignments, attendance, library loans and notices to their original seeded state. Anything you changed during the demo, payments, submissions, book issues, will be undone.')}</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button variant="danger" icon={RefreshCcw} onClick={() => setResetOpen(true)}>{tr('Reset demo data')}</Button>
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300"><Monitor className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Only affects this browser')}</span>
-              </div>
-              <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
-                <Home className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tr('You’ll stay signed in. Theme and language preferences are kept.')}</div>
-            </Card>
           </div>
         </div>
       )}
 
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => { if (!resetting) setResetOpen(false); }}
-        onConfirm={handleReset}
-        title={tr('Reset all demo data?')}
-        message={tr('Every change you made in this demo (fee payments, assignment submissions, lesson progress, book loans, etc.) will be lost and the original sample data will be restored.')}
-        confirmLabel={resetting ? tr('Resetting…') : tr('Yes, reset everything')}
-        cancelLabel={tr('Keep my changes')}
-        variant="danger"
-        icon={RefreshCcw}
-        loading={resetting}
-      />
     </div>
   );
 }

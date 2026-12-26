@@ -6,7 +6,7 @@ import type { LeaveRequest, Teacher, TimetableSlot } from '../types';
 import { DEFAULT_TEACHER_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { avatarColorFor, isValidEmail, isValidPhone } from '../lib/utils';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 import { DAY_ORDER, enrichSlot, type CourseWithMeta, type EnrichedSlot } from './courseService';
 
 export interface TeacherQuery {
@@ -62,7 +62,7 @@ export interface TeacherProfileData {
 export async function listTeachers(query: TeacherQuery = {}): Promise<{
   data: Teacher[]; total: number; page: number; pageSize: number; totalPages: number;
 }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const { search = '', department = '', status = '', sortBy = 'name', sortDir = 'asc', page = 1, pageSize = 8 } = query;
     const needle = search.trim().toLowerCase();
@@ -86,7 +86,7 @@ export async function listTeachers(query: TeacherQuery = {}): Promise<{
 }
 
 export async function getTeacherById(id: string): Promise<Teacher> {
-  return simulate(() => {
+  return request(() => {
     const teacher = getDb().teachers.find((t) => t.id === id);
     if (!teacher) throw new ServiceError('Teacher not found. The record may have been removed.');
     return teacher;
@@ -117,7 +117,7 @@ function validateTeacherInput(input: TeacherInput, existingId?: string) {
 }
 
 export async function createTeacher(input: TeacherInput): Promise<Teacher> {
-  return simulate(async () => {
+  return request(async () => {
     const passwordHash = await hashPassword(DEFAULT_TEACHER_PASSWORD);
     validateTeacherInput(input);
     const db = getDb();
@@ -147,7 +147,7 @@ export async function createTeacher(input: TeacherInput): Promise<Teacher> {
 }
 
 export async function updateTeacher(id: string, input: TeacherInput): Promise<Teacher> {
-  return simulate(() => {
+  return request(() => {
     validateTeacherInput(input, id);
     const db = getDb();
     const index = db.teachers.findIndex((t) => t.id === id);
@@ -174,11 +174,11 @@ export async function updateTeacher(id: string, input: TeacherInput): Promise<Te
 }
 
 export async function deleteTeacher(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const teacher = db.teachers.find((t) => t.id === id);
     if (!teacher) throw new ServiceError('Teacher not found. It may already have been deleted.');
-    if (id === 't1') throw new ServiceError('Dr. Rohan Mehta is the primary demo teacher and cannot be removed.');
+    if (id === 't1') throw new ServiceError('Dr. Rohan Mehta’s record cannot be removed because the teacher demo account uses it.');
     const assigned = db.courses.filter((c) => c.teacherId === id);
     if (assigned.length > 0) {
       throw new ServiceError(`Reassign ${assigned.map((c) => c.title).join(', ')} before removing this teacher.`);
@@ -217,14 +217,14 @@ export function enrichLeaves(rows: LeaveRequest[]): LeaveRequestWithTeacher[] {
 }
 
 export async function listLeaveRequests(teacherId?: string): Promise<LeaveRequestWithTeacher[]> {
-  return simulate(() => {
+  return request(() => {
     const rows = getDb().leaveRequests.filter((l) => !teacherId || l.teacherId === teacherId);
     return enrichLeaves(rows);
   });
 }
 
 export async function applyLeave(input: LeaveInput): Promise<LeaveRequestWithTeacher> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     assert(Boolean(input.teacherId), 'Teacher is required.');
     assert(Boolean(input.fromDate && input.toDate), 'Please select both start and end dates.');
@@ -247,7 +247,7 @@ export async function applyLeave(input: LeaveInput): Promise<LeaveRequestWithTea
 }
 
 export async function reviewLeaveRequest(id: string, status: 'approved' | 'rejected', reviewer = 'Dr. S. K. Rao (Principal)'): Promise<LeaveRequestWithTeacher> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const leave = db.leaveRequests.find((l) => l.id === id);
     if (!leave) throw new ServiceError('Leave request not found.');
@@ -266,7 +266,7 @@ export async function reviewLeaveRequest(id: string, status: 'approved' | 'rejec
 }
 
 export async function getTeacherProfile(id: string): Promise<TeacherProfileData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const teacher = db.teachers.find((t) => t.id === id);
     if (!teacher) throw new ServiceError('Teacher not found. The record may have been removed.');
@@ -298,7 +298,7 @@ export async function getTeacherProfile(id: string): Promise<TeacherProfileData>
 
 /** Enriched timetable for a teacher (used by the teacher portal). */
 export async function getTeacherTimetable(teacherId: string): Promise<EnrichedSlot[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     assert(db.teachers.some((t) => t.id === teacherId), 'Teacher not found.');
     return db.timetable

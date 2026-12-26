@@ -62,7 +62,7 @@ export function PortalTour() {
           </div>
         </div>
       </div>
-      <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">{tr('Pictures from the demo. Every name and figure in them is fictional.')}</p>
+      <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">{tr('The names and figures in these pictures are samples.')}</p>
     </div>
   );
 }

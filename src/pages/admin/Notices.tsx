@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  AlertCircle, Bell, Filter, Megaphone, Pencil, Pin, PinOff, Plus, Search, Send, Trash2, Users, X,
+  AlertCircle, Bell, Filter, Megaphone, Pin, PinOff, Plus, Search, Send, Trash2, Users, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -23,6 +23,7 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
 import { CountUp } from '../../components/ui/AnimatedCounter';
+import { soft } from '../../lib/motion';
 
 const CATEGORIES: NoticeCategory[] = ['general', 'exam', 'event', 'holiday', 'fee'];
 const AUDIENCES: NoticeAudience[] = ['all', 'students', 'teachers', 'parents'];
@@ -222,10 +223,10 @@ export default function AdminNotices() {
                 <motion.li
                   key={n.id}
                   layout
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.28, delay: Math.min(i * 0.03, 0.25) }}
+                  exit={{ opacity: 0 }}
+                  transition={soft}
                 >
                   <Card className={cn('overflow-hidden p-0', n.pinned && 'ring-1 ring-saffron-300/70 dark:ring-saffron-500/40')}>
                     <div className="flex flex-col gap-4 p-5 sm:p-6 xl:flex-row xl:items-start xl:justify-between">

@@ -1,9 +1,9 @@
+import { Suspense, lazy } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Bell, BookOpen, CalendarClock, CalendarDays, CheckCircle2, ClipboardCheck, ClipboardList, Clock,
   MapPin, Pin, Users,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -20,12 +20,12 @@ import { Badge, type BadgeVariant } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { StatCard } from '../../components/ui/StatCard';
-import { ChartTooltip } from '../../components/ui/ChartTooltip';
 import { DashboardSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale } from '../../lib/tr';
-import { ChartArea } from '../../components/ui/ChartArea';
+
+const GradingChart = lazy(() => import('../../components/charts/GradingChart'));
 
 const CLASS_STATUS: Record<TeacherTodayClass['status'], { label: string; variant: BadgeVariant; accent: string; dot: string }> = {
   completed: { label: 'Completed', variant: 'emerald', accent: 'border-slate-200/70 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900/40', dot: 'bg-emerald-500' },
@@ -154,17 +154,7 @@ export default function TeacherDashboard() {
               <CardHeader title={tr('Submissions and grading')} subtitle={tr('Submissions received vs assignments graded over the last 7 days')} action={<MoreLink to="/teacher/assignments">{tr('View all')}</MoreLink>} />
               {weeklyActivity.some((d) => d.submissions || d.graded) ? (
                 <div className="mt-6 h-[270px] w-full">
-                  <ChartArea name="teacher-dashboard-1" width="100%" height="100%">
-                    <BarChart data={weeklyActivity} margin={{ top: 8, right: 8, left: -22, bottom: 0 }} barGap={4} barCategoryGap="26%">
-                      <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                      <XAxis dataKey="day" tickFormatter={(d: string) => tr(d)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                      <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                      <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip />} />
-                      <Legend wrapperStyle={{ fontSize: 12, fontWeight: 500 }} iconType="circle" iconSize={8} />
-                      <Bar isAnimationActive={false} dataKey="submissions" name={tr('Submitted')} fill="var(--chart-sky)" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                      <Bar isAnimationActive={false} dataKey="graded" name={tr('Graded')} fill="var(--chart-emerald)" radius={[6, 6, 0, 0]} maxBarSize={24} />
-                    </BarChart>
-                  </ChartArea>
+                  <Suspense fallback={null}><GradingChart data={weeklyActivity} /></Suspense>
                 </div>
               ) : (
                 <EmptyState compact icon={ClipboardList} title={tr('Nothing in the last 7 days')} description={tr('Submissions and grades from this week will appear here.')} />

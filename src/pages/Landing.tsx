@@ -1,27 +1,31 @@
+import { Suspense, lazy, useEffect } from 'react';
 import { BackgroundMotionButton } from '../components/ui/BackgroundMotionButton';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CalendarCheck, Languages, Moon, ShieldCheck, Sun, Wallet } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { useDataVersion } from '../hooks/useDataVersion';
-import { getDb } from '../services/mockDb';
 import { homeForRole } from '../lib/navigation';
 import { Logo, LogoMark, TricolourBar } from '../components/ui/Logo';
+import { TAGLINE } from '../lib/logoArt';
 import { Button } from '../components/ui/Button';
 import { cn } from '../lib/utils';
 import { ModuleLayers } from '../components/home/ModuleLayers';
-import { PortalTour } from '../components/home/PortalTour';
 import { HeroVisual } from '../components/home/HeroVisual';
-import { CampusFlow } from '../components/learning/CampusFlow';
 import { tr } from '../lib/tr';
 import { useOpening } from '../hooks/useOpening';
 import { VisitProvider } from '../hooks/useVisit';
 
+const PortalTour = lazy(() => import('../components/home/PortalTour').then((m) => ({ default: m.PortalTour })));
+const CampusFlow = lazy(() => import('../components/learning/CampusFlow').then((m) => ({ default: m.CampusFlow })));
+
 export default function Landing() {
   const navigate = useNavigate();
   const page = useOpening<HTMLDivElement>();
+  // The sign-in page is fetched once this one is showing, so it opens at once.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void import('./Login').catch(() => undefined); }, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
   const { user, theme, toggleTheme, language, toggleLanguage, t } = useApp();
-  useDataVersion();
-  const demo = getDb();
   const sections = [
     { id: 'portals', label: tr('Portals') }, { id: 'features', label: tr('Features') },
     { id: 'how', label: tr('How it works') }, { id: 'why', label: tr('Why SAHI LMS') },
@@ -63,7 +67,7 @@ export default function Landing() {
                 <Button size="lg" iconRight={ArrowRight} onClick={() => navigate(user ? homeForRole(user.role) : '/login')}>{t('landingLogin')}</Button>
                 <a href="#portals" className="focus-ring inline-flex h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-6 text-[15px] font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-white/10 dark:text-white dark:hover:bg-white/20">{t('landingExplore')}</a>
               </div>
-              <p data-open="4" className="mx-auto mt-8 max-w-md text-pretty text-sm leading-relaxed text-slate-600 dark:text-slate-300 lg:mx-0">{tr('The demo now holds {0} fictional students, {1} teachers and {2} courses, so you can try everything safely.', demo.students.length, demo.teachers.length, demo.courses.length)}</p>
+              <p data-open="4" className="mx-auto mt-8 max-w-md text-pretty text-sm leading-relaxed text-slate-600 dark:text-slate-300 lg:mx-0">{tr('In English and हिंदी, on a computer or a phone.')}</p>
             </div>
             <HeroVisual />
           </div>
@@ -73,8 +77,8 @@ export default function Landing() {
       {/* ---------------------------- WHO IT IS FOR -------------------------- */}
       <section id="portals" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-14 sm:px-8 lg:py-20">
         <h2 data-reveal className={heading}>{tr('One school, three portals')}</h2>
-        <p data-reveal className="mb-8 mt-3 max-w-xl text-[17px] leading-relaxed text-slate-600 dark:text-slate-300">{tr('Choose a role. The next screen has a ready-made demo account for it.')}</p>
-        <div data-reveal><PortalTour /></div>
+        <p data-reveal className="mb-8 mt-3 max-w-xl text-[17px] leading-relaxed text-slate-600 dark:text-slate-300">{tr('Choose a role to see what its portal covers.')}</p>
+        <div data-reveal className="min-h-[480px]"><Suspense fallback={null}><PortalTour /></Suspense></div>
       </section>
 
       {/* ----------------------------- WHAT IT DOES -------------------------- */}
@@ -89,7 +93,7 @@ export default function Landing() {
       {/* ------------------------------ HOW IT WORKS ------------------------- */}
       <section id="how" className="mx-auto max-w-7xl scroll-mt-10 px-5 py-16 sm:px-8 lg:py-24">
         <h2 data-reveal className={cn(heading, 'max-w-2xl')}>{tr('Follow one assignment through the school')}</h2>
-        <CampusFlow className="mt-8" />
+        <div className="min-h-[480px]"><Suspense fallback={null}><CampusFlow className="mt-8" /></Suspense></div>
       </section>
 
       {/* -------------------------------- WHY ------------------------------- */}
@@ -142,16 +146,16 @@ export default function Landing() {
               {sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="focus-ring inline-block rounded py-1.5 transition hover:text-brand-700 dark:hover:text-white">{s.label}</a></li>)}
             </ul>
           </nav>
-          <nav aria-label={tr('Demo portals')}>
-            <p className="text-sm font-semibold text-ink">{tr('Demo portals')}</p>
+          <nav aria-label={tr('Sign in')}>
+            <p className="text-sm font-semibold text-ink">{tr('Sign in')}</p>
             <ul className="mt-2 text-sm text-slate-600 dark:text-slate-300">
-              {(['admin', 'teacher', 'student'] as const).map((role) => <li key={role}><Link to={`/login?role=${role}`} className="focus-ring inline-block rounded py-1.5 transition hover:text-brand-700 dark:hover:text-white">{tr('Open {0} demo', tr(role))}</Link></li>)}
+              {(['admin', 'teacher', 'student'] as const).map((role) => <li key={role}><Link to={`/login?role=${role}`} className="focus-ring inline-block rounded py-1.5 transition hover:text-brand-700 dark:hover:text-white">{tr('{0} portal', tr({ admin: 'Admin', teacher: 'Teacher', student: 'Student' }[role]))}</Link></li>)}
             </ul>
           </nav>
         </div>
         <div className="mx-auto flex max-w-7xl flex-col gap-1 border-t border-[color:var(--hairline)] px-5 py-5 text-xs text-slate-600 dark:text-slate-300 sm:flex-row sm:justify-between sm:px-8">
-          <p>{tr('© {0} SAHI LMS. Frontend demo.', new Date().getFullYear())}</p>
-          <p>{tr('Mock services · Ready for Supabase.')}</p>
+          <p>{tr('© {0} SAHI LMS', new Date().getFullYear())}</p>
+          <p>{TAGLINE}</p>
         </div>
       </footer>
     </div>

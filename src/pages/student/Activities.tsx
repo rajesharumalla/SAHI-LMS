@@ -93,7 +93,6 @@ export default function StudentActivities() {
           { label: tr('Submissions'), value: counts.submission ?? 0, icon: ACTIVITY_META.submission.icon, tile: ACTIVITY_META.submission.tile },
           { label: tr('Grades received'), value: counts.grade ?? 0, icon: ACTIVITY_META.grade.icon, tile: ACTIVITY_META.grade.tile },
         ].map((item) => {
-          const Icon = item.icon;
           return (
             <Card key={item.label} className="flex items-center gap-4 p-5">
               <div>

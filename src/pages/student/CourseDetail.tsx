@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, Clock, Download, FileText, Heart,
-  ListVideo, Lock, MessageSquare, Play, Send, ClipboardList, ExternalLink,
+  Lock, MessageSquare, Play, Send, ClipboardList, ExternalLink,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -14,7 +14,7 @@ import {
 import { listAssignments, type AssignmentWithCourse } from '../../services/assignmentService';
 import { addDiscussion, addReply, listDiscussions, toggleLike } from '../../services/discussionService';
 import type { DiscussionPost } from '../../types';
-import { COURSE_GRADIENTS, cn, downloadMockPdf, formatDate, formatINR, timeAgo } from '../../lib/utils';
+import { COURSE_GRADIENTS, cn, downloadPdf, formatDate, timeAgo } from '../../lib/utils';
 import { courseIconFor } from '../../lib/courseVisuals';
 import { FlowDiagram } from '../../components/ui/FlowDiagram';
 import { Card } from '../../components/ui/Card';
@@ -29,30 +29,27 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { ASSIGNMENT_STATUS_META } from '../../lib/assignmentMeta';
 import { tr, useLanguage } from '../../lib/tr';
-import { EASE, TIME } from '../../lib/motion';
+import { TIME, quick } from '../../lib/motion';
 import { CountUp } from '../../components/ui/AnimatedCounter';
 import { Logo } from '../../components/ui/Logo';
 
-/* ------------------------------ Mock media views ----------------------------- */
+/* -------------------------------- Study notes -------------------------------- */
 
-function PdfViewerMock({ lesson, courseTitle }: { lesson: LessonWithStatus; courseTitle: string }) {
+function NotesViewer({ lesson, courseTitle }: { lesson: LessonWithStatus; courseTitle: string }) {
   useLanguage();
   const pdf = lesson.pdf ?? { title: lesson.contentTitle, fileName: `${lesson.title}.pdf`, sizeMb: 1.2, pages: 8, description: lesson.contentSummary };
 
   const download = () => {
-    downloadMockPdf(
+    downloadPdf(
       pdf.fileName,
       pdf.title,
       [
         `Course: ${courseTitle}`,
         `Lesson: ${lesson.title}`,
-        `Pages: ${pdf.pages}  |  Size: ${pdf.sizeMb.toFixed(1)} MB`,
         '',
         pdf.description,
         '',
         ...lesson.keyPoints.map((point, i) => `${i + 1}. ${point}`),
-        '',
-        'This is a mock study-notes PDF generated in the browser for the SAHI LMS demo.',
       ],
     );
   };
@@ -64,13 +61,13 @@ function PdfViewerMock({ lesson, courseTitle }: { lesson: LessonWithStatus; cour
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300"><FileText className="h-4 w-4" aria-hidden="true" /></span>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{pdf.fileName}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} pages · {1} MB · PDF notes', pdf.pages, pdf.sizeMb.toFixed(1))}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Study notes, saved as a PDF')}</p>
           </div>
         </div>
         <Button size="sm" variant="outline" icon={Download} onClick={download}>{tr('Download notes')}</Button>
       </div>
       <div className="flex justify-center overflow-x-auto px-4 py-6">
-        {/* A4 mock page */}
+        {/* The notes as a page */}
         <div className="w-full max-w-[520px] rounded-xl bg-white p-7 text-slate-800 shadow-card-hover sm:p-9 dark:bg-slate-100">
           <div className="flex items-center justify-between border-b-2 border-saffron-500 pb-3">
             <div>
@@ -93,7 +90,7 @@ function PdfViewerMock({ lesson, courseTitle }: { lesson: LessonWithStatus; cour
             </div>
           </div>
           <div className="mt-6 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-slate-500 dark:text-slate-300">
-            <span>{tr('Mock preview · Page 1 of {0}', pdf.pages)}</span>
+            <span>{tr('Study notes')}</span>
             <span>{tr('© SAHI LMS')}</span>
           </div>
         </div>
@@ -251,7 +248,7 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
 
                     <AnimatePresence>
                       {replyTo === post.id && (
-                        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: TIME.exit } }} transition={{ duration: TIME.quick, ease: EASE }} className="overflow-hidden">
+                        <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: TIME.exit } }} transition={quick} className="overflow-hidden">
                           <label htmlFor={`reply-${post.id}`} className="sr-only">{tr('Write a reply')}</label>
                           <textarea
                             id={`reply-${post.id}`} rows={2} value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)}
@@ -303,6 +300,11 @@ export default function StudentCourseDetailPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
+  // Moving to another lesson opens the module it belongs to.
+  const selectedModuleId = detail?.modules.find((mod) => mod.lessons.some((l) => l.id === selectedId))?.id;
+  useEffect(() => {
+    if (selectedModuleId) setCollapsedModules((prev) => (prev[selectedModuleId] ? { ...prev, [selectedModuleId]: false } : prev));
+  }, [selectedId, selectedModuleId]);
   const contentRef = useRef<HTMLDivElement>(null);
 
   // Choose the first available lesson (or the last completed one) once data arrives / course changes.
@@ -433,7 +435,7 @@ export default function StudentCourseDetailPage() {
           columns={modules.map((mod, i) => ({ title: `${i + 1}. ${mod.title}`, meta: tr('{0} of {1} done', mod.lessons.filter((l) => l.status === 'completed').length, mod.lessons.length) }))}
           nodes={modules.flatMap((mod, col) => mod.lessons.map((lesson, row) => ({
             id: lesson.id, col, row, title: lesson.title,
-            meta: tr('{0}, {1} min', lesson.type === 'video' ? tr('Video') : lesson.type === 'pdf' ? tr('PDF notes') : tr('Quiz'), lesson.durationMinutes),
+            meta: tr('{0}, {1} min', lesson.type === 'video' ? tr('Guided lesson') : lesson.type === 'pdf' ? tr('Study notes') : tr('Quiz'), lesson.durationMinutes),
             state: lesson.status === 'completed' ? 'done' as const : lesson.status === 'available' ? 'current' as const : 'upcoming' as const,
           })))}
           edges={detail.lessons.slice(1).map((lesson, i) => ({ from: detail.lessons[i].id, to: lesson.id, active: detail.lessons[i].status === 'completed' }))}
@@ -457,13 +459,13 @@ export default function StudentCourseDetailPage() {
                     <Badge variant="amber" size="md">{tr('In progress')}</Badge>
                   )}
                   <Badge variant="slate" icon={Clock} size="md">{tr('{0} min', selected.durationMinutes)}</Badge>
-                  <Badge variant="indigo" size="md">{selected.type === 'video' ? tr('Video') : selected.type === 'pdf' ? tr('PDF notes') : tr('Quiz')}</Badge>
+                  <Badge variant="indigo" size="md">{selected.type === 'video' ? tr('Guided lesson') : selected.type === 'pdf' ? tr('Study notes') : tr('Quiz')}</Badge>
                 </div>
               </div>
 
               <div className="p-5 sm:p-6">
                 {selected.type === 'pdf' ? (
-                  <PdfViewerMock lesson={selected} courseTitle={course.title} />
+                  <NotesViewer lesson={selected} courseTitle={course.title} />
                 ) : (
                   <LessonPlayer lesson={selected} courseTitle={course.title} />
                 )}
@@ -538,7 +540,7 @@ export default function StudentCourseDetailPage() {
             </div>
             <div className="max-h-[460px] overflow-y-auto p-3">
               {modules.map((mod, mIndex) => {
-                const isCollapsed = collapsedModules[mod.id] && !mod.lessons.some((l) => l.id === selectedId);
+                const isCollapsed = Boolean(collapsedModules[mod.id]);
                 const doneInModule = mod.lessons.filter((l) => l.status === 'completed').length;
                 return (
                   <div key={mod.id} className="mb-1.5">
@@ -588,7 +590,7 @@ export default function StudentCourseDetailPage() {
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate">{lesson.title}</span>
-                                <span className="mt-0.5 block text-xs font-medium text-slate-600 dark:text-slate-300">{tr('{0} · {1} min{2}', lesson.type === 'pdf' ? tr('PDF notes') : lesson.type === 'quiz' ? tr('Quiz') : tr('Video'), lesson.durationMinutes, locked ? tr(' · Locked') : '')}</span>
+                                <span className="mt-0.5 block text-xs font-medium text-slate-600 dark:text-slate-300">{tr('{0} · {1} min{2}', lesson.type === 'pdf' ? tr('Study notes') : lesson.type === 'quiz' ? tr('Quiz') : tr('Guided lesson'), lesson.durationMinutes, locked ? tr(' · Locked') : '')}</span>
                               </span>
                               {active && <span className="shrink-0 rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-semibold text-white">{tr('Now')}</span>}
                             </button>

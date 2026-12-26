@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  Bar, BarChart, CartesianGrid, Cell, Legend, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
-  AlertCircle, Award, BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, DoorOpen, Eye, EyeOff,
-  Filter, GraduationCap, Plus, RefreshCw, Search, Send, TrendingUp, Trophy, X,
+  AlertCircle, BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, DoorOpen, Eye, EyeOff,
+  Filter, Plus, RefreshCw, Search, Send, TrendingUp, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -93,7 +93,7 @@ function scoreTone(pct: number): string {
 /** Admin → Exams: schedule exams, publish results and review subject-wise performance. */
 export default function AdminExams() {
   useDocumentTitle('Examinations');
-  const { toast, t } = useApp();
+  const { toast } = useApp();
   const [tab, setTab] = useState<'schedule' | 'analytics'>('schedule');
 
   const examsApi = useApi(() => listExams(), []);

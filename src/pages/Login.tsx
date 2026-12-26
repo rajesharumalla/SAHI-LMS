@@ -3,22 +3,24 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, GraduationCap, Home, KeyRound, Languages, Loader2, Lock, Mail, Moon, RefreshCw, ShieldCheck, UserRound, Sun, Users,
+  ArrowLeft, ArrowRight, BookOpen, GraduationCap, KeyRound, Languages, Lock, Mail, Moon, RefreshCcw, ShieldCheck, UserRound, Sun, Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useDataVersion } from '../hooks/useDataVersion';
-import { getDemoAccount, requestPasswordReset } from '../services/authService';
-import { isSupabaseConfigured } from '../services/supabaseClient';
+import { getDemoAccount } from '../services/authService';
+import { resetDb } from '../services/mockDb';
 import { homeForRole } from '../lib/navigation';
 import type { AuthUser, Role } from '../types';
 import { cn, isValidEmail } from '../lib/utils';
 import { Logo, LogoPart, TricolourBar } from '../components/ui/Logo';
+import { TAGLINE } from '../lib/logoArt';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { tr } from '../lib/tr';
-import { EASE } from '../lib/motion';
+import { soft } from '../lib/motion';
 import { useOpening } from '../hooks/useOpening';
 
 const ROLES: Array<{ id: Role; labelKey: string; icon: typeof Users }> = [
@@ -26,6 +28,13 @@ const ROLES: Array<{ id: Role; labelKey: string; icon: typeof Users }> = [
   { id: 'teacher', labelKey: 'roleTeacher', icon: BookOpen },
   { id: 'student', labelKey: 'roleStudent', icon: GraduationCap },
 ];
+
+/** Who can help when a password is forgotten. The office resets it from the person's profile. */
+const FORGOT: Record<Role, string> = {
+  student: 'Ask your class teacher or the school office. The office can reset your password from your student profile.',
+  teacher: 'Ask the school office. An administrator can reset your password from your teacher profile.',
+  admin: 'Administrator passwords can’t be reset from this page. Contact the person who manages SAHI LMS at your school.',
+};
 
 const ROLE_IDS: Role[] = ['admin', 'teacher', 'student'];
 
@@ -37,7 +46,7 @@ interface Errors {
 
 /** Split-screen login: illustration on the left, role-based sign in on the right. */
 export default function Login() {
-  useDocumentTitle('Login');
+  useDocumentTitle('Login', 'Sign in to the SAHI LMS admin, teacher or student portal.');
   const navigate = useNavigate();
   const page = useOpening<HTMLDivElement>();
   const location = useLocation();
@@ -59,11 +68,8 @@ export default function Login() {
   const [submitting, setSubmitting] = useState<'manual' | 'demo' | null>(null);
 
   const [resetOpen, setResetOpen] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
-  const [resetError, setResetError] = useState('');
-  const [resetLoading, setResetLoading] = useState(false);
-  const [resetMessage, setResetMessage] = useState('');
-  const [resetSent, setResetSent] = useState(false);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   useEffect(() => {
     setRole(initialRole);
@@ -84,7 +90,7 @@ export default function Login() {
   const validate = (): Errors => {
     const next: Errors = {};
     const id = identifier.trim();
-    if (!id) next.identifier = t('identifierLabel') + ' is required.';
+    if (!id) next.identifier = tr('Enter your email address or roll number.');
     else if (role === 'student') {
       if (!/^[A-Za-z0-9._@-]{4,}$/.test(id)) next.identifier = tr('Enter a valid roll number (e.g. SAH-2026-1042) or email address.');
     } else if (!isValidEmail(id)) {
@@ -127,30 +133,16 @@ export default function Login() {
     void startSignIn('manual');
   };
 
-  const openReset = () => {
-    setResetEmail(role === 'student' ? '' : identifier.trim());
-    setResetError('');
-    setResetMessage('');
-    setResetSent(false);
-    setResetOpen(true);
-  };
-
-  const handleReset = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!isValidEmail(resetEmail.trim())) {
-      setResetError(tr('Enter a valid registered email address.'));
-      return;
-    }
-    setResetError('');
-    setResetLoading(true);
+  const restoreRecords = async () => {
+    setRestoring(true);
     try {
-      const res = await requestPasswordReset(resetEmail.trim());
-      setResetMessage(res.message);
-      setResetSent(true);
-    } catch (err) {
-      setResetError(err instanceof Error ? err.message : tr('Could not send the reset link. Please try again.'));
+      await resetDb();
+      toast(tr('Sample records restored'), { description: tr('The demo accounts are back to how they started.'), variant: 'success' });
+      setRestoreOpen(false);
+    } catch (error) {
+      toast(tr('Couldn’t restore the records'), { description: error instanceof Error ? tr(error.message) : undefined, variant: 'error' });
     } finally {
-      setResetLoading(false);
+      setRestoring(false);
     }
   };
 
@@ -205,7 +197,7 @@ export default function Login() {
 
         {/* Hero footer */}
         <div className="relative mt-8 hidden flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600 dark:text-slate-300 sm:flex lg:mt-6">
-          <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-saffron-700 dark:text-saffron-200" aria-hidden="true" />{' '}{tr('Role-based secure access')}</span>
+          <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-saffron-700 dark:text-saffron-200" aria-hidden="true" />{' '}{tr('A separate portal for each role')}</span>
           <span className="inline-flex items-center gap-1.5"><BookOpen className="h-3.5 w-3.5 text-saffron-700 dark:text-saffron-200" aria-hidden="true" />{' '}{tr('April–March academic year')}</span>
           <span className="inline-flex items-center gap-1.5"><Languages className="h-3.5 w-3.5 text-saffron-700 dark:text-saffron-200" aria-hidden="true" />{' '}{tr('English & हिंदी')}</span>
         </div>
@@ -217,8 +209,6 @@ export default function Login() {
           <Link to="/" className="focus-ring inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-slate-500 transition hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-300">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('backToHome')}
           </Link>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />{' '}{tr('Demo mode · no real data')}</span>
         </div>
 
         <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center py-6">
@@ -259,7 +249,7 @@ export default function Login() {
                             : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                         )}
                       >
-                        {active && <motion.span layoutId="login-role" layoutDependency={role} aria-hidden="true" transition={{ duration: 0.24, ease: EASE }} className="absolute inset-0 -z-10 rounded-xl bg-brand-100 dark:bg-brand-500/30" />}
+                        {active && <motion.span layoutId="login-role" layoutDependency={role} aria-hidden="true" transition={soft} className="absolute inset-0 -z-10 rounded-xl bg-brand-100 dark:bg-brand-500/30" />}
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {t(r.labelKey)}
                       </button>
@@ -299,7 +289,7 @@ export default function Login() {
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label htmlFor="login-password" className="mb-0 block text-sm font-medium text-slate-700 dark:text-slate-200">{t('passwordLabel')}</label>
-                    <button type="button" onClick={openReset} className="focus-ring rounded text-xs font-medium text-brand-600 transition hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200">
+                    <button type="button" onClick={() => setResetOpen(true)} className="focus-ring rounded text-xs font-medium text-brand-600 transition hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200">
                       {t('forgotPassword')}
                     </button>
                   </div>
@@ -346,79 +336,34 @@ export default function Login() {
                     type="button" onClick={() => void startSignIn('demo')} disabled={submitting !== null}
                     className="focus-ring inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-slate-200 transition hover:bg-brand-50 dark:bg-slate-800 dark:text-brand-300 dark:ring-slate-700 dark:hover:bg-slate-700"
                   >
-                    <RefreshCw className="h-3 w-3" aria-hidden="true" /> {submitting === 'demo' ? t('loggingIn') : tr('Use demo account')}
+                    {submitting === 'demo' ? t('loggingIn') : tr('Open the demo account')}
                   </button>
                 </div>
-                <dl className="mt-3 grid gap-1.5 text-xs sm:grid-cols-[auto_1fr] sm:gap-x-3 sm:gap-y-1.5">
-                  <dt className="text-slate-500 dark:text-slate-300">{tr('Identifier')}</dt>
-                  <dd className="break-all font-mono font-medium text-slate-800 dark:text-slate-100">{demo.identifier}</dd>
-                </dl>
-                <p className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-300">{tr('{0} New students admitted from the Admin portal sign in with their roll number and the default password shared at admission.', t('demoHint'))}</p>
-                {isSupabaseConfigured && (
-                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{tr('Changes are saved to this browser’s demo workspace. Use fictional records and demo-only passwords.')}</p>
-                )}
+                <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{t('demoHint')}</p>
+                <button type="button" onClick={() => setRestoreOpen(true)} disabled={submitting !== null} className="focus-ring mt-2 rounded text-xs font-medium text-brand-700 underline-offset-4 hover:underline dark:text-brand-300">{tr('Restore the sample records')}</button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Trust footer */}
-        <div className="mx-auto mt-4 flex w-full max-w-[460px] flex-col items-center gap-1.5 text-center">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-300">
-            <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" /> {t('loginFooter')}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span>{tr('April–March academic year')}</span>
-            <span aria-hidden="true">·</span>
-            <span>{tr('₹ INR')}</span>
-            <span aria-hidden="true">·</span>
-            <span>{tr('DD/MM/YYYY')}</span>
-          </div>
-        </div>
+        <p className="mx-auto mt-4 text-center text-xs text-slate-600 dark:text-slate-300">{tr('© {0} SAHI LMS · {1}', new Date().getFullYear(), TAGLINE)}</p>
       </main>
 
       {/* --------------------------- Forgot password --------------------------- */}
       <Modal
-        open={resetOpen}
-        onClose={() => { if (!resetLoading) setResetOpen(false); }}
-        title={resetSent ? t('resetSent') : t('resetTitle')}
-        description={resetSent ? undefined : t('resetSubtitle')}
-        size="sm"
-        footer={resetSent ? (
-          <Button onClick={() => setResetOpen(false)}>{t('backToLogin')}</Button>
-        ) : (
-          <>
-            <Button variant="outline" onClick={() => setResetOpen(false)} disabled={resetLoading}>{t('cancel')}</Button>
-            <Button type="submit" form="reset-form" loading={resetLoading}>{resetLoading ? t('sendingReset') : t('sendReset')}</Button>
-          </>
-        )}
+        open={resetOpen} onClose={() => setResetOpen(false)} title={t('resetTitle')} size="sm"
+        footer={<Button onClick={() => setResetOpen(false)}>{t('backToLogin')}</Button>}
       >
-        {resetSent ? (
-          <div className="flex flex-col items-center text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-              <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
-            </span>
-            <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{resetMessage}</p>
-            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500 dark:bg-slate-800/70 dark:text-slate-300">{tr('Demo note: email delivery is simulated. Use the demo account to explore SAHI LMS.')}</p>
-          </div>
-        ) : (
-          <form id="reset-form" onSubmit={handleReset} noValidate className="space-y-4">
-            <div>
-              <label htmlFor="reset-email" className="label-base">{tr('Registered email address')}</label>
-              <Input
-                id="reset-email" type="email" autoComplete="email" placeholder={tr('e.g. aarav.sharma@sahilms.edu.in')}
-                leadingIcon={Mail} value={resetEmail} error={Boolean(resetError)} aria-describedby={resetError ? 'reset-email-error' : undefined}
-                onChange={(e) => { setResetEmail(e.target.value); if (resetError) setResetError(''); }}
-              />
-              {resetError && <p id="reset-email-error" role="alert" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{tr(resetError)}</p>}
-            </div>
-            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-300">{tr('Forgot your password? Enter your registered email and we’ll simulate sending a reset link. Students can ask their class teacher or admin to reset it.')}</p>
-            {resetLoading && (
-              <p className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-300"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />{' '}{tr('Sending mock reset link…')}</p>
-            )}
-          </form>
-        )}
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{tr(FORGOT[role])}</p>
+        {role !== 'admin' && <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{tr('You will get the starter password again and choose a new one when you sign in.')}</p>}
       </Modal>
+
+      <ConfirmDialog
+        open={restoreOpen} onClose={() => { if (!restoring) setRestoreOpen(false); }} onConfirm={() => void restoreRecords()}
+        title={tr('Restore the sample records?')}
+        message={tr('Every change made in the demo accounts in this browser will be undone, including payments, submissions, marks and passwords.')}
+        confirmLabel={tr('Restore records')} cancelLabel={tr('Keep my changes')} variant="danger" icon={RefreshCcw} loading={restoring}
+      />
     </div>
   );
 }

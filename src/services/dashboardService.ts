@@ -6,10 +6,10 @@ import type { ActivityLog, CourseColor, CourseIcon, Notice, SchoolEvent, Teacher
 import type { EnrichedSlot } from './courseService';
 import type { AssignmentWithCourse } from './assignmentService';
 import { enrichAssignment } from './assignmentService';
-import { formatCompactINR, percent, timeToMinutes } from '../lib/utils';
+import { formatCompactINR, timeToMinutes } from '../lib/utils';
 import { planDay } from '../lib/timetable';
 import { getDb } from './mockDb';
-import { simulate } from './api';
+import { request } from './api';
 
 export interface AdminDashboardData {
   stats: {
@@ -45,16 +45,6 @@ export interface TeacherDashboardData {
   weeklyActivity: Array<{ day: string; submissions: number; graded: number }>;
 }
 
-export interface WeeklyActivityPoint {
-  day: string;
-  date: string;
-  coursesWatched: number;
-  assignmentsSubmitted: number;
-  quizzesAttempted: number;
-  hoursSpent: number;
-  isToday: boolean;
-}
-
 const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CLASS_ORDER = ['Class 9', 'Class 10', 'Class 11 - Science', 'Class 11 - Commerce', 'Class 12 - Science', 'B.Sc Computer Science', 'B.Com'];
 
@@ -74,7 +64,7 @@ function attendancePercent(records: Array<{ status: string }>): number {
 }
 
 export async function getAdminDashboard(): Promise<AdminDashboardData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const now = new Date();
     const activeStudents = db.students.filter((s) => s.status === 'active');
@@ -163,7 +153,7 @@ export async function getAdminDashboard(): Promise<AdminDashboardData> {
 }
 
 export async function getTeacherDashboard(teacherId: string): Promise<TeacherDashboardData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const teacher = db.teachers.find((t) => t.id === teacherId);
     if (!teacher) throw new Error('Teacher not found.');
@@ -237,40 +227,4 @@ export async function getTeacherDashboard(teacherId: string): Promise<TeacherDas
       holiday, todayClasses, pendingSubmissions: pendingSubmissions.slice(0, 6), myCourses, notices, recentActivities, weeklyActivity,
     };
   });
-}
-
-/** A week of study activity for the student dashboard chart (today reflects live actions). */
-export async function getStudentWeeklyActivity(studentId: string): Promise<WeeklyActivityPoint[]> {
-  return simulate(() => {
-    const db = getDb();
-    const watched = [3, 4, 2, 3, 4, 2, 3];
-    const submittedBase = [1, 1, 0, 1, 2, 1, 0];
-    const quizzes = [2, 1, 2, 1, 2, 2, 1];
-    const hours = [11, 9, 13, 8, 15, 17, 12];
-    const todayISO = new Date().toDateString();
-    const submittedToday = db.assignments.filter((a) => a.studentId === studentId && a.submittedAt && new Date(a.submittedAt).toDateString() === todayISO).length;
-    const lessonsToday = db.activities.filter((a) => a.userId === studentId && a.type === 'lesson' && new Date(a.timestamp).toDateString() === todayISO).length;
-
-    const points: WeeklyActivityPoint[] = [];
-    for (let i = 0; i < 7; i += 1) {
-      const d = new Date();
-      d.setDate(d.getDate() - (6 - i));
-      const isToday = i === 6;
-      points.push({
-        day: d.toLocaleDateString('en-IN', { weekday: 'short' }),
-        date: `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`,
-        coursesWatched: watched[i] + (isToday ? lessonsToday : 0),
-        assignmentsSubmitted: submittedBase[i] + (isToday ? submittedToday : 0),
-        quizzesAttempted: quizzes[i],
-        hoursSpent: hours[i] + (isToday ? submittedToday * 1 : 0),
-        isToday,
-      });
-    }
-    return points;
-  });
-}
-
-/** Shared helper for "progress %" in admin lists. */
-export function courseProgressPercent(completed: number, total: number): number {
-  return percent(completed, total);
 }

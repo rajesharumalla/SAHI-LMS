@@ -4,7 +4,7 @@
  */
 import type { ActivityLog, EventType, Notice, NoticeAudience, NoticeCategory, SchoolEvent } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface NoticeInput {
   title: string;
@@ -24,7 +24,7 @@ export interface EventInput {
 }
 
 export async function listNotices(audience?: 'students' | 'teachers' | 'parents'): Promise<Notice[]> {
-  return simulate(() => {
+  return request(() => {
     return getDb().notices
       .filter((n) => !audience || n.audience === 'all' || n.audience === audience)
       .sort((a, b) => Number(b.pinned) - Number(a.pinned) || +new Date(b.date) - +new Date(a.date));
@@ -32,7 +32,7 @@ export async function listNotices(audience?: 'students' | 'teachers' | 'parents'
 }
 
 export async function createNotice(input: NoticeInput, author = "Principal's Office"): Promise<Notice> {
-  return simulate(() => {
+  return request(() => {
     assert(input.title.trim().length >= 5, 'Notice title must be at least 5 characters.');
     assert(input.content.trim().length >= 15, 'Notice content must be at least 15 characters.');
     const db = getDb();
@@ -52,7 +52,7 @@ export async function createNotice(input: NoticeInput, author = "Principal's Off
 }
 
 export async function toggleNoticePin(id: string): Promise<Notice> {
-  return simulate(() => {
+  return request(() => {
     const notice = getDb().notices.find((n) => n.id === id);
     if (!notice) throw new ServiceError('Notice not found.');
     notice.pinned = !notice.pinned;
@@ -62,7 +62,7 @@ export async function toggleNoticePin(id: string): Promise<Notice> {
 }
 
 export async function deleteNotice(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const notice = db.notices.find((n) => n.id === id);
     if (!notice) throw new ServiceError('Notice not found. It may already have been deleted.');
@@ -76,39 +76,39 @@ export async function deleteNotice(id: string): Promise<{ id: string }> {
 }
 
 export async function getReadNoticeIds(userId: string): Promise<string[]> {
-  return simulate(() => getDb().readNotices[userId] ?? [], 100);
+  return request(() => getDb().readNotices[userId] ?? []);
 }
 
 export async function markNoticeRead(userId: string, noticeId: string): Promise<string[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const current = new Set(db.readNotices[userId] ?? []);
     current.add(noticeId);
     db.readNotices[userId] = Array.from(current);
     persistDb();
     return db.readNotices[userId];
-  }, 100);
+  });
 }
 
 export async function markAllNoticesRead(userId: string, noticeIds: string[]): Promise<string[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const current = new Set(db.readNotices[userId] ?? []);
     noticeIds.forEach((id) => current.add(id));
     db.readNotices[userId] = Array.from(current);
     persistDb();
     return db.readNotices[userId];
-  }, 120);
+  });
 }
 
 /* --------------------------------- Events --------------------------------- */
 
 export async function listEvents(): Promise<SchoolEvent[]> {
-  return simulate(() => [...getDb().events].sort((a, b) => a.date.localeCompare(b.date)));
+  return request(() => [...getDb().events].sort((a, b) => a.date.localeCompare(b.date)));
 }
 
 export async function createEvent(input: EventInput): Promise<SchoolEvent> {
-  return simulate(() => {
+  return request(() => {
     assert(input.title.trim().length >= 3, 'Event title must be at least 3 characters.');
     assert(Boolean(input.date), 'Event date is required.');
     if (input.endDate) assert(input.endDate >= input.date, 'End date cannot be before the start date.');
@@ -130,7 +130,7 @@ export async function createEvent(input: EventInput): Promise<SchoolEvent> {
 }
 
 export async function deleteEvent(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     if (!db.events.some((e) => e.id === id)) throw new ServiceError('Event not found.');
     db.events = db.events.filter((e) => e.id !== id);
@@ -142,7 +142,7 @@ export async function deleteEvent(id: string): Promise<{ id: string }> {
 /* -------------------------------- Activities ------------------------------- */
 
 export async function listActivities(options: { userId?: string; limit?: number } = {}): Promise<ActivityLog[]> {
-  return simulate(() => {
+  return request(() => {
     const { userId, limit } = options;
     let rows = getDb().activities;
     if (userId) {
@@ -151,5 +151,5 @@ export async function listActivities(options: { userId?: string; limit?: number 
     return [...rows]
       .sort((a, b) => +new Date(b.timestamp) - +new Date(a.timestamp))
       .slice(0, limit ?? 50);
-  }, 260);
+  });
 }

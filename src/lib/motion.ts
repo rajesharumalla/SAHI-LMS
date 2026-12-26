@@ -12,17 +12,21 @@ export const TIME = {
   exit: 0.12,
   /** Buttons, menus, tabs, filters. */
   quick: 0.18,
-  /** A new page moving into place. */
-  page: 0.22,
+  /** A new page fading in. */
+  page: 0.26,
   /** Dialogs and side panels. */
-  panel: 0.24,
+  panel: 0.26,
   /** One block arriving on a page. */
-  enter: 0.38,
+  enter: 0.4,
   /** Charts, bars, rings and counters. */
   draw: 0.6,
 };
 export const STEP = 0.035;
-export const SHIFT = { nudge: 6, block: 14, page: 18 };
+export const SHIFT = { nudge: 4, block: 10 };
+
+/** The two everyday transitions: `quick` for controls and lists, `soft` for dialogs, marks and moving highlights. */
+export const quick = { duration: TIME.quick, ease: EASE };
+export const soft = { duration: TIME.panel, ease: EASE };
 
 export const ms = (seconds: number) => Math.round(seconds * 1000);
 
@@ -32,9 +36,9 @@ export function prefersReducedMotion(): boolean {
 
 /** Menus that open from a button in the top bar. Set the corner they grow from with an `origin-*` class. */
 export const popover = {
-  initial: { opacity: 0, y: -SHIFT.nudge, scale: 0.96 },
+  initial: { opacity: 0, y: -SHIFT.nudge, scale: 0.98 },
   animate: { opacity: 1, y: 0, scale: 1 },
-  exit: { opacity: 0, y: -SHIFT.nudge, scale: 0.96, pointerEvents: 'none' as const, transition: { duration: TIME.exit, ease: EASE_OUT } },
+  exit: { opacity: 0, y: -SHIFT.nudge, scale: 0.98, pointerEvents: 'none' as const, transition: { duration: TIME.exit, ease: EASE_OUT } },
   transition: { duration: TIME.quick, ease: EASE },
 };
 
@@ -46,7 +50,7 @@ if (typeof window !== 'undefined') {
 
 /** A small step from the middle of the screen towards whatever opened the dialog, so it comes from there and returns there. */
 export function dialogOrigin(): { x: number; y: number } {
-  if (window.innerWidth < 640) return { x: 0, y: 48 };
+  if (window.innerWidth < 640) return { x: 0, y: 24 };
   let from: { x: number; y: number } | null = null;
   if (performance.now() - lastPress.at < 1500) from = lastPress;
   else {
@@ -54,8 +58,8 @@ export function dialogOrigin(): { x: number; y: number } {
     if (r?.width) from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
   if (!from) return { x: 0, y: SHIFT.block };
-  const step = (distance: number, limit: number) => Math.round(Math.max(-limit, Math.min(limit, distance * 0.16)));
-  return { x: step(from.x - window.innerWidth / 2, 80), y: step(from.y - window.innerHeight / 2, 56) };
+  const step = (distance: number, limit: number) => Math.round(Math.max(-limit, Math.min(limit, distance * 0.05)));
+  return { x: step(from.x - window.innerWidth / 2, 24), y: step(from.y - window.innerHeight / 2, 18) };
 }
 
 /**
@@ -133,7 +137,7 @@ export function runReveal(root: HTMLElement): () => void {
     // Neighbours in one row follow each other from left to right.
     const place = Math.min(3, Math.round(((r.left / window.innerWidth) || 0) * 3));
     return whenOnScreen(el, () => {
-      animateEl(el, [{ opacity: 0, transform: `translateY(${SHIFT.block + 10}px)` }, { opacity: 1, transform: 'none' }], 0.5, place * 0.07);
+      animateEl(el, [{ opacity: 0, transform: `translateY(${SHIFT.block + 4}px)` }, { opacity: 1, transform: 'none' }], 0.5, place * 0.07);
     });
   });
   return () => stops.forEach((stop) => stop());
@@ -145,10 +149,10 @@ export function runReveal(root: HTMLElement): () => void {
  */
 export function runOpening(root: HTMLElement): () => void {
   const from: Record<string, Keyframe> = {
-    below: { opacity: 0, transform: 'translateY(22px)' },
-    right: { opacity: 0, transform: 'translateX(32px)' },
-    above: { opacity: 0, transform: 'translateY(-34px)' },
-    settle: { opacity: 0, transform: 'translateY(14px) scale(0.92)' },
+    below: { opacity: 0, transform: 'translateY(14px)' },
+    right: { opacity: 0, transform: 'translateX(16px)' },
+    above: { opacity: 0, transform: 'translateY(-18px)' },
+    settle: { opacity: 0, transform: 'translateY(10px) scale(0.98)' },
     line: { transform: 'scaleX(0)', transformOrigin: 'left' },
   };
   root.querySelectorAll('[data-open]').forEach((el) => {

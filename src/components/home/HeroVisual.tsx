@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Bell, CalendarCheck, CheckCheck, Clock3, ReceiptIndianRupee, type LucideIcon } from 'lucide-react';
 import { LogoMark } from '../ui/Logo';
 import { Avatar } from '../ui/Avatar';
@@ -7,7 +7,9 @@ import { useLanguage, tr } from '../../lib/tr';
 import { courseIconFor } from '../../lib/courseVisuals';
 import { COURSE_GRADIENTS, cn, formatDate, formatINR } from '../../lib/utils';
 import { getHomeFigures } from '../../lib/homeFigures';
-import { prefersReducedMotion } from '../../lib/motion';
+import { isDbReady } from '../../services/mockDb';
+import { useDataVersion } from '../../hooks/useDataVersion';
+import { animateEl, prefersReducedMotion } from '../../lib/motion';
 
 /**
  * Optional picture of a student for the opening of the home page. To use one, put a cut-out picture
@@ -21,7 +23,7 @@ type Tone = 'cap' | 'middle' | 'base' | 'ink';
 function FloatCard({ icon: Icon, tone, title, line, className, open, delay }: { icon: LucideIcon; tone: Tone; title: string; line: ReactNode; className: string; open: number; delay: number }) {
   return (
     <div className={cn('absolute z-20', className)}>
-      <div data-open={open} data-from="settle">
+      <div data-open={open} data-from="settle" data-record>
         <div className="hero-drift" style={{ animationDelay: `${delay}s` }}>
           <div className="hero-card flex items-center gap-2.5 rounded-2xl p-2.5 sm:gap-3 sm:p-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white sm:h-10 sm:w-10" style={{ background: `var(--tile-${tone})` }}>
@@ -43,7 +45,21 @@ export function HeroVisual({ className }: { className?: string }) {
   useLanguage();
   const { backgroundMotion } = useApp();
   const stage = useRef<HTMLDivElement>(null);
-  const data = getHomeFigures();
+  useDataVersion();
+  const ready = isDbReady();
+  const data = ready ? getHomeFigures() : null;
+  const shownAt = useRef(ready ? null : performance.now());
+
+  // The records can arrive a moment after the page. Their cards then join the opening where it is.
+  useLayoutEffect(() => {
+    if (!ready || shownAt.current === null) return;
+    const passed = (performance.now() - shownAt.current) / 1000;
+    shownAt.current = null;
+    stage.current?.querySelectorAll('[data-record]').forEach((el) => {
+      const small = el.getAttribute('data-from') === 'settle';
+      animateEl(el, [{ opacity: 0, transform: small ? 'translateY(10px) scale(0.98)' : 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 0.55, Math.max(0, Number(el.getAttribute('data-open')) * 0.06 - passed));
+    });
+  }, [ready]);
 
   // The layers follow the pointer by a few pixels. Mouse only, and never when motion is off.
   useEffect(() => {
@@ -85,10 +101,10 @@ export function HeroVisual({ className }: { className?: string }) {
           <g data-open="6" data-from="above"><path d="M320 40L600 180L320 320L40 180Z" fill="var(--logo-cap)" stroke="var(--logo-cap)" strokeWidth="46" strokeLinejoin="round" /></g>
         </svg>
 
-        {/* The student portal, filled from the saved demo records. */}
+        {/* The student portal, filled from the saved records. */}
         {data && lead && (
           <div className="absolute left-[8%] right-[8%] top-[17%] z-10 sm:left-[12%] sm:right-[24%] sm:top-[20%] lg:max-xl:left-[9%] lg:max-xl:right-[16%]">
-            <div data-open="7" className="hero-window overflow-hidden rounded-2xl">
+            <div data-open="7" data-record className="hero-window overflow-hidden rounded-2xl">
               <div className="flex items-center gap-2.5 border-b border-[color:var(--hairline)] px-4 py-3">
                 <LogoMark className="h-6 w-6" />
                 <span className="text-[13px] font-semibold text-ink">{tr('Student portal')}</span>

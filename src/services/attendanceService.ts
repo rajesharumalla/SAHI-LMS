@@ -4,7 +4,7 @@
  */
 import type { AttendanceRecord } from '../types';
 import { getDb } from './mockDb';
-import { ServiceError, simulate } from './api';
+import { ServiceError, request } from './api';
 
 export interface AttendanceSummary {
   total: number;
@@ -34,7 +34,7 @@ export function summarizeAttendance(records: AttendanceRecord[]): AttendanceSumm
 }
 
 export async function getStudentAttendance(studentId: string): Promise<StudentAttendanceData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     if (!db.students.some((s) => s.id === studentId)) throw new ServiceError('Student not found.');
     const records = db.attendance

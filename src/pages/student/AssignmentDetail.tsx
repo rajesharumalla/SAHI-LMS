@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, Award, CalendarClock, CheckCircle2, Clock, CloudUpload, ExternalLink, FileCheck2, FileText, Hourglass, Info, ListChecks, Send, ShieldCheck, Trash2, Upload, UserRound, X, Zap,
+  AlertCircle, AlertTriangle, ArrowLeft, ArrowRight, CalendarClock, CheckCircle2, Clock, CloudUpload, ExternalLink, FileText, Hourglass, ListChecks, Send, ShieldCheck, Trash2, Upload, UserRound, Zap,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -22,31 +22,19 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { tr } from '../../lib/tr';
-import { EASE, TIME } from '../../lib/motion';
+import { EASE, TIME, soft, quick } from '../../lib/motion';
 
 interface PickedFile {
   name: string;
   sizeKb: number;
-  /** True when the demo sample generator created the file instead of a real upload. */
-  sample?: boolean;
 }
-
-const SAMPLE_NAMES: Record<string, string> = {
-  '.py': 'linked-list-solution.py',
-  '.pdf': 'assignment-submission.pdf',
-  '.docx': 'assignment-writeup.docx',
-  '.zip': 'project-submission.zip',
-  '.txt': 'notes.txt',
-  '.jpg': 'scanned-pages.jpg',
-  '.png': 'scanned-pages.png',
-};
 
 function formatSize(kb: number): string {
   if (kb >= 1024) return `${(kb / 1024).toFixed(1)} MB`;
   return `${Math.round(kb)} KB`;
 }
 
-/** Assignment detail — submission workspace with mock dropzone, live deadline, late warnings and grading view. */
+/** Assignment detail — submission workspace, live deadline, late warnings and grading view. */
 export default function StudentAssignmentDetail() {
   const { assignmentId = '' } = useParams();
   const navigate = useNavigate();
@@ -113,15 +101,6 @@ export default function StudentAssignmentDetail() {
     applyPicked({ name: realFile.name, sizeKb: realFile.size / 1024 });
   };
 
-  const fillSample = () => {
-    if (!assignment) return;
-    const ext = assignment.fileTypes[0] ?? '.pdf';
-    const base = SAMPLE_NAMES[ext] ?? `assignment-${assignment.id}-submission${ext}`;
-    // Deterministic-but-varied size so the demo feels real yet stays within limits.
-    const sizeKb = Math.min(assignment.maxFileSizeMb * 1024, 180 + ((assignment.title.length * 37) % 620));
-    applyPicked({ name: base, sizeKb, sample: true });
-  };
-
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragActive(false);
@@ -155,7 +134,7 @@ export default function StudentAssignmentDetail() {
       toast(updated.submission?.late ? tr('Submitted, marked late') : tr('Assignment submitted'), {
         description: updated.submission?.late
           ? tr('Your work was received after the deadline and flagged as late for your teacher.')
-          : tr('“{0}” was sent to {1}. You’ll be notified once it’s graded.', file.name, updated.teacherName),
+          : tr('{1} can now see your submission “{0}”. Your marks will appear on this page.', file.name, updated.teacherName),
         variant: updated.submission?.late ? 'warning' : 'success',
       });
     } catch (err) {
@@ -262,7 +241,7 @@ export default function StudentAssignmentDetail() {
                     <div className="flex items-center gap-3">
                       <div>
                         <h2 className="text-base font-semibold text-ink">{tr('Submit your work')}</h2>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Upload one file, add an optional note and confirm.')}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Choose one file, add an optional note and confirm.')}</p>
                       </div>
                     </div>
                     {isLate && (
@@ -329,8 +308,8 @@ export default function StudentAssignmentDetail() {
                           )}
                         >
                           <motion.span
-                            animate={{ y: dragActive ? -6 : 0, scale: dragActive ? 1.08 : 1 }}
-                            transition={{ duration: 0.18, ease: EASE }}
+                            animate={{ y: dragActive ? -4 : 0, scale: dragActive ? 1.03 : 1 }}
+                            transition={quick}
                             className={cn(
                               'flex h-14 w-14 items-center justify-center rounded-2xl',
                               dragActive ? 'bg-brand-600 text-white' : 'bg-white text-brand-600 dark:bg-slate-800 dark:text-brand-300',
@@ -345,12 +324,6 @@ export default function StudentAssignmentDetail() {
                           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                             <button ref={chooseFileRef} type="button" onClick={() => inputRef.current?.click()} aria-describedby="upload-rules" className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-brand-300 dark:ring-slate-700">
                               <Upload className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Choose file')}</button>
-                            <button
-                              type="button"
-                              onClick={fillSample}
-                              className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-orange-50 px-3 py-1.5 text-xs font-semibold text-saffron-700 ring-1 ring-orange-200 transition hover:bg-orange-100 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30 dark:hover:bg-orange-500/25"
-                            >
-                              <FileText className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Use a sample file')}</button>
                           </div>
                         </div>
                       ) : (
@@ -366,7 +339,6 @@ export default function StudentAssignmentDetail() {
                               <span>{formatSize(file.sizeKb)}</span>
                               <span aria-hidden="true">·</span>
                               <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Ready to submit')}</span>
-                              {file.sample && <Badge variant="orange">{tr('Demo sample')}</Badge>}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
@@ -390,7 +362,7 @@ export default function StudentAssignmentDetail() {
                           <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(fileError)}
                         </p>
                       )}
-                      <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{tr('Mock upload: files are never sent anywhere. Only the file name and size are stored in your browser to simulate submission.')}</p>
+                      <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{tr('SAHI LMS records the file name, its size and your note. The file itself stays on your device, so keep it ready for your teacher.')}</p>
                     </div>
 
                     {/* Note */}
@@ -447,8 +419,8 @@ export default function StudentAssignmentDetail() {
                   <div className="p-5 sm:p-6">
                     <div className="flex flex-col items-center rounded-2xl bg-slate-50 px-5 py-7 text-center dark:bg-slate-800">
                       <motion.span
-                        initial={{ scale: 0.88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                        transition={{ duration: 0.32, ease: EASE, delay: 0.08 }}
+                        initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                        transition={soft}
                         className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-emerald-700 dark:text-emerald-300 shadow-card dark:bg-slate-800"
                       >
                         <CheckCircle2 className="h-9 w-9" aria-hidden="true" />

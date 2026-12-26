@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { tr, useLanguage } from '../../lib/tr';
-import { EASE, EASE_OUT, TIME, dialogOrigin } from '../../lib/motion';
+import { EASE_OUT, TIME, dialogOrigin, quick, soft } from '../../lib/motion';
 
 const sizeClasses = {
   sm: 'sm:max-w-md',
@@ -52,7 +52,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         <div className="pointer-events-none fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4">
           <motion.div
             className="pointer-events-auto absolute inset-0 bg-slate-950/40 dark:bg-black/60"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={{ duration: TIME.quick }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={quick}
             onClick={closeOnBackdrop ? onClose : undefined}
             aria-hidden="true"
           />
@@ -60,10 +60,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             ref={panelRef}
             role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined}
             tabIndex={-1}
-            initial={{ opacity: 0, ...origin.current, scale: 0.95 }}
+            initial={{ opacity: 0, ...origin.current, scale: 0.98 }}
             animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-            exit={{ opacity: 0, ...origin.current, scale: 0.95, pointerEvents: 'none', transition: { duration: 0.16, ease: EASE_OUT } }}
-            transition={{ duration: TIME.panel, ease: EASE }}
+            exit={{ opacity: 0, ...origin.current, scale: 0.98, pointerEvents: 'none', transition: { duration: TIME.exit, ease: EASE_OUT } }}
+            transition={soft}
             className={cn(
               'pointer-events-auto relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border sheet shadow-card-hover outline-none sm:rounded-3xl',
               sizeClasses[size],

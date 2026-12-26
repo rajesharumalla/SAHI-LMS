@@ -192,7 +192,7 @@
   }
 
   /* Content that opens under its own heading. */
-  .unfold { animation: unfold 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .unfold { animation: unfold 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
 
   /* Lead panel: a still, soft tricolour tint. One per view, so it always marks what matters first. */
   .paper {
@@ -286,7 +286,7 @@
     border-radius: 50%;
     border: 3px solid #1c66b4;
     background: #fff;
-    transition: transform 0.15s;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .range::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; border: 3px solid #1c66b4; background: #fff; }
   .range:active::-webkit-slider-thumb { transform: scale(1.15); }
@@ -297,14 +297,6 @@
 
   .label-base {
     @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200;
-  }
-
-  .section-heading {
-    @apply text-lg font-semibold text-ink;
-  }
-
-  .muted {
-    @apply text-slate-500 dark:text-slate-300;
   }
 
   .icon-tile {
@@ -321,11 +313,11 @@
 }
 
 @keyframes hero-drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
-@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes unfold { from { opacity: 0; transform: translateY(-4px); } }
 
 /* Light to dark is one soft cross-fade of the whole page. Clicks still land while it runs. */
 ::view-transition { pointer-events: none; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.24s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; }
 
 @keyframes flag-drift {
   0% { transform: translate3d(0, 0, 0); }
@@ -374,16 +366,6 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
-  }
-
-  .bg-grid {
-    background-image: linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-    background-size: 28px 28px;
-  }
-
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 

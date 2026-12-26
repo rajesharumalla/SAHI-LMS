@@ -4,7 +4,7 @@
  */
 import type { HostelAllocation, HostelBlock } from '../types';
 import { addActivity, dateOnlyOffset, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface HostelAllocationWithMeta extends HostelAllocation {
   studentName: string;
@@ -16,11 +16,11 @@ export interface HostelAllocationWithMeta extends HostelAllocation {
 }
 
 export async function listHostelBlocks(): Promise<HostelBlock[]> {
-  return simulate(() => getDb().hostelBlocks);
+  return request(() => getDb().hostelBlocks);
 }
 
 export async function listHostelAllocations(): Promise<HostelAllocationWithMeta[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     return db.hostelAllocations.map((a) => {
       const student = db.students.find((s) => s.id === a.studentId);
@@ -36,7 +36,7 @@ export async function listHostelAllocations(): Promise<HostelAllocationWithMeta[
 }
 
 export async function allocateRoom(studentId: string, blockId: string, roomId?: string): Promise<HostelAllocationWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const student = db.students.find((s) => s.id === studentId);
     if (!student) throw new ServiceError('Student not found.');
@@ -66,7 +66,7 @@ export async function allocateRoom(studentId: string, blockId: string, roomId?: 
 }
 
 export async function vacateAllocation(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const allocation = db.hostelAllocations.find((a) => a.id === id);
     if (!allocation) throw new ServiceError('Allocation not found.');

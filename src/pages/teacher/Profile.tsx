@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowRight, BadgeCheck, Bell, BookOpen, Briefcase, CalendarDays, CalendarOff, CheckCircle2, Clock, FileText, Globe, GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone, RefreshCcw, ShieldCheck, Info, Sun, User, UserRound, Users,
+  AlertTriangle, ArrowRight, BadgeCheck, BookOpen, Briefcase, CalendarDays, CalendarOff, CheckCircle2, Clock, FileText, Globe, GraduationCap, Languages, Lock, Mail, MapPin, Moon, Palette, Phone, ShieldCheck, Info, Sun, User, Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -10,7 +10,6 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTeacherProfile, type TeacherProfileData } from '../../services/teacherService';
 import { changePassword, getCredentialSummary } from '../../services/authService';
 import { DAY_ORDER } from '../../services/courseService';
-import { resetDb } from '../../services/mockDb';
 import { MIN_PASSWORD_LENGTH, validateNewPassword } from '../../lib/password';
 import { courseIconFor } from '../../lib/courseVisuals';
 import {
@@ -22,7 +21,6 @@ import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { Field, Input } from '../../components/ui/Input';
 import { Tabs } from '../../components/ui/Tabs';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -31,30 +29,6 @@ import { Fill } from '../../components/ui/Progress';
 import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type TabId = 'overview' | 'preferences' | 'security';
-
-const NOTIF_KEY = 'sahilms_teacher_notif_prefs';
-
-interface NotifPrefs {
-  grading: boolean;
-  timetable: boolean;
-  leaves: boolean;
-  notices: boolean;
-}
-
-const DEFAULT_NOTIFS: NotifPrefs = { grading: true, timetable: true, leaves: true, notices: false };
-
-function readNotifs(): NotifPrefs {
-  try {
-    const raw = localStorage.getItem(NOTIF_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<NotifPrefs>;
-      return { ...DEFAULT_NOTIFS, ...parsed };
-    }
-  } catch {
-    // ignore
-  }
-  return DEFAULT_NOTIFS;
-}
 
 const LEAVE_STATUS_META: Record<'pending' | 'approved' | 'rejected', { label: string; variant: BadgeVariant }> = {
   pending: { label: 'Pending', variant: 'amber' },
@@ -90,9 +64,6 @@ export default function TeacherProfile() {
   const { data, loading, error, refetch } = useApi<TeacherProfileData>(() => getTeacherProfile(teacherId), [teacherId]);
 
   const [tab, setTab] = useState<TabId>('overview');
-  const [notifs, setNotifs] = useState<NotifPrefs>(() => readNotifs());
-  const [resetOpen, setResetOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
 
   // Password form backed by the mock database credentials
   const [currentPw, setCurrentPw] = useState('');
@@ -109,10 +80,6 @@ export default function TeacherProfile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [teacherId, credVersion, dataVersion],
   );
-
-  useEffect(() => {
-    try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifs)); } catch { /* ignore */ }
-  }, [notifs]);
 
   const teacher = data?.teacher;
 
@@ -158,27 +125,6 @@ export default function TeacherProfile() {
     } finally {
       setSavingPw(false);
     }
-  };
-
-  const handleReset = async () => {
-    setResetting(true);
-    try {
-      await resetDb();
-    } catch (error) {
-      toast(tr('Could not reset demo data'), { description: error instanceof Error ? error.message : undefined, variant: 'error' });
-      setResetting(false);
-      return;
-    }
-    try {
-      localStorage.removeItem(NOTIF_KEY);
-      localStorage.removeItem('sahilms_notif_prefs');
-    } catch { /* ignore */ }
-    setNotifs(DEFAULT_NOTIFS);
-    await refetch();
-    setCredVersion((v) => v + 1);
-    setResetting(false);
-    setResetOpen(false);
-    toast(tr('Demo data reset'), { description: tr('All mock records have been restored to their original seeded state.'), variant: 'success' });
   };
 
   if (loading && !data) return <PageSkeleton cards={3} />;
@@ -257,7 +203,7 @@ export default function TeacherProfile() {
         tabs={[
           { id: 'overview', label: tr('Profile details'), icon: User },
           { id: 'preferences', label: tr('Preferences'), icon: Palette },
-          { id: 'security', label: tr('Security & demo'), icon: ShieldCheck },
+          { id: 'security', label: tr('Security'), icon: ShieldCheck },
         ]}
       />
 
@@ -540,44 +486,10 @@ export default function TeacherProfile() {
             </div>
             <p className="mt-3 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">{tr('The interface switches language instantly. Names, course content and saved records stay in the language they were entered in.')}</p>
           </Card>
-
-          <Card className="p-5 sm:p-6 xl:col-span-12">
-            <div className="flex items-center gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-ink">{tr('Notification preferences')}</h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved on this device for the demo')}</p>
-              </div>
-            </div>
-            <ul className="mt-4 grid gap-3 md:grid-cols-2">
-              {([
-                { key: 'grading' as const, label: tr('Grading alerts'), hint: tr('When students submit assignments for your courses') },
-                { key: 'timetable' as const, label: tr('Timetable changes'), hint: tr('Room swaps, extra periods and schedule updates') },
-                { key: 'leaves' as const, label: tr('Leave decisions'), hint: tr('When your leave requests are approved or declined') },
-                { key: 'notices' as const, label: tr('Staff circulars'), hint: tr('Meetings, duties and general announcements') },
-              ]).map((item) => {
-                const checked = notifs[item.key];
-                return (
-                  <li key={item.key} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-4 dark:border-slate-800 dark:bg-slate-800/40">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{tr(item.label)}</p>
-                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr(item.hint)}</p>
-                    </div>
-                    <button
-                      type="button" role="switch" aria-checked={checked} aria-label={tr(item.label)}
-                      onClick={() => setNotifs((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                      className={cn('focus-ring relative h-6 w-11 shrink-0 rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-slate-300 dark:bg-slate-700')}
-                    >
-                      <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[22px]' : 'translate-x-0.5')} aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
         </div>
       )}
 
-      {/* --------------------------- Security & demo data ------------------------- */}
+      {/* --------------------------- Security ------------------------- */}
       {tab === 'security' && (
         <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" className="mt-5 grid items-start gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-7">
@@ -610,7 +522,7 @@ export default function TeacherProfile() {
                 </Field>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Stored in this browser’s demo database and checked at sign-in.')}</p>
+                <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-300"><Lock className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Only a scrambled form of your password is kept.')}</p>
                 <Button type="submit" loading={savingPw} icon={savingPw ? undefined : ShieldCheck}>
                   {savingPw ? tr('Updating…') : tr('Update password')}
                 </Button>
@@ -623,7 +535,7 @@ export default function TeacherProfile() {
               <div className="flex items-center gap-3">
                 <div>
                   <h2 className="text-base font-semibold text-ink">{tr('Account & session')}</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Signed in with the demo faculty account')}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Live sign-in details from your profile record')}</p>
                 </div>
               </div>
               <dl className="mt-4 space-y-3 text-xs">
@@ -631,7 +543,6 @@ export default function TeacherProfile() {
                   { label: tr('Signed in as'), value: user?.name ?? teacher.name },
                   { label: tr('Login identifier'), value: user?.identifier ?? teacher.email },
                   { label: tr('Role'), value: tr('Teacher (Faculty)') },
-                  { label: tr('Session storage'), value: tr('Browser localStorage (demo)') },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-3 border-b border-slate-100 pb-2 last:border-0 last:pb-0 dark:border-slate-800">
                     <dt className="shrink-0 text-slate-500 dark:text-slate-300">{tr(row.label)}</dt>
@@ -641,37 +552,10 @@ export default function TeacherProfile() {
               </dl>
             </Card>
 
-            <Card className="border-rose-200/80 p-5 dark:border-rose-500/30 sm:p-6">
-              <div className="flex items-center gap-3">
-                <div>
-                  <h2 className="text-base font-semibold text-ink">{tr('Reset demo data')}</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Restore the original sample records')}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{tr('This restores all students, fees, assignments, attendance, library loans and notices to their original seeded state. Anything you or your students changed during the demo, grades, submissions, payments, leave requests, will be undone.')}</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button variant="danger" icon={RefreshCcw} onClick={() => setResetOpen(true)}>{tr('Reset demo data')}</Button>
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300"><Monitor className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Only affects this browser')}</span>
-              </div>
-              <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
-                <Home className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />{tr('You’ll stay signed in. Theme and language preferences are kept.')}</div>
-            </Card>
           </div>
         </div>
       )}
 
-      <ConfirmDialog
-        open={resetOpen}
-        onClose={() => { if (!resetting) setResetOpen(false); }}
-        onConfirm={handleReset}
-        title={tr('Reset all demo data?')}
-        message={tr('Every change made in this demo (marks, submissions, fee payments, leave decisions, book loans, etc.) will be lost and the original sample data will be restored.')}
-        confirmLabel={resetting ? tr('Resetting…') : tr('Yes, reset everything')}
-        cancelLabel={tr('Keep my changes')}
-        variant="danger"
-        icon={RefreshCcw}
-        loading={resetting}
-      />
     </div>
   );
 }

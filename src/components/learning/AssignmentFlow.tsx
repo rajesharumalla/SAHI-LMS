@@ -74,7 +74,7 @@ export function AssignmentFlow({ assignment: a, className }: { assignment: Assig
           ]}
         />
         {/* Kept from view, not from screen readers, until the paper arrives, so the mark is not given away early. */}
-        <p aria-live="polite" className={cn('mt-4 text-sm leading-relaxed text-slate-600 transition-opacity duration-300 dark:text-slate-300', playing && 'opacity-0')}>
+        <p aria-live="polite" className={cn('mt-4 text-sm leading-relaxed text-slate-600 transition-opacity duration-200 dark:text-slate-300', playing && 'opacity-0')}>
           {detail[selected]}{' '}
           {selected === 'due' && !handedIn && <a href="#assignment-work" className="focus-ring rounded font-medium text-brand-600 hover:underline dark:text-brand-300">{tr('Go to submission')}</a>}
         </p>

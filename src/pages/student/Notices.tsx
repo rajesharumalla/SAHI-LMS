@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Bell, BellRing, CalendarDays, CheckCheck, ChevronRight, Filter, MapPin, Megaphone, Pin,
+  Bell, CheckCheck, ChevronRight, Filter, MapPin, Pin,
   Search, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale } from '../../lib/tr';
 import { CountUp } from '../../components/ui/AnimatedCounter';
+import { soft } from '../../lib/motion';
 
 type CategoryFilter = 'all' | NoticeCategory;
 
@@ -30,7 +31,7 @@ const CATEGORIES: CategoryFilter[] = ['all', 'exam', 'event', 'holiday', 'genera
 /** Student → Notices: searchable, filterable announcements with read tracking and an events sidebar. */
 export default function StudentNotices() {
   useDocumentTitle('Notices');
-  const { user, toast, t } = useApp();
+  const { user, toast } = useApp();
   const userId = user?.id ?? 's1';
 
   const { data, loading, error, refetch, setData } = useApi(async () => {
@@ -227,8 +228,8 @@ export default function StudentNotices() {
                   return (
                     <motion.article
                       key={notice.id} layout
-                      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.25) }}
+                      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                      transition={soft}
                     >
                       <button
                         type="button" onClick={() => openNotice(notice)}

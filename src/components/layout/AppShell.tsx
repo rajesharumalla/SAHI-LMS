@@ -20,7 +20,7 @@ const loadedEntry: string = (window.history.state as { key?: string } | null)?.k
 
 /** Responsive portal chrome: sidebar + topbar + animated page outlet. */
 export function AppShell() {
-  const { user, t } = useApp();
+  const { user } = useApp();
   const location = useLocation();
   const outlet = useOutlet();
   const back = useNavigationType() === 'POP';
@@ -62,7 +62,7 @@ export function AppShell() {
       setBadgeCount(0);
     }
     return () => { active = false; };
-  }, [user, location.pathname]);
+  }, [user, location.pathname, dataVersion]);
 
   // Arriving from the sign-in page, the whole portal fades in. A reload does not.
   const shell = useRef<HTMLDivElement>(null);
@@ -81,19 +81,19 @@ export function AppShell() {
         mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} badgeCount={badgeCount}
       />
 
-      <div className={collapsed ? 'flex min-h-screen flex-col transition-[padding] duration-300 lg:pl-[84px]' : 'flex min-h-screen flex-col transition-[padding] duration-300 lg:pl-[264px]'}>
+      <div className={collapsed ? 'flex min-h-screen flex-col transition-[padding] duration-200 lg:pl-[84px]' : 'flex min-h-screen flex-col transition-[padding] duration-200 lg:pl-[264px]'}>
         <Topbar onMenuClick={() => setMobileOpen(true)} mobileOpen={mobileOpen} />
 
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 px-4 pb-12 pt-5 outline-none sm:px-6 lg:px-8">
           <div className="mx-auto w-full max-w-[1480px]">
-            <PageSwitch path={location.pathname} items={items}>
+            <PageSwitch path={location.pathname}>
               <PageStage entry={location.key} back={back} loaded={location.key === loadedEntry}>
                 <Suspense fallback={<PageSkeleton />}>{outlet}</Suspense>
               </PageStage>
             </PageSwitch>
           </div>
         </main>
-        <footer className="border-t border-slate-200/60 px-4 py-4 text-center text-xs text-slate-600 dark:border-slate-800/60 sm:px-6 lg:px-8 dark:text-slate-300">{tr('© {0} SAHI LMS · {1} · Frontend demo with mock services', new Date().getFullYear(), TAGLINE)}</footer>
+        <footer className="border-t border-slate-200/60 px-4 py-4 text-center text-xs text-slate-600 dark:border-slate-800/60 sm:px-6 lg:px-8 dark:text-slate-300">{tr('© {0} SAHI LMS · {1}', new Date().getFullYear(), TAGLINE)}</footer>
       </div>
     </div>
   );

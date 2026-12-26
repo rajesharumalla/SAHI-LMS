@@ -209,7 +209,7 @@ export default function TeacherLeaves() {
           <div className="flex items-center gap-3">
             <div>
               <h2 className="text-base font-semibold text-ink">{tr('Leave balance')}</h2>
-              <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Indicative annual entitlement (demo)')}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Standard annual entitlement')}</p>
             </div>
           </div>
           <ul className="mt-5 space-y-4">
@@ -231,7 +231,7 @@ export default function TeacherLeaves() {
             })}
           </ul>
           <p className="mt-5 flex items-start gap-2 rounded-xl bg-slate-50 px-4 py-2 text-xs leading-relaxed text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">
-            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />{tr('Balances are illustrative for this demo and count only approved leave. Pending requests are not deducted until approved.')}</p>
+            <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />{tr('Balances count only approved leave. Pending requests are not deducted until approved.')}</p>
         </Card>
 
         {/* History */}

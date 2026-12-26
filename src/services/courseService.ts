@@ -15,7 +15,7 @@ import type {
   Weekday,
 } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface CourseWithMeta extends Course {
   teacherName: string;
@@ -115,7 +115,7 @@ export function enrichSlot(slot: TimetableSlot): EnrichedSlot {
 }
 
 export async function listCourses(params: { search?: string; className?: string; teacherId?: string } = {}): Promise<CourseWithMeta[]> {
-  return simulate(() => {
+  return request(() => {
     const { search = '', className = '', teacherId = '' } = params;
     const needle = search.trim().toLowerCase();
     return getDb().courses
@@ -131,7 +131,7 @@ export async function listCourses(params: { search?: string; className?: string;
 }
 
 export async function getCourseById(id: string): Promise<CourseWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const course = getDb().courses.find((c) => c.id === id);
     if (!course) throw new ServiceError('Course not found. It may have been removed.');
     return enrichCourse(course);
@@ -204,7 +204,7 @@ function buildStarterModules(input: CourseInput, code: string, title: string): C
 }
 
 export async function createCourse(input: CourseInput): Promise<CourseWithMeta> {
-  return simulate(() => {
+  return request(() => {
     validateCourseInput(input);
     const db = getDb();
     if (input.schedule) validateScheduleSlot({ ...input.schedule, className: input.className, teacherId: input.teacherId }, db.timetable);
@@ -238,7 +238,7 @@ export async function createCourse(input: CourseInput): Promise<CourseWithMeta> 
 }
 
 export async function updateCourse(id: string, input: CourseInput): Promise<CourseWithMeta> {
-  return simulate(() => {
+  return request(() => {
     validateCourseInput(input, id);
     const db = getDb();
     const index = db.courses.findIndex((c) => c.id === id);
@@ -280,7 +280,7 @@ export async function updateCourse(id: string, input: CourseInput): Promise<Cour
 }
 
 export async function deleteCourse(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const course = db.courses.find((c) => c.id === id);
     if (!course) throw new ServiceError('Course not found. It may already have been deleted.');
@@ -305,7 +305,7 @@ export async function addScheduleSlot(
   courseId: string,
   slot: { day: Weekday; start: string; end: string; room: string },
 ): Promise<EnrichedSlot> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const course = db.courses.find((c) => c.id === courseId);
     if (!course) throw new ServiceError('Course not found.');
@@ -326,7 +326,7 @@ export async function addScheduleSlot(
 }
 
 export async function deleteScheduleSlot(slotId: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const slot = db.timetable.find((t) => t.id === slotId);
     if (!slot) throw new ServiceError('Timetable slot not found.');
@@ -377,7 +377,7 @@ function buildStudentCourseDetail(course: Course, studentId: string): StudentCou
 }
 
 export async function getStudentCourses(studentId: string): Promise<EnrolledCourse[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const enrollments = db.enrollments.filter((e) => e.studentId === studentId);
     return enrollments
@@ -403,7 +403,7 @@ export async function getStudentCourses(studentId: string): Promise<EnrolledCour
 }
 
 export async function getStudentCourseDetail(courseId: string, studentId: string): Promise<StudentCourseDetail> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const course = db.courses.find((c) => c.id === courseId);
     if (!course) throw new ServiceError('Course not found. It may have been removed from the catalogue.');
@@ -414,7 +414,7 @@ export async function getStudentCourseDetail(courseId: string, studentId: string
 }
 
 export async function markLessonComplete(courseId: string, lessonId: string, studentId: string): Promise<StudentCourseDetail> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const course = db.courses.find((c) => c.id === courseId);
     if (!course) throw new ServiceError('Course not found.');
@@ -436,11 +436,11 @@ export async function markLessonComplete(courseId: string, lessonId: string, stu
     });
     persistDb();
     return buildStudentCourseDetail(course, studentId);
-  }, 280);
+  });
 }
 
 export async function getStudentTimetable(studentId: string): Promise<EnrichedSlot[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const student: Student | undefined = db.students.find((s) => s.id === studentId);
     if (!student) throw new ServiceError('Student not found.');

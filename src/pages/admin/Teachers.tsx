@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, CalendarOff, Check, CheckCircle2, Clock, Eye, Filter, Mail, Pencil, Phone, Plus, RefreshCw,
-  Search, Trash2, UserCog, UserRoundCheck, Users, X, XCircle,
+  AlertCircle, CalendarOff, Check, CheckCircle2, Clock, Eye, Filter, Pencil, Plus, RefreshCw,
+  Search, Trash2, UserRoundCheck, Users, X, XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -27,7 +27,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Table, type Column, type SortState } from '../../components/ui/Table';
 import { Pagination } from '../../components/ui/Pagination';
 import { Tabs } from '../../components/ui/Tabs';
-import { PageSkeleton, TableSkeleton } from '../../components/ui/PageSkeleton';
+import { TableSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';

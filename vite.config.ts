@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { copyFileSync } from 'node:fs';
 import process from 'node:process';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -26,12 +27,20 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), {
+      // An unknown address gets the same app with a real 404 status, so it shows the not-found page.
+      name: 'not-found-page',
+      apply: 'build',
+      writeBundle(options) { copyFileSync(`${options.dir}/index.html`, `${options.dir}/404.html`); },
+    }],
     build: {
       rollupOptions: {
         output: {
+          experimentalMinChunkSize: 15_000,
           manualChunks(id) {
             if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react-runtime';
+            // One small file of icons instead of a request for each.
+            if (id.includes('/node_modules/lucide-react/')) return 'icons';
           },
         },
       },

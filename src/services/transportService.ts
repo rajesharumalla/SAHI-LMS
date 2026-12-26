@@ -4,7 +4,7 @@
  */
 import type { BusRoute, TransportAllocation } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 import { isValidPhone } from '../lib/utils';
 
 export interface RouteInput {
@@ -27,11 +27,11 @@ export interface TransportAllocationWithMeta extends TransportAllocation {
 }
 
 export async function listRoutes(): Promise<BusRoute[]> {
-  return simulate(() => getDb().busRoutes);
+  return request(() => getDb().busRoutes);
 }
 
 export async function createRoute(input: RouteInput): Promise<BusRoute> {
-  return simulate(() => {
+  return request(() => {
     assert(input.name.trim().length >= 5, 'Route name must be at least 5 characters.');
     assert(input.busNumber.trim().length >= 5, 'Bus registration number is required.');
     assert(input.driverName.trim().length >= 3, 'Driver name is required.');
@@ -58,7 +58,7 @@ export async function createRoute(input: RouteInput): Promise<BusRoute> {
 }
 
 export async function updateRouteStatus(id: string, status: BusRoute['status']): Promise<BusRoute> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const route = db.busRoutes.find((r) => r.id === id);
     if (!route) throw new ServiceError('Route not found.');
@@ -77,7 +77,7 @@ export async function updateRouteStatus(id: string, status: BusRoute['status']):
 }
 
 export async function deleteRoute(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const route = db.busRoutes.find((r) => r.id === id);
     if (!route) throw new ServiceError('Route not found.');
@@ -89,7 +89,7 @@ export async function deleteRoute(id: string): Promise<{ id: string }> {
 }
 
 export async function listTransportAllocations(): Promise<TransportAllocationWithMeta[]> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     return db.transportAllocations.map((a) => {
       const student = db.students.find((s) => s.id === a.studentId);
@@ -104,7 +104,7 @@ export async function listTransportAllocations(): Promise<TransportAllocationWit
 }
 
 export async function assignStudentToRoute(routeId: string, studentId: string, stop: string, session: string): Promise<TransportAllocationWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const route = db.busRoutes.find((r) => r.id === routeId);
     if (!route) throw new ServiceError('Route not found.');
@@ -131,7 +131,7 @@ export async function assignStudentToRoute(routeId: string, studentId: string, s
 }
 
 export async function unassignTransportAllocation(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const allocation = db.transportAllocations.find((a) => a.id === id);
     if (!allocation) throw new ServiceError('Allocation not found.');

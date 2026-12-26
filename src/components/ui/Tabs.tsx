@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { EASE, TIME, animateEl } from '../../lib/motion';
+import { TIME, animateEl, soft } from '../../lib/motion';
 import { tr, useLanguage } from '../../lib/tr';
 
 export interface TabItem {
@@ -36,7 +36,7 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
     previous.current = order;
     if (from === order || from < 0 || order < 0) return;
     const panel = document.getElementById(`panel-${active}`);
-    if (panel) animateEl(panel, [{ opacity: 0, transform: `translateX(${order > from ? 14 : -14}px)` }, { opacity: 1, transform: 'none' }], TIME.panel);
+    if (panel) animateEl(panel, [{ opacity: 0, transform: `translateX(${order > from ? 8 : -8}px)` }, { opacity: 1, transform: 'none' }], TIME.panel);
   }, [order, active]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -83,7 +83,7 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
           >
             {selected && (
               <motion.span
-                layoutId={indicatorId} aria-hidden="true" transition={{ duration: 0.22, ease: EASE }}
+                layoutId={indicatorId} aria-hidden="true" transition={soft}
                 className={variant === 'pill' ? 'absolute inset-0 -z-10 rounded-lg bg-white shadow-card dark:bg-slate-800' : 'absolute inset-x-1 -bottom-0.5 h-0.5 bg-brand-600 dark:bg-brand-300'}
               />
             )}

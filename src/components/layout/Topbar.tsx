@@ -229,7 +229,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
     setUserOpen(false);
     logout();
     navigate(`/login?role=${user.role}`, { replace: true });
-    toast(tr('Signed out'), { description: tr('You have been logged out securely.'), variant: 'info' });
+    toast(tr('Signed out'), { description: tr('You have been signed out.'), variant: 'info' });
   };
 
   const profilePath = `/${user.role}/profile`;

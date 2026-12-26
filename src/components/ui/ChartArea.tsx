@@ -36,12 +36,12 @@ function draw(box: Element) {
     const r = pie.getBBox();
     pie.querySelectorAll<SVGElement>('.recharts-pie-sector').forEach((el, i) => {
       pivot(el, r.x + r.width / 2, r.y + r.height / 2);
-      animateEl(el, [{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], TIME.draw - 0.15, 0.08 + Math.min(i, 5) * 0.06);
+      animateEl(el, [{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], TIME.draw - 0.15, 0.08 + Math.min(i, 5) * 0.06);
     });
   });
   svg.querySelectorAll<SVGElement>('.recharts-radar-polygon').forEach((el) => {
     pivot(el, width / 2, height / 2);
-    animateEl(el, [{ opacity: 0, transform: 'scale(0.6)' }, { opacity: 1, transform: 'none' }], TIME.draw, 0.1);
+    animateEl(el, [{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], TIME.draw, 0.1);
   });
 }
 

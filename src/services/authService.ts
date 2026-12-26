@@ -7,9 +7,9 @@
  * password and later replace it with a personal one.
  */
 import type { AuthCredential, AuthUser, Role } from '../types';
-import { getDb, persistDb } from './mockDb';
+import { getDb, initializeMockDb, isDbReady, persistDb } from './mockDb';
 import { institutionForClass } from '../lib/programmes';
-import { ServiceError, delay, simulate } from './api';
+import { ServiceError, request } from './api';
 import { credentialKey, DEFAULT_STUDENT_PASSWORD, DEFAULT_TEACHER_PASSWORD, hashPassword, validateNewPassword, verifyPassword } from '../lib/password';
 
 interface DemoCredential {
@@ -80,7 +80,7 @@ function buildUser(cred: AuthCredential): AuthUser {
  * Students may use either their roll number or their school email address.
  */
 export async function login(role: Role, identifier: string, password: string): Promise<AuthUser> {
-  return simulate(() => signInToDemoPortal(role, identifier, password), 650);
+  return request(() => signInToDemoPortal(role, identifier, password));
 }
 
 async function signInToDemoPortal(role: Role, identifier: string, password: string): Promise<AuthUser> {
@@ -141,7 +141,7 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<{ updatedAt: string }> {
-  return simulate(async () => {
+  return request(async () => {
     const db = getDb();
     const cred = db.credentials[credentialKey(role, linkedId)];
     if (!cred) throw new ServiceError('No sign-in account is linked to this profile yet. Contact the admin office.');
@@ -168,12 +168,12 @@ export async function changePassword(
     }
     persistDb();
     return { updatedAt: current.updatedAt };
-  }, 620);
+  });
 }
 
 /** Reissue the shared starter password for a student, without returning it. */
 export async function resetStudentPassword(studentId: string): Promise<{ identifier: string }> {
-  return simulate(async () => {
+  return request(async () => {
     const passwordHash = await hashPassword(DEFAULT_STUDENT_PASSWORD);
     const db = getDb();
     const student = db.students.find((row) => row.id === studentId);
@@ -188,12 +188,12 @@ export async function resetStudentPassword(studentId: string): Promise<{ identif
     };
     persistDb();
     return { identifier: student.rollNo };
-  }, 520);
+  });
 }
 
 /** Reissue the shared starter password for a teacher, without returning it. */
 export async function resetTeacherPassword(teacherId: string): Promise<{ identifier: string }> {
-  return simulate(async () => {
+  return request(async () => {
     const passwordHash = await hashPassword(DEFAULT_TEACHER_PASSWORD);
     const db = getDb();
     const teacher = db.teachers.find((row) => row.id === teacherId);
@@ -208,7 +208,7 @@ export async function resetTeacherPassword(teacherId: string): Promise<{ identif
     };
     persistDb();
     return { identifier: teacher.email };
-  }, 520);
+  });
 }
 
 /** Non-secret credential status for profile pages (never returns the password). */
@@ -223,10 +223,11 @@ export function getCredentialSummary(role: Role, linkedId: string): CredentialSu
 
 export function getDemoAccount(role: Role) {
   const { label, identifier } = DEMO_CREDENTIALS[role];
-  return { label, identifier: getCredentialSummary(role, DEMO_LINKED_IDS[role])?.identifier ?? identifier };
+  return { label, identifier: isDbReady() ? getCredentialSummary(role, DEMO_LINKED_IDS[role])?.identifier ?? identifier : identifier };
 }
 
 export async function loginWithDemoAccount(role: Role): Promise<AuthUser> {
+  await initializeMockDb();
   const account = getDemoAccount(role);
   const current = getCredentialSummary(role, DEMO_LINKED_IDS[role]);
   const password = role !== 'admin' && current?.isDefaultPassword ? DEFAULT_STUDENT_PASSWORD : DEMO_CREDENTIALS[role].password;
@@ -250,13 +251,3 @@ export function restoreSession(session: AuthUser): AuthUser | null {
   return buildUser(credential);
 }
 
-/** Simulated password reset email. */
-export async function requestPasswordReset(email: string): Promise<{ message: string }> {
-  await delay(550);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-    throw new ServiceError('Please enter a valid registered email address.');
-  }
-  return {
-    message: `The demo recorded a password reset request for ${email.trim()}.`,
-  };
-}

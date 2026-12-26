@@ -7,7 +7,7 @@ import { tr, useLanguage } from '../../lib/tr';
 const SPEEDS = [1, 1.5, 2];
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-/** Simulated lesson video. Key points light up in step with the timeline, and each one is a jump target. */
+/** A guided lesson. Key points light up in step with the timeline, and each one is a jump target. */
 export function LessonPlayer({ lesson, courseTitle }: { lesson: LessonWithStatus; courseTitle: string }) {
   useLanguage();
   const frame = useRef<HTMLDivElement>(null);
@@ -60,7 +60,7 @@ export function LessonPlayer({ lesson, courseTitle }: { lesson: LessonWithStatus
                 <button
                   type="button" onClick={() => setElapsed(Math.round(index * segment))} aria-current={active ? 'step' : undefined}
                   className={cn(
-                    'focus-ring flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left text-sm leading-relaxed transition-colors duration-300',
+                    'focus-ring flex w-full items-start gap-3 rounded-xl px-3 py-2 text-left text-sm leading-relaxed transition-colors duration-200',
                     active ? 'bg-white font-medium text-slate-900 shadow-card dark:bg-slate-900 dark:text-white' : 'text-slate-600 hover:bg-white/70 dark:text-slate-300 dark:hover:bg-white/10',
                   )}
                 >
@@ -89,7 +89,7 @@ export function LessonPlayer({ lesson, courseTitle }: { lesson: LessonWithStatus
           {fullscreen ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
-      <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-300">{tr('Demo player: the timeline is simulated, with no video file attached.')}</p>
+      <p className="border-t border-slate-100 px-4 py-2 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-300">{tr('A guided lesson steps through the key points in time with the clock. It has no video or sound.')}</p>
     </div>
   );
 }

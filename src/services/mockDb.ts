@@ -1,20 +1,17 @@
 import type { AuthCredential, MockDatabase } from '../types';
 import { DEFAULT_STUDENT_PASSWORD, DEFAULT_TEACHER_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { institutionForClass } from '../lib/programmes';
-import { clone, configureHostedOperations, configureLocalOperations, delay, ServiceError, simulate } from './api';
+import { clone, configureHostedOperations, configureLocalOperations, delay, ServiceError, request } from './api';
 import { announceChange, announceSaveProblem } from './liveData';
 import { openLocalStore, type LocalStore } from './localStore';
-import { createSeedDatabase as buildSeed } from './mockSeed';
-import seedHashes from './mockSeedHashes.json';
-import { supabase } from './supabaseClient';
+import { connectSupabase, supabase } from './supabaseClient';
 
-export { ACADEMIC_YEAR, addActivity, dateOnlyOffset, hoursFromNow } from './mockSeed';
+export { ACADEMIC_YEAR, addActivity, dateOnlyOffset } from './recordHelpers';
 
 export const MOCK_STORAGE_KEY = 'sahilms_mock_db_v1';
 export const DB_VERSION = 3;
 
 type ArrayTable = { [K in keyof MockDatabase]: MockDatabase[K] extends unknown[] ? K : never }[keyof MockDatabase];
-type Row<K extends ArrayTable> = MockDatabase[K][number];
 
 // Browser data uses the proposed Postgres table and column names. Domain
 // services keep their existing TypeScript shapes at the storage boundary.
@@ -28,20 +25,6 @@ export const MOCK_TABLES = {
   hostelAllocations: 'hostel_allocations', leaveRequests: 'leave_requests',
   activities: 'activities', discussions: 'discussion_posts',
 } as const satisfies Record<ArrayTable, string>;
-
-type SnakeCase<K extends string> = K extends `${infer First}${infer Rest}`
-  ? First extends Lowercase<First> ? `${First}${SnakeCase<Rest>}` : `_${Lowercase<First>}${SnakeCase<Rest>}`
-  : K;
-
-type TableFields<T> = T extends Array<infer Item> ? TableFields<Item>[]
-  : T extends object ? { [K in keyof T as K extends string ? SnakeCase<K> : K]: TableFields<T[K]> }
-    : T;
-
-export type MockTableRows = {
-  [K in ArrayTable as (typeof MOCK_TABLES)[K]]: TableFields<Row<K>>[];
-} & {
-  notice_reads: Array<{ user_id: string; notice_id: string }>;
-};
 
 type LegacyCredential = Omit<AuthCredential, 'passwordHash'> & { password: string };
 type LegacyDatabase = Omit<MockDatabase, 'credentials'> & { credentials?: Record<string, LegacyCredential> };
@@ -81,8 +64,9 @@ function deserialize(snapshot: StoredDatabase): MockDatabase {
   } as MockDatabase;
 }
 
-export function createSeedDatabase(): MockDatabase {
-  return buildSeed(DB_VERSION);
+/** The sample records are only fetched when a workspace is new, restored or from an older version. */
+export async function createSeedDatabase(): Promise<MockDatabase> {
+  return (await import('./mockSeed')).createSeedDatabase(DB_VERSION);
 }
 
 /**
@@ -91,7 +75,8 @@ export function createSeedDatabase(): MockDatabase {
  * Returns true when an account was added or its login email was corrected.
  */
 async function ensureTeacherCredentials(db: MockDatabase): Promise<boolean> {
-  const starterHashes: Record<string, string> = seedHashes;
+  const complete = db.teachers.every((teacher) => db.credentials[credentialKey('teacher', teacher.id)]);
+  const starterHashes: Record<string, string> = complete ? {} : (await import('./mockSeedHashes.json')).default;
   const now = new Date().toISOString();
   const changes = await Promise.all(db.teachers.map(async (teacher) => {
     const key = credentialKey('teacher', teacher.id);
@@ -112,7 +97,7 @@ async function ensureTeacherCredentials(db: MockDatabase): Promise<boolean> {
 }
 
 async function migrate(original: LegacyDatabase): Promise<MockDatabase> {
-  const seed = createSeedDatabase();
+  const seed = await createSeedDatabase();
   const db: MockDatabase = { ...seed, ...original, version: DB_VERSION, credentials: {} };
   const originalIds = new Set(original.students.map((student) => student.id));
   const newStudents = seed.students.filter((student) => Number(student.id.slice(1)) > 35 && !originalIds.has(student.id));
@@ -181,7 +166,7 @@ let tabs: BroadcastChannel | undefined;
 function parseSnapshot(snapshot: unknown): StoredDatabase {
   const saved = snapshot as StoredDatabase | null;
   if (saved?.version !== DB_VERSION || !Array.isArray(saved.tables?.students)) {
-    throw new ServiceError('This demo workspace uses an unsupported data version.');
+    throw new ServiceError('This workspace uses an unsupported data version.');
   }
   return saved;
 }
@@ -190,8 +175,8 @@ async function loadWorkspace(ownerId: string) {
   if (!supabase) return;
   const { data, error } = await supabase.from('sahi_demo_workspaces')
     .select('revision, snapshot').eq('owner_id', ownerId).maybeSingle();
-  if (error) throw new ServiceError('Could not load your demo workspace from Supabase. Please try again.');
-  const snapshot = data ? parseSnapshot(data.snapshot) : serialize(createSeedDatabase());
+  if (error) throw new ServiceError('Could not load your workspace. Please try again.');
+  const snapshot = data ? parseSnapshot(data.snapshot) : serialize(await createSeedDatabase());
   workspace = { ownerId, revision: data?.revision ?? null };
   const loaded = deserialize(snapshot);
   committed = await ensureTeacherCredentials(loaded) ? serialize(loaded) : snapshot;
@@ -217,18 +202,18 @@ async function saveWorkspace(snapshot: StoredDatabase) {
   const client = supabase;
   if (!client) return;
   const { data: { session }, error: sessionError } = await client.auth.getSession();
-  if (sessionError) throw new ServiceError('Could not restore your demo session. Please reload the page.');
+  if (sessionError) throw new ServiceError('Could not restore your session. Please reload the page.');
   let ownerId = session?.user.id;
   if (!ownerId) {
     const { data, error } = await client.auth.signInAnonymously();
-    if (error || !data.user) throw new ServiceError('Could not start a demo session in Supabase. Please try again.');
+    if (error || !data.user) throw new ServiceError('Could not start a session. Please try again.');
     ownerId = data.user.id;
   }
   if (workspace?.ownerId !== ownerId) {
     const previousOwner = workspace?.ownerId;
     await loadWorkspace(ownerId);
-    if (previousOwner) throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
-    if (workspace?.revision != null) throw new WorkspaceConflict('Your demo workspace changed in another tab. Please try again.');
+    if (previousOwner) throw new ServiceError('Your workspace changed in another tab. Please try again.');
+    if (workspace?.revision != null) throw new WorkspaceConflict('Your workspace changed in another tab. Please try again.');
   }
 
   const revision = workspace?.revision ?? null;
@@ -239,8 +224,8 @@ async function saveWorkspace(snapshot: StoredDatabase) {
   const { data, error } = await write.select('revision').maybeSingle();
   if (error || !data) {
     await loadWorkspace(ownerId);
-    if (error) throw new ServiceError('Could not save your changes to Supabase. Please check the workspace before retrying.');
-    throw new WorkspaceConflict('Your demo workspace changed in another tab. Please try again.');
+    if (error) throw new ServiceError('Could not save your changes. Please check your connection and try again.');
+    throw new WorkspaceConflict('Your workspace changed in another tab. Please try again.');
   }
   workspace = { ownerId, revision: data.revision };
   committed = snapshot;
@@ -440,19 +425,28 @@ function followLocalStorage() {
   }
 }
 
+// Anything asked for while the records are still loading waits for them.
+configureLocalOperations(async (handler) => {
+  await initializeMockDb();
+  return request(handler);
+});
+
 export function initializeMockDb(): Promise<void> {
   if (cache) return Promise.resolve();
-  initializing ??= load().finally(() => { initializing = undefined; });
+  initializing ??= load().then(() => announceChange()).finally(() => { initializing = undefined; });
   return initializing;
 }
 
 async function load() {
+  // A new visitor will need the sample records, so fetch them while storage opens.
+  if (!readCopy()) void import('./mockSeed').catch(() => undefined);
+  await connectSupabase();
   if (supabase) {
     const { data: { session }, error } = await supabase.auth.getSession();
-    if (error) throw new ServiceError('Could not restore your demo session. Please try again.');
+    if (error) throw new ServiceError('Could not restore your session. Please try again.');
     if (session) await loadWorkspace(session.user.id);
     else {
-      cache = createSeedDatabase();
+      cache = await createSeedDatabase();
       committed = serialize(cache);
     }
     configureHostedOperations(runHostedOperation);
@@ -482,7 +476,7 @@ async function loadLocal() {
   } else {
     cache = saved && typeof saved === 'object' && 'students' in saved && Array.isArray(saved.students) && [1, 2].includes(saved.version)
       ? await migrate(saved)
-      : createSeedDatabase();
+      : await createSeedDatabase();
     changed = true;
   }
   if (!changed) return;
@@ -502,6 +496,11 @@ export function isTemporary(): boolean {
   return temporary;
 }
 
+/** False only while a public page is already showing and the records are still loading. */
+export function isDbReady(): boolean {
+  return Boolean(cache);
+}
+
 export function getDb(): MockDatabase {
   if (!cache) throw new ServiceError('The local database is still loading.');
   return cache;
@@ -518,37 +517,8 @@ export function persistDb({ bookkeeping = false } = {}): void {
 }
 
 export function resetDb(): Promise<void> {
-  return simulate(() => {
-    cache = createSeedDatabase();
+  return request(async () => {
+    cache = await createSeedDatabase();
     persistDb();
-  }, 0);
-}
-
-export function readRecords<K extends ArrayTable>(table: K): Row<K>[] {
-  return clone(getDb()[table]) as Row<K>[];
-}
-
-export function createRecord<K extends ArrayTable>(table: K, record: Row<K>): Row<K> {
-  const rows = getDb()[table] as Row<K>[];
-  if (rows.some(({ id }) => id === record.id)) throw new ServiceError('A record with this ID already exists.');
-  rows.push(clone(record));
-  persistDb();
-  return clone(record);
-}
-
-export function updateRecord<K extends ArrayTable>(table: K, id: string, changes: Partial<Omit<Row<K>, 'id'>>): Row<K> {
-  const rows = getDb()[table] as Row<K>[];
-  const index = rows.findIndex((row) => row.id === id);
-  if (index < 0) throw new ServiceError('Record not found.');
-  rows[index] = { ...rows[index], ...clone(changes), id };
-  persistDb();
-  return clone(rows[index]);
-}
-
-export function deleteRecord<K extends ArrayTable>(table: K, id: string): void {
-  const rows = getDb()[table] as Row<K>[];
-  const index = rows.findIndex((row) => row.id === id);
-  if (index < 0) throw new ServiceError('Record not found.');
-  rows.splice(index, 1);
-  persistDb();
+  });
 }

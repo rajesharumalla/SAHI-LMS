@@ -8,7 +8,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import type { NavItem } from '../../lib/navigation';
 import { cn } from '../../lib/utils';
-import { EASE, TIME } from '../../lib/motion';
+import { soft } from '../../lib/motion';
 import { Logo, LogoMark, TricolourBar } from '../ui/Logo';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { tr, useLanguage } from '../../lib/tr';
@@ -89,7 +89,7 @@ function SidebarContent({
                       {isActive && (
                         <motion.span
                           layoutId={isMobile ? 'nav-pill-mobile' : 'nav-pill'} aria-hidden="true"
-                          transition={{ duration: 0.26, ease: EASE }}
+                          transition={soft}
                           className="absolute inset-0 -z-10 rounded-xl bg-brand-100 dark:bg-brand-500/30"
                         />
                       )}
@@ -154,7 +154,7 @@ export function Sidebar(props: SidebarProps) {
       <motion.aside
         layoutRoot aria-label={tr('Portal sidebar')}
         className={cn(
-          'fixed inset-y-0 left-0 z-40 hidden border-r border-[color:var(--hairline)] transition-[width] duration-300 ease-out lg:block',
+          'fixed inset-y-0 left-0 z-40 hidden border-r border-[color:var(--hairline)] transition-[width] duration-200 lg:block',
           collapsed ? 'w-[84px]' : 'w-[264px]',
         )}
       >
@@ -166,7 +166,7 @@ export function Sidebar(props: SidebarProps) {
           <>
             <motion.div
               className="fixed inset-0 z-[60] bg-slate-950/40 lg:hidden"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={{ duration: TIME.panel }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={soft}
               onClick={onCloseMobile} aria-hidden="true"
             />
             <motion.aside
@@ -175,7 +175,7 @@ export function Sidebar(props: SidebarProps) {
               tabIndex={-1}
               className="fixed inset-y-0 left-0 z-[70] w-[280px] shadow-card-hover lg:hidden"
               initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }}
-              transition={{ duration: TIME.panel, ease: EASE }}
+              transition={soft}
               role="dialog" aria-modal="true" aria-label={tr('Navigation menu')}
             >
               <SidebarContent {...props} collapsed={false} isMobile />

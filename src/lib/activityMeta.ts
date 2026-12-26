@@ -1,5 +1,5 @@
 import {
-  Award, BookOpen, BookPlus, CalendarOff, ClipboardCheck, GraduationCap, Library, Megaphone,
+  Award, BookOpen, BookPlus, CalendarOff, GraduationCap, Library, Megaphone,
   MessageSquare, PlayCircle, Send, UserCog, UserPlus, Wallet, type LucideIcon,
 } from 'lucide-react';
 import type { ActivityType } from '../types';

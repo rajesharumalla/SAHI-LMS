@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle, BedDouble, Building2, CheckCircle2, DoorOpen, Filter, IndianRupee, Phone, Search, UserPlus,
+  AlertCircle, BedDouble, Building2, DoorOpen, Filter, IndianRupee, Phone, Search, UserPlus,
   Users, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -17,7 +17,7 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
-import { Field, Input, Select } from '../../components/ui/Input';
+import { Field, Select } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Table, type Column } from '../../components/ui/Table';
@@ -39,7 +39,7 @@ function roomTone(room: HostelRoom): { pill: string; label: string } {
 /** Admin → Hostel: blocks, rooms and student room allocations. */
 export default function AdminHostel() {
   useDocumentTitle('Hostel');
-  const { toast, t } = useApp();
+  const { toast } = useApp();
   const [tab, setTab] = useState<'blocks' | 'allocations'>('blocks');
 
   const blocksApi = useApi(() => listHostelBlocks(), []);

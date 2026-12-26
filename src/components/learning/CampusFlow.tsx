@@ -32,7 +32,7 @@ export function CampusFlow({ className }: { className?: string }) {
     if (!el || prefersReducedMotion() || el.getBoundingClientRect().top < window.innerHeight) return;
     return whenOnScreen(el.querySelector('ol') ?? el, () => {
       el.querySelectorAll('ol > li').forEach((li, i) => {
-        animateEl(li, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], 0.42, i * 0.15);
+        animateEl(li, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 0.4, i * 0.15);
       });
       el.querySelectorAll('svg.absolute > g').forEach((line, i) => {
         const [track, head] = Array.from(line.querySelectorAll('path'));
@@ -56,7 +56,7 @@ export function CampusFlow({ className }: { className?: string }) {
       <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-slate-200 pt-5 dark:border-slate-800 sm:flex-row sm:items-center">
         <p aria-live="polite" className="max-w-2xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{tr(step.detail)}</p>
         <div className="flex shrink-0 gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate(`/login?role=${role}`)}>{tr('Open {0} demo', tr(role))}</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/login?role=${role}`)}>{tr('Go to the {0} portal', tr(role))}</Button>
           <Button size="sm" iconRight={ArrowRight} onClick={() => setSelected(STEPS[(index + 1) % STEPS.length].id)}>{index === STEPS.length - 1 ? tr('Start again') : tr('Next step')}</Button>
         </div>
       </div>

@@ -28,7 +28,7 @@ const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(1
 
 async function derivePassword(password: string, salt: Uint8Array): Promise<string> {
   if (!globalThis.crypto?.subtle) {
-    throw new Error('Password sign-in requires a secure browser context. Open the demo through localhost or HTTPS.');
+    throw new Error('Password sign-in requires a secure browser context. Open SAHI LMS through HTTPS.');
   }
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({

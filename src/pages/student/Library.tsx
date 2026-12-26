@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle, BookMarked, BookOpen, CalendarClock, CheckCircle2, Clock, Filter, GraduationCap, History, Library, RotateCcw, Search, Star, X,
+  AlertCircle, BookMarked, BookOpen, CheckCircle2, Clock, Filter, GraduationCap, History, Library, RotateCcw, Search, Star, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -13,7 +13,7 @@ import { COURSE_GRADIENTS, cn, formatDate, parseISODate, toISODate } from '../..
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Input, Select } from '../../components/ui/Input';
+import { Select } from '../../components/ui/Input';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
@@ -48,7 +48,7 @@ function loanStatus(loan: BorrowWithMeta): { label: string; variant: 'sky' | 'ro
 /** Student → Library: borrowed books, due dates, returns and a searchable catalogue with issue flow. */
 export default function StudentLibrary() {
   useDocumentTitle('Library');
-  const { user, toast, t } = useApp();
+  const { user, toast } = useApp();
   const studentId = user?.linkedId ?? 's1';
 
   const { data, loading, error, refetch } = useApi(async () => {

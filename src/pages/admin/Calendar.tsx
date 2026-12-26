@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertCircle, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Palmtree, Plus, Trash2, X,
+  AlertCircle, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Palmtree, Plus, Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';

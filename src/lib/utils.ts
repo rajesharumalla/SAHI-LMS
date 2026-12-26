@@ -25,11 +25,6 @@ export function formatCompactINR(value: number): string {
   return formatINR(value);
 }
 
-/** Format number with Indian digit grouping. */
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('en-IN').format(value);
-}
-
 function asDate(input: string | number | Date): Date {
   return input instanceof Date ? input : new Date(input);
 }
@@ -222,7 +217,7 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
   URL.revokeObjectURL(url);
 }
 
-/** Escape text for a tiny, dependency-free mock PDF generator. */
+/** Escape text for the PDF writer below. */
 function pdfEscape(text: string): string {
   return text.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
@@ -239,9 +234,9 @@ function pdfText(text: string): string {
 
 /**
  * Builds and downloads a small valid PDF (Helvetica, A4). This is intentionally
- * lightweight — it powers the "Download receipt / PDF" buttons in the demo.
+ * lightweight: it writes the receipts, reports and notes people download.
  */
-export function downloadMockPdf(filename: string, title: string, lines: string[]) {
+export function downloadPdf(filename: string, title: string, lines: string[]) {
   const safeTitle = pdfEscape(pdfText(title).slice(0, 60));
   const wrapped = lines.flatMap((line) => pdfText(line).match(/.{1,86}(?:\s|$)|.{1,86}/g) ?? ['']);
   const linesPerPage = 42;
@@ -263,7 +258,7 @@ export function downloadMockPdf(filename: string, title: string, lines: string[]
       `BT /F1 16 Tf 0.15 0.23 0.31 rg 48 778 Td (${safeTitle}) Tj ET`,
       'q 0.11 0.4 0.71 RG 1.5 w 48 768 m 547 768 l S Q',
       ...contentLines,
-      `BT /F1 8 Tf 0.45 0.48 0.55 rg 48 34 Td (SAHI LMS demo | Page ${page + 1} of ${pageCount}) Tj ET`,
+      `BT /F1 8 Tf 0.45 0.48 0.55 rg 48 34 Td (SAHI LMS | Page ${page + 1} of ${pageCount}) Tj ET`,
     ].join('\n');
     objects.push(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${id + 1} 0 R >>`,

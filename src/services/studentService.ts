@@ -14,7 +14,7 @@ import type {
 import { avatarColorFor, isValidBirthDate, isValidEmail, isValidPhone } from '../lib/utils';
 import { credentialKey, DEFAULT_STUDENT_PASSWORD, hashPassword } from '../lib/password';
 import { addActivity, dateOnlyOffset, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 import { summarizeAttendance } from './attendanceService';
 import { CLASS_OPTIONS, institutionForClass, streamForClass } from '../lib/programmes';
 
@@ -95,7 +95,7 @@ function validateStudentInput(input: StudentInput, existingId?: string) {
 }
 
 export async function listStudents(query: StudentQuery = {}): Promise<Paginated<Student>> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const {
       search = '', classSection = '', status = '',
@@ -129,7 +129,7 @@ export async function listStudents(query: StudentQuery = {}): Promise<Paginated<
 }
 
 export async function getStudentById(id: string): Promise<Student> {
-  return simulate(() => {
+  return request(() => {
     const student = getDb().students.find((s) => s.id === id);
     if (!student) throw new ServiceError('Student not found. The record may have been removed.');
     return student;
@@ -137,7 +137,7 @@ export async function getStudentById(id: string): Promise<Student> {
 }
 
 export async function getStudentProfile(id: string): Promise<StudentProfileData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const student = db.students.find((s) => s.id === id);
     if (!student) throw new ServiceError('Student not found. The record may have been removed.');
@@ -162,7 +162,7 @@ export async function getStudentProfile(id: string): Promise<StudentProfileData>
 }
 
 export async function createStudent(input: StudentInput): Promise<CreateStudentResult> {
-  return simulate(async () => {
+  return request(async () => {
     const passwordHash = await hashPassword(DEFAULT_STUDENT_PASSWORD);
     validateStudentInput(input);
     const db = getDb();
@@ -230,7 +230,7 @@ export interface CreateStudentResult {
 }
 
 export async function updateStudent(id: string, input: StudentInput): Promise<Student> {
-  return simulate(() => {
+  return request(() => {
     validateStudentInput(input, id);
     const db = getDb();
     const index = db.students.findIndex((s) => s.id === id);
@@ -275,11 +275,11 @@ export async function updateStudent(id: string, input: StudentInput): Promise<St
 }
 
 export async function deleteStudent(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const student = db.students.find((s) => s.id === id);
     if (!student) throw new ServiceError('Student not found. It may already have been deleted.');
-    if (id === 's1') throw new ServiceError('The primary demo student (Aarav Sharma) cannot be deleted.');
+    if (id === 's1') throw new ServiceError('Aarav Sharma’s record cannot be deleted because the student demo account uses it.');
     db.students = db.students.filter((s) => s.id !== id);
     delete db.credentials[credentialKey('student', id)];
     db.enrollments = db.enrollments.filter((e) => e.studentId !== id);
@@ -320,9 +320,4 @@ export async function deleteStudent(id: string): Promise<{ id: string }> {
     persistDb();
     return { id };
   });
-}
-
-/** Distinct class sections present in the database, for filter dropdowns. */
-export function getClassSections(): string[] {
-  return Array.from(new Set(getDb().students.map((s) => s.classSection))).sort();
 }

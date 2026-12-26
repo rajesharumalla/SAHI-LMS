@@ -412,7 +412,7 @@ export default function TeacherAssignments() {
                 </div>
               </div>
             ) : (
-              <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{tr('No submission has been uploaded yet, so this assignment cannot be graded until the student submits it.')}</p>
+              <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">{tr('Nothing has been submitted yet, so this assignment cannot be graded until the student submits it.')}</p>
             )}
 
             {/* Grade form */}

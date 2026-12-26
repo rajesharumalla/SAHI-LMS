@@ -12,7 +12,7 @@ import {
 } from '../../services/libraryService';
 import { listStudents } from '../../services/studentService';
 import type { Book } from '../../types';
-import { COURSE_GRADIENTS, cn, formatDate, getMonthGrid, parseISODate, toISODate } from '../../lib/utils';
+import { COURSE_GRADIENTS, cn, formatDate, toISODate } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
 import { Badge, type BadgeVariant } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';

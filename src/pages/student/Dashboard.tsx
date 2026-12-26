@@ -1,9 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import {
   ArrowRight, BarChart3, Bell, BookOpen, CalendarDays, CheckCircle2, Clock, MapPin, Play,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -16,7 +15,6 @@ import { getStudentCourses, getStudentTimetable } from '../../services/courseSer
 import { getReadNoticeIds, listActivities, listEvents, listNotices, markNoticeRead } from '../../services/noticeService';
 import { FocusTimer } from '../../components/learning/FocusTimer';
 import { SeriesToggle } from '../../components/ui/SeriesToggle';
-import { ChartTooltip } from '../../components/ui/ChartTooltip';
 import { Card, CardHeader } from '../../components/ui/Card';
 import { MoreLink } from '../../components/ui/MoreLink';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -35,16 +33,15 @@ import type { EnrichedSlot } from '../../services/courseService';
 import type { SchoolEvent } from '../../types';
 import { addDays, formatDay, planDay } from '../../lib/timetable';
 import { tr, dateLocale } from '../../lib/tr';
-import { ChartArea } from '../../components/ui/ChartArea';
 import { CountUp } from '../../components/ui/AnimatedCounter';
+
+const WeekChart = lazy(() => import('../../components/charts/WeekChart'));
 
 const ACTIVITY_SERIES = [
   { key: 'lessons', label: 'Lessons completed', color: 'var(--chart-accent)' },
   { key: 'submitted', label: 'Assignments submitted', color: 'var(--chart-amber)' },
   { key: 'marked', label: 'Marks received', color: 'var(--chart-emerald)' },
 ];
-
-const DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const NO_EVENTS: SchoolEvent[] = [];
 
@@ -78,19 +75,6 @@ function slotStatus(slot: EnrichedSlot): 'completed' | 'ongoing' | 'upcoming' {
   if (nowMinutes >= end) return 'completed';
   if (nowMinutes >= start) return 'ongoing';
   return 'upcoming';
-}
-
-/** Bar shape with rounded top corners for the weekly chart. */
-function RoundedBar(props: { x?: number; y?: number; width?: number; height?: number; fill?: string; radius?: number }) {
-  const { x = 0, y = 0, width = 0, height = 0, fill = 'var(--chart-accent)' } = props;
-  const r = Math.min(6, width / 2, Math.max(0, height));
-  if (height <= 0) return null;
-  return (
-    <path
-      d={`M${x},${y + height} V${y + r} Q${x},${y} ${x + r},${y} H${x + width - r} Q${x + width},${y} ${x + width},${y + r} V${y + height} Z`}
-      fill={fill}
-    />
-  );
 }
 
 export default function StudentDashboard() {
@@ -390,7 +374,7 @@ export default function StudentDashboard() {
                 <p className="mt-4 text-[34px] font-semibold leading-[44px] tracking-[-0.03em] tabular-nums text-ink"><CountUp text={formatINR(fees.summary.nextDueAmount)} /></p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-4">
                   <p className="text-[13px] text-slate-600 dark:text-slate-300">{tr('Due {0}', fees.summary.nextDueDate ? formatDate(fees.summary.nextDueDate) : '—')}</p>
-                  <Button size="sm" onClick={() => navigate('/student/fees')}>{t('payNow')}</Button>
+                  <Button size="sm" onClick={() => navigate('/student/fees')}>{t('viewFees')}</Button>
                 </div>
               </>
             ) : <p className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.018em] text-ink">{tr('All dues cleared')}</p>}
@@ -409,26 +393,7 @@ export default function StudentDashboard() {
             <EmptyState compact icon={BarChart3} title={tr('Nothing in the last 7 days')} description={tr('Finish a lesson or submit an assignment and it will show here.')} className="flex-1" />
           ) : (<>
           <div className="mt-6 h-[280px] w-full">
-            <ChartArea name="student-dashboard-1" width="100%" height="100%">
-              <BarChart data={weekly} onClick={(state) => { if (typeof state?.activeTooltipIndex === 'number') setActiveDay(state.activeTooltipIndex); }} className="cursor-pointer" barGap={4} barCategoryGap="22%" margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                <XAxis
-                  dataKey="day"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12 }}
-                  tickFormatter={(value: string) => {
-                    const point = weekly.find((p) => p.day === value);
-                    return point?.isToday ? `${tr(value)} · ${tr('Today')}` : tr(value);
-                  }}
-                />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} allowDecimals={false} />
-                <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip />} />
-                {ACTIVITY_SERIES.filter(({ key }) => !hiddenSeries.includes(key)).map(({ key, label, color }) => (
-                  <Bar isAnimationActive={false} key={key} dataKey={key} name={label} fill={color} shape={<RoundedBar />} maxBarSize={16} />
-                ))}
-              </BarChart>
-            </ChartArea>
+            <Suspense fallback={null}><WeekChart weekly={weekly} series={ACTIVITY_SERIES.filter(({ key }) => !hiddenSeries.includes(key))} onPick={setActiveDay} /></Suspense>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <SeriesToggle series={ACTIVITY_SERIES} hidden={hiddenSeries} onChange={setHiddenSeries} />

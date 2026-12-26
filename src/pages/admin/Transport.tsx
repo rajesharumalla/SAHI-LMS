@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  AlertCircle, Bus, CheckCircle2, Clock, Filter, MapPin, Phone, Plus, RefreshCw, Search, Settings2, Trash2,
+  AlertCircle, Bus, CheckCircle2, Clock, Filter, MapPin, Phone, Plus, RefreshCw, Search, Trash2,
   UserPlus, Users, Wrench, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -58,7 +58,7 @@ function validateRoute(f: RouteForm): { errors: Partial<Record<'name' | 'busNumb
 /** Admin → Transport: bus routes, fleet status and student transport allocations. */
 export default function AdminTransport() {
   useDocumentTitle('Transport');
-  const { toast, t } = useApp();
+  const { toast } = useApp();
   const [tab, setTab] = useState<'routes' | 'allocations'>('routes');
 
   const routesApi = useApi(() => listRoutes(), []);

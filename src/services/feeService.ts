@@ -6,7 +6,7 @@
 import type { Expense, FeeInvoice, FeeStructure, InvoiceStatus, Payment, PaymentMethod, Student } from '../types';
 import { formatDate, formatINR } from '../lib/utils';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface InvoiceWithStudent extends FeeInvoice {
   studentName: string;
@@ -76,7 +76,7 @@ function enrichPayment(pay: Payment): PaymentWithStudent {
 }
 
 export async function listInvoices(query: { studentId?: string; status?: InvoiceStatus | ''; search?: string } = {}): Promise<InvoiceWithStudent[]> {
-  return simulate(() => {
+  return request(() => {
     const needle = (query.search ?? '').trim().toLowerCase();
     const statusWeight: Record<string, number> = { overdue: 0, due: 1, partial: 2, paid: 3 };
     return getDb().feeInvoices
@@ -89,7 +89,7 @@ export async function listInvoices(query: { studentId?: string; status?: Invoice
 }
 
 export async function listPayments(query: { studentId?: string; search?: string } = {}): Promise<PaymentWithStudent[]> {
-  return simulate(() => {
+  return request(() => {
     const needle = (query.search ?? '').trim().toLowerCase();
     return getDb().payments
       .filter((p) => !query.studentId || p.studentId === query.studentId)
@@ -100,7 +100,7 @@ export async function listPayments(query: { studentId?: string; search?: string 
 }
 
 export async function getPaymentById(paymentId: string): Promise<PaymentWithStudent> {
-  return simulate(() => {
+  return request(() => {
     const payment = getDb().payments.find((p) => p.id === paymentId);
     if (!payment) throw new ServiceError('Payment record not found.');
     return enrichPayment(payment);
@@ -108,15 +108,15 @@ export async function getPaymentById(paymentId: string): Promise<PaymentWithStud
 }
 
 export async function listFeeStructures(): Promise<FeeStructure[]> {
-  return simulate(() => getDb().feeStructures);
+  return request(() => getDb().feeStructures);
 }
 
 export async function listExpenses(): Promise<Expense[]> {
-  return simulate(() => [...getDb().expenses].sort((a, b) => b.date.localeCompare(a.date)));
+  return request(() => [...getDb().expenses].sort((a, b) => b.date.localeCompare(a.date)));
 }
 
 export async function createExpense(input: Omit<Expense, 'id'>): Promise<Expense> {
-  return simulate(() => {
+  return request(() => {
     assert(input.description.trim().length >= 4, 'Expense description is required.');
     assert(input.vendor.trim().length >= 2, 'Vendor / payee is required.');
     assert(Number.isFinite(input.amount) && input.amount > 0, 'Amount must be greater than zero.');
@@ -135,7 +135,7 @@ export async function createExpense(input: Omit<Expense, 'id'>): Promise<Expense
 }
 
 export async function getFinanceSummary(): Promise<FeeSummary> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const collected = db.payments.reduce((sum, p) => sum + p.amount, 0);
     const totalBilled = db.feeInvoices.reduce((sum, i) => sum + i.amount, 0);
@@ -151,7 +151,7 @@ export async function getFinanceSummary(): Promise<FeeSummary> {
 }
 
 export async function getStudentFees(studentId: string): Promise<StudentFeeData> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const student = db.students.find((s) => s.id === studentId);
     if (!student) throw new ServiceError('Student not found.');
@@ -181,9 +181,9 @@ export function invoiceBalance(invoice: Pick<FeeInvoice, 'amount' | 'paidAmount'
   return Math.max(0, Math.round(invoice.amount * 100) - Math.round(invoice.paidAmount * 100)) / 100;
 }
 
-/** Record a (mock) payment against an invoice and update all linked totals. */
+/** Record a payment against an invoice and update all linked totals. */
 export async function payInvoice(invoiceId: string, amount: number, method: PaymentMethod): Promise<PayResult> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const invoice = db.feeInvoices.find((i) => i.id === invoiceId);
     if (!invoice) throw new ServiceError('Fee invoice not found.');
@@ -216,10 +216,10 @@ export async function payInvoice(invoiceId: string, amount: number, method: Paym
     });
     persistDb();
     return { payment: enrichPayment(payment), invoice: { ...invoice }, student: { ...student } };
-  }, 850);
+  });
 }
 
-/** Data lines used for the mock PDF receipt download. */
+/** The lines printed on a fee receipt. */
 export function receiptLines(payment: PaymentWithStudent): string[] {
   return [
     `Receipt No: ${payment.receiptNo}`,
@@ -230,10 +230,8 @@ export function receiptLines(payment: PaymentWithStudent): string[] {
     `Towards: ${payment.invoiceTitle}`,
     `Amount Paid: ${formatINR(payment.amount)}`,
     `Payment Method: ${payment.method}`,
-    `Transaction ID: ${payment.txnId}`,
-    `Status: SUCCESS`,
+    `Reference: ${payment.txnId}`,
     '',
-    'This is a computer-generated receipt issued by SAHI LMS.',
-    'For queries contact accounts@sahilms.edu.in',
+    'This receipt was generated by SAHI LMS from the school fee record.',
   ];
 }

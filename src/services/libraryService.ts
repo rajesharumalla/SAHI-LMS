@@ -4,7 +4,7 @@
  */
 import type { Book, BorrowRecord } from '../types';
 import { addActivity, dateOnlyOffset, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 
 export interface BorrowWithMeta extends BorrowRecord {
   bookTitle: string;
@@ -51,7 +51,7 @@ function recalcAvailability(): void {
 }
 
 export async function listBooks(query: { search?: string; category?: string } = {}): Promise<Book[]> {
-  return simulate(() => {
+  return request(() => {
     const needle = (query.search ?? '').trim().toLowerCase();
     return [...getDb().books]
       .filter((b) => (!query.category || b.category === query.category)
@@ -61,11 +61,11 @@ export async function listBooks(query: { search?: string; category?: string } = 
 }
 
 export async function listCategories(): Promise<string[]> {
-  return simulate(() => Array.from(new Set(getDb().books.map((b) => b.category))).sort(), 120);
+  return request(() => Array.from(new Set(getDb().books.map((b) => b.category))).sort());
 }
 
 export async function listBorrows(query: { studentId?: string } = {}): Promise<BorrowWithMeta[]> {
-  return simulate(() => {
+  return request(() => {
     recalcAvailability();
     const order = { borrowed: 0, overdue: 1, returned: 2 } as const;
     return getDb().borrows
@@ -76,7 +76,7 @@ export async function listBorrows(query: { studentId?: string } = {}): Promise<B
 }
 
 export async function issueBook(bookId: string, studentId: string): Promise<BorrowWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     recalcAvailability();
     const book = db.books.find((b) => b.id === bookId);
@@ -104,7 +104,7 @@ export async function issueBook(bookId: string, studentId: string): Promise<Borr
 }
 
 export async function returnBook(borrowId: string): Promise<BorrowWithMeta> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const record = db.borrows.find((b) => b.id === borrowId);
     if (!record) throw new ServiceError('Borrow record not found.');
@@ -124,7 +124,7 @@ export async function returnBook(borrowId: string): Promise<BorrowWithMeta> {
 }
 
 export async function addBook(input: BookInput): Promise<Book> {
-  return simulate(() => {
+  return request(() => {
     assert(input.title.trim().length >= 2, 'Book title is required.');
     assert(input.author.trim().length >= 2, 'Author name is required.');
     assert(/^[\d-]{10,17}$/.test(input.isbn.trim()), 'Enter a valid ISBN (10–17 digits with optional hyphens).');
@@ -149,7 +149,7 @@ export async function addBook(input: BookInput): Promise<Book> {
 }
 
 export async function deleteBook(id: string): Promise<{ id: string }> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const book = db.books.find((b) => b.id === id);
     if (!book) throw new ServiceError('Book not found.');

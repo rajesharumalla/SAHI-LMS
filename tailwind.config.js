@@ -4,6 +4,9 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      // The easing of src/lib/motion.ts, so colour changes and movement settle the same way.
+      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      transitionDuration: { DEFAULT: '180ms' },
       // Ink-tinted neutrals and one blue accent (brand). In dark mode 950 is the page,
       // 900 a card, 800 a raised surface. Other hues are muted: emerald, amber and rose
       // carry status, the rest only tell courses and chart series apart.

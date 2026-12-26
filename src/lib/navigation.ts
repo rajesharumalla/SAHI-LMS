@@ -61,11 +61,3 @@ export function homeForRole(role: Role): string {
   if (role === 'teacher') return '/teacher';
   return '/student';
 }
-
-/** Short labels for the topbar on very small screens. */
-export const shortTitleFor = (pathname: string, items: NavItem[]): string => {
-  const exact = items.find((i) => i.to === pathname);
-  if (exact) return exact.labelKey;
-  const partial = [...items].sort((a, b) => b.to.length - a.to.length).find((i) => pathname.startsWith(i.to) && i.to !== '/admin' && i.to !== '/student' && i.to !== '/teacher');
-  return partial?.labelKey ?? 'navDashboard';
-};

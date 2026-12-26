@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /teacher
+Disallow: /student
+
+Sitemap: https://sahi-lms.vercel.app/sitemap.xml

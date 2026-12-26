@@ -1,8 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis,
-} from 'recharts';
 import {
   ArrowUpRight, BarChart3, BookOpen, CalendarClock, ChevronRight, ClipboardCheck, IndianRupee, Megaphone, Pin,
   UserPlus, Users, UserRoundCheck, Wallet,
@@ -19,14 +16,17 @@ import { Button } from '../../components/ui/Button';
 import { MoreLink } from '../../components/ui/MoreLink';
 import { SeriesToggle } from '../../components/ui/SeriesToggle';
 import { StatCard } from '../../components/ui/StatCard';
-import { ChartTooltip } from '../../components/ui/ChartTooltip';
 import { DashboardSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale, useLanguage } from '../../lib/tr';
-import { ChartArea } from '../../components/ui/ChartArea';
 import { Fill } from '../../components/ui/Progress';
 import { CountUp } from '../../components/ui/AnimatedCounter';
+
+const charts = () => import('../../components/charts/AdminCharts');
+const FeesChart = lazy(() => charts().then((m) => ({ default: m.FeesChart })));
+const AttendanceTrend = lazy(() => charts().then((m) => ({ default: m.AttendanceTrend })));
+const FeeStatusChart = lazy(() => charts().then((m) => ({ default: m.FeeStatusChart })));
 
 const FEE_SERIES = [
   { key: 'collected', label: 'Collected', color: 'var(--chart-accent)' },
@@ -129,17 +129,7 @@ export default function AdminDashboard() {
             {hasFees ? (
               <>
                 <div className="mt-6 h-[300px] w-full 2xl:h-[340px]">
-                  <ChartArea name="admin-admindashboard-1" width="100%" height="100%">
-                    <BarChart data={months} className="cursor-pointer" onClick={(state) => { if (state?.activeLabel) setActiveMonth(String(state.activeLabel)); }} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={3} barCategoryGap="16%">
-                      <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                      <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={(v: number) => formatCompactINR(v)} width={64} />
-                      <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => formatINR(Number(v))} />} />
-                      {FEE_SERIES.filter(({ key }) => !hiddenSeries.includes(key)).map(({ key, label, color }) => (
-                        <Bar isAnimationActive={false} key={key} dataKey={key} name={label} fill={color} radius={[5, 5, 0, 0]} maxBarSize={26} />
-                      ))}
-                    </BarChart>
-                  </ChartArea>
+                  <Suspense fallback={null}><FeesChart months={months} series={FEE_SERIES.filter(({ key }) => !hiddenSeries.includes(key))} onPick={setActiveMonth} /></Suspense>
                 </div>
                 <SeriesToggle className="mt-4" series={FEE_SERIES} hidden={hiddenSeries} onChange={setHiddenSeries} />
                 <div className="mt-4 border-t border-slate-100 pt-4 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
@@ -159,21 +149,7 @@ export default function AdminDashboard() {
             ) : (
               <>
                 <div className="mt-6 min-h-[240px] w-full flex-1">
-                  <ChartArea name="admin-admindashboard-2" width="100%" height="100%" minHeight={240}>
-                    <AreaChart data={data.attendance} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="adminAttFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="var(--chart-accent)" stopOpacity={0.2} />
-                          <stop offset="100%" stopColor="var(--chart-accent)" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-                      <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} padding={{ left: 12, right: 12 }} />
-                      <YAxis domain={[floor, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={(v: number) => `${v}%`} />
-                      <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
-                      <Area isAnimationActive={false} type="monotone" dataKey="attendance" name={tr('Attendance')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#adminAttFill)" dot={{ r: 4, fill: 'var(--chart-accent)', strokeWidth: 0 }} activeDot={{ r: 6 }} />
-                    </AreaChart>
-                  </ChartArea>
+                  <Suspense fallback={null}><AttendanceTrend data={data.attendance} floor={floor} /></Suspense>
                 </div>
                 <p className="mt-3 text-[13px] text-slate-600 dark:text-slate-300">{tr('Records start in {0}.', tr(data.attendance[0].month))}</p>
               </>
@@ -220,14 +196,7 @@ export default function AdminDashboard() {
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row sm:justify-around xl:flex-col xl:justify-center">
                 <div className="relative mt-5 h-[200px] w-[200px] shrink-0">
-                  <ChartArea name="admin-admindashboard-3" width="100%" height="100%">
-                    <PieChart>
-                      <Pie isAnimationActive={false} data={feeDistribution.filter((d) => d.value > 0)} dataKey="value" nameKey="name" innerRadius={70} outerRadius={94} paddingAngle={3} cornerRadius={5} stroke="none">
-                        {feeDistribution.map((entry, i) => entry.value > 0 && <Cell key={entry.name} aria-label={`${tr(entry.name)}: ${entry.value}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                      </Pie>
-                      <Tooltip content={<ChartTooltip hideLabel formatter={(v) => `${v} ${tr('students')}`} />} />
-                    </PieChart>
-                  </ChartArea>
+                  <Suspense fallback={null}><FeeStatusChart data={feeDistribution} colors={PIE_COLORS} /></Suspense>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                     <span className="text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink"><CountUp text={feeStudents} /></span>
                     <span className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">{tr('students')}</span>
@@ -317,7 +286,7 @@ export default function AdminDashboard() {
                   { to: '/admin/students?new=1', label: tr('Add student'), icon: UserPlus },
                   { to: '/admin/teachers?new=1', label: tr('Add teacher'), icon: UserRoundCheck },
                   { to: '/admin/courses', label: tr('Courses'), icon: BookOpen },
-                  { to: '/admin/finance', label: tr('Collect fees'), icon: Wallet },
+                  { to: '/admin/finance', label: tr('Record a payment'), icon: Wallet },
                   { to: '/admin/exams', label: tr('Exams'), icon: ClipboardCheck },
                   { to: '/admin/notices', label: tr('Post notice'), icon: Megaphone },
                 ].map((q) => (

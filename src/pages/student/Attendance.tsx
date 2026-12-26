@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertCircle, CalendarCheck2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock,
+  CalendarCheck2, CheckCircle2, ChevronLeft, ChevronRight, Clock,
   Download, Info, TrendingUp, XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -49,7 +49,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** Student → Attendance: monthly calendar with colour-coded statuses, insights and recent records. */
 export default function StudentAttendance() {
   useDocumentTitle('Attendance');
-  const { user, toast, t } = useApp();
+  const { user, toast } = useApp();
   const studentId = user?.linkedId ?? 's1';
 
   const { data, loading, error, refetch } = useApi<StudentAttendanceData>(() => getStudentAttendance(studentId), [studentId]);
@@ -159,7 +159,6 @@ export default function StudentAttendance() {
           { label: tr('Late arrivals'), value: summary.late, icon: Clock, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', hint: tr('Counted as attended') },
           { label: tr('Absent'), value: summary.absent, icon: XCircle, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', hint: tr('Missed school days') },
         ].map((s) => {
-          const Icon = s.icon;
           return (
             <Card key={s.label} className="flex items-center gap-4 p-5">
               <div>
@@ -231,7 +230,6 @@ export default function StudentAttendance() {
               const isToday = iso === toISODate(today);
               const isSelected = iso === selectedDate && inMonth;
               const isWeekend = date.getDay() === 0 || date.getDay() === 6;
-              const label = record ? `${formatDate(date)} · ${tr(meta!.label)}` : `${formatDate(date)} · ${inMonth ? (isWeekend ? tr('Weekend') : tr('No record')) : ''}`;
 
               if (!inMonth) {
                 return <div key={iso} className="min-h-[58px] rounded-xl sm:min-h-[72px]" aria-hidden="true" />;

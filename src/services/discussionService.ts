@@ -4,7 +4,7 @@
  */
 import type { DiscussionPost } from '../types';
 import { addActivity, getDb, persistDb } from './mockDb';
-import { ServiceError, assert, simulate, uid } from './api';
+import { ServiceError, assert, request, uid } from './api';
 import { avatarColorFor } from '../lib/utils';
 
 export interface Author {
@@ -15,7 +15,7 @@ export interface Author {
 }
 
 export async function listDiscussions(courseId: string): Promise<DiscussionPost[]> {
-  return simulate(() => {
+  return request(() => {
     return getDb().discussions
       .filter((d) => d.courseId === courseId)
       .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
@@ -23,7 +23,7 @@ export async function listDiscussions(courseId: string): Promise<DiscussionPost[
 }
 
 export async function addDiscussion(courseId: string, author: Author, content: string): Promise<DiscussionPost> {
-  return simulate(() => {
+  return request(() => {
     const text = content.trim();
     assert(text.length >= 5, 'Your question should be at least 5 characters long.');
     const db = getDb();
@@ -42,11 +42,11 @@ export async function addDiscussion(courseId: string, author: Author, content: s
     });
     persistDb();
     return post;
-  }, 420);
+  });
 }
 
 export async function addReply(courseId: string, postId: string, author: Author, content: string): Promise<DiscussionPost> {
-  return simulate(() => {
+  return request(() => {
     const text = content.trim();
     assert(text.length >= 2, 'Please write a short reply.');
     const db = getDb();
@@ -58,11 +58,11 @@ export async function addReply(courseId: string, postId: string, author: Author,
     });
     persistDb();
     return post;
-  }, 380);
+  });
 }
 
 export async function toggleLike(courseId: string, postId: string, userId: string): Promise<DiscussionPost> {
-  return simulate(() => {
+  return request(() => {
     const db = getDb();
     const post = db.discussions.find((d) => d.id === postId && d.courseId === courseId);
     if (!post) throw new ServiceError('Discussion post not found.');
@@ -70,5 +70,5 @@ export async function toggleLike(courseId: string, postId: string, userId: strin
     else post.likes.push(userId);
     persistDb();
     return post;
-  }, 180);
+  });
 }

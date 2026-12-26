@@ -20,6 +20,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
 import { LogoArt } from '../ui/Logo';
+import { quick } from '../../lib/motion';
 
 /** Height of one hour in the week view. A 45 minute class has room for its name, time, room and person. */
 const HOUR = 128;
@@ -522,12 +523,12 @@ export function TimetableBoard({ slots, events, person, owner, linkFor, overview
           {wide !== null && (view === 'day' ? (
             <>
               <DayPicker days={week} selected={selected.key} todayKey={todayKey} onPick={pick} />
-              <motion.div key={selected.key} id="tt-day" role="tabpanel" aria-labelledby={`tt-tab-${week.indexOf(selected)}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }} className="px-3 py-4 sm:px-5 sm:py-5">
+              <motion.div key={selected.key} id="tt-day" role="tabpanel" aria-labelledby={`tt-tab-${week.indexOf(selected)}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={quick} className="px-3 py-4 sm:px-5 sm:py-5">
                 <DayList plan={selected} {...shared} />
               </motion.div>
             </>
           ) : (
-            <motion.div key={mondayKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
+            <motion.div key={mondayKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={quick}>
               {wide ? <WeekGrid days={days} bounds={bounds} {...shared} /> : (
                 <div className="grid gap-x-8 px-4 py-2 sm:grid-cols-2 sm:px-5">
                   {days.map((plan) => (

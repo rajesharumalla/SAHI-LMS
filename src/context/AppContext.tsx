@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '../lib/motion';
 import type { AuthUser, Role } from '../types';
 import { login as loginRequest, loginWithDemoAccount, restoreSession } from '../services/authService';
 import { subscribeToChanges, subscribeToSaveProblems } from '../services/liveData';
-import { isTemporary } from '../services/mockDb';
+import { initializeMockDb, isTemporary } from '../services/mockDb';
 import { loadLanguage, setActiveLanguage, tr, translate, type Language } from '../lib/i18n';
 
 export type Theme = 'light' | 'dark';
@@ -182,7 +182,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast(tr('Not saved'), { description: tr(message), variant: 'error' });
   }), [toast]);
   useEffect(() => {
-    if (isTemporary()) toast(tr('Changes will not be kept'), { description: tr('This browser is blocking storage, so changes last only until you close this page.'), variant: 'info' });
+    void initializeMockDb().catch(() => undefined).then(() => { if (isTemporary()) toast(tr('Changes will not be kept'), { description: tr('This browser is blocking storage, so changes last only until you close this page.'), variant: 'info' }); });
   }, [toast]);
 
   // Follow changes the school makes to the signed-in account itself.

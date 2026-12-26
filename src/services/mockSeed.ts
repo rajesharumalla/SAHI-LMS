@@ -37,12 +37,12 @@ import type {
   TimetableSlot,
   Weekday,
 } from '../types';
-import { avatarColorFor, getAcademicYear, parseISODate, toISODate } from '../lib/utils';
+import { avatarColorFor, toISODate } from '../lib/utils';
 import { credentialKey } from '../lib/password';
 import seedHashes from './mockSeedHashes.json';
+import { ACADEMIC_YEAR } from './recordHelpers';
 import { institutionForClass, streamForClass } from '../lib/programmes';
 
-export const ACADEMIC_YEAR = getAcademicYear();
 
 /* -------------------------------------------------------------------------- */
 /*  Deterministic helpers                                                     */
@@ -75,15 +75,6 @@ const isoDateOffset = (days: number, hour = 10) => {
   d.setHours(hour, 0, 0, 0);
   return d.toISOString();
 };
-
-function addActivity(
-  db: Pick<MockDatabase, 'activities'>,
-  activity: Omit<ActivityLog, 'id'>,
-): ActivityLog {
-  const log: ActivityLog = { ...activity, id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 7)}` };
-  db.activities.unshift(log);
-  return log;
-}
 
 /* -------------------------------------------------------------------------- */
 /*  Course content helpers                                                    */
@@ -1282,5 +1273,3 @@ export function createSeedDatabase(version: number): MockDatabase {
     credentials: buildSeedCredentials(seedStudents, seedTeachers),
   };
 }
-
-export { addActivity, hoursFromNow, dateOnlyOffset };

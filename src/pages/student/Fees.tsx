@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
-  AlertCircle, ArrowDownToLine, BadgeCheck, Banknote, CalendarClock, CheckCircle2, CreditCard, Download, FileText, History, IndianRupee, Landmark, Receipt, ShieldCheck, Smartphone, Wallet,
+  AlertCircle, BadgeCheck, Banknote, CalendarClock, CheckCircle2, CreditCard, Download, FileText, IndianRupee, Landmark, Receipt, ShieldCheck, Smartphone, Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
@@ -10,7 +10,7 @@ import {
   getPaymentById, getStudentFees, invoiceBalance, payInvoice, receiptLines, type PayResult, type StudentFeeData,
 } from '../../services/feeService';
 import type { FeeInvoice, InvoiceStatus, PaymentMethod } from '../../types';
-import { cn, downloadMockPdf, formatDate, formatDateTime, formatINR } from '../../lib/utils';
+import { cn, downloadPdf, formatDate, formatDateTime, formatINR } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
 import { Badge, type BadgeVariant } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -22,7 +22,7 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import type { Payment } from '../../types';
 import { tr } from '../../lib/tr';
-import { EASE } from '../../lib/motion';
+import { soft } from '../../lib/motion';
 import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const INVOICE_STATUS: Record<InvoiceStatus, { label: string; variant: BadgeVariant; bar: string; text: string }> = {
@@ -36,10 +36,10 @@ const METHODS: Array<{ id: PaymentMethod; label: string; hint: string; icon: typ
   { id: 'UPI', label: 'UPI', hint: 'GPay, PhonePe, Paytm', icon: Smartphone },
   { id: 'Card', label: 'Card', hint: 'Debit / Credit card', icon: CreditCard },
   { id: 'Net Banking', label: 'Net Banking', hint: 'All major banks', icon: Landmark },
-  { id: 'Cash', label: 'Cash', hint: 'Pay at school counter', icon: Banknote },
+  { id: 'Cash', label: 'Cash', hint: 'At the school counter', icon: Banknote },
 ];
 
-/** Student → Fees & Payments: summary, invoices with mock payment flow, receipts and payment history. */
+/** Student → Fees & Payments: summary, invoices, recording a payment, receipts and payment history. */
 export default function StudentFees() {
   useDocumentTitle('Fees & Payments');
   const { user, toast, t } = useApp();
@@ -89,7 +89,7 @@ export default function StudentFees() {
       return;
     }
     if (parsedAmount > balance) {
-      setAmountError(tr('You can pay at most {0} for this invoice.', formatINR(balance)));
+      setAmountError(tr('The most you can record for this invoice is {0}.', formatINR(balance)));
       return;
     }
     setAmountError('');
@@ -97,24 +97,24 @@ export default function StudentFees() {
     try {
       const res = await payInvoice(target.id, parsedAmount, method);
       setResult(res);
-      // Refresh the full fee bundle so totals, statuses and history stay in sync with the mock DB.
+      // Refresh the full fee bundle so totals, statuses and history stay in sync.
       const fresh = await getStudentFees(studentId);
       setData(fresh);
-      toast(tr('Payment successful'), {
-        description: tr('{0} paid towards {1} via {2}. Receipt {3}.', formatINR(res.payment.amount), res.payment.invoiceTitle, tr(res.payment.method), res.payment.receiptNo),
+      toast(tr('Payment recorded'), {
+        description: tr('{0} recorded for {1}, paid by {2}. Receipt {3}.', formatINR(res.payment.amount), res.payment.invoiceTitle, tr(res.payment.method), res.payment.receiptNo),
         variant: 'success',
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'The payment could not be completed. Please try again.';
+      const message = err instanceof Error ? err.message : 'The payment could not be recorded. Please try again.';
       setAmountError(message);
-      toast(tr('Payment failed'), { description: message, variant: 'error' });
+      toast(tr('Payment not recorded'), { description: message, variant: 'error' });
     } finally {
       setPaying(false);
     }
   };
 
   const downloadReceiptPdf = (receiptNo: string, name: string, lines: string[], title = 'Fee Payment Receipt') => {
-    downloadMockPdf(`${name}-${receiptNo}.pdf`, title, lines);
+    downloadPdf(`${name}-${receiptNo}.pdf`, title, lines);
   };
 
   const handleDownloadFromPayment = async (payment: Payment) => {
@@ -122,7 +122,7 @@ export default function StudentFees() {
     try {
       const full = await getPaymentById(payment.id);
       downloadReceiptPdf(full.receiptNo, 'sahilms-fee-receipt', receiptLines(full));
-      toast(tr('Receipt downloaded'), { description: tr('Receipt {0} saved as a mock PDF.', full.receiptNo), variant: 'success' });
+      toast(tr('Receipt downloaded'), { description: tr('Receipt {0} saved as a PDF.', full.receiptNo), variant: 'success' });
     } catch (err) {
       toast(tr('Could not download receipt'), { description: err instanceof Error ? err.message : undefined, variant: 'error' });
     } finally {
@@ -192,10 +192,10 @@ export default function StudentFees() {
     <div>
       <PageHeader
         title={tr('Fees & Payments')}
-        description={tr('View your fee invoices, pay outstanding dues securely and download receipts for every payment.')}
+        description={tr('View your fee invoices, record payments and download their receipts.')}
         actions={
           nextDueInvoice ? (
-            <Button icon={IndianRupee} variant="saffron" onClick={() => openPay(nextDueInvoice)}>{tr('Pay {0}', formatINR(invoiceBalance(nextDueInvoice)))}</Button>
+            <Button icon={IndianRupee} variant="saffron" onClick={() => openPay(nextDueInvoice)}>{tr('Record a payment')}</Button>
           ) : (
             <Badge variant="emerald" icon={BadgeCheck} size="md">{tr('All dues cleared')}</Badge>
           )
@@ -317,7 +317,7 @@ export default function StudentFees() {
                         <p className="text-xs text-slate-600 dark:text-slate-300">
                           {inv.status === 'overdue' ? tr('This invoice is past its due date. Please clear it at the earliest.') : inv.paidAmount > 0 ? tr('{0} of {1} already paid.', formatINR(inv.paidAmount), formatINR(inv.amount)) : tr('No payment received yet for this invoice.')}
                         </p>
-                        <Button size="sm" icon={IndianRupee} variant={inv.status === 'overdue' ? 'danger' : 'primary'} onClick={() => openPay(inv)}>{tr('Pay {0}', formatINR(bal))}</Button>
+                        <Button size="sm" icon={IndianRupee} variant={inv.status === 'overdue' ? 'danger' : 'primary'} onClick={() => openPay(inv)}>{tr('Record a payment')}</Button>
                       </div>
                     )}
                   </li>
@@ -334,10 +334,9 @@ export default function StudentFees() {
           <div className="flex items-center gap-3">
             <div>
               <h2 className="text-base font-semibold text-ink">{tr('Payment history')}</h2>
-              <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} successful transaction{1} · download a mock PDF receipt for any payment', payments.length, payments.length === 1 ? '' : 's')}</p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} payment{1} on record, each with a PDF receipt', payments.length, payments.length === 1 ? '' : 's')}</p>
             </div>
           </div>
-          <Badge variant="slate" icon={ShieldCheck}>{tr('All payments verified')}</Badge>
         </div>
         <Table
           columns={paymentColumns}
@@ -345,20 +344,20 @@ export default function StudentFees() {
           rowKey={(p) => p.id}
           loading={false}
           caption={tr('Payment history')}
-          empty={<EmptyState compact icon={Receipt} title={tr('No payments yet')} description={tr('Once you pay a fee invoice, the transaction and its receipt will appear here.')} />}
+          empty={<EmptyState compact icon={Receipt} title={tr('No payments yet')} description={tr('Payments recorded for your invoices, and their receipts, will appear here.')} />}
         />
       </Card>
 
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-        <span><strong className="text-slate-700 dark:text-slate-200">{tr('Demo note:')}</strong>{' '}{tr('payments are simulated in your browser. No real money moves and no card details are collected. Receipts are generated as mock PDFs.')}</span>
+        <span>{tr('SAHI LMS keeps the fee record. It does not collect money and never asks for card or bank details.')}</span>
       </p>
 
       {/* ------------------------------- Pay modal ------------------------------- */}
       <Modal
         open={Boolean(target)}
         onClose={closeModal}
-        title={result ? tr('Payment successful') : tr('Pay fee invoice')}
+        title={result ? tr('Payment recorded') : tr('Record a payment')}
         description={result ? undefined : target ? `${target.title} · ${target.term}` : undefined}
         size="md"
         closeOnBackdrop={!paying}
@@ -374,7 +373,7 @@ export default function StudentFees() {
           <>
             <Button variant="outline" onClick={closeModal} disabled={paying}>{tr('Cancel')}</Button>
             <Button type="submit" form="fee-pay-form" loading={paying} icon={ShieldCheck}>
-              {paying ? tr('Processing payment…') : tr('Pay {0}', Number.isFinite(parsedAmount) && parsedAmount > 0 ? formatINR(parsedAmount) : '')}
+              {paying ? tr('Saving…') : tr('Record {0}', Number.isFinite(parsedAmount) && parsedAmount > 0 ? formatINR(parsedAmount) : '')}
             </Button>
           </>
         )}
@@ -382,18 +381,18 @@ export default function StudentFees() {
         {result ? (
           <div className="text-center">
             <motion.span
-              initial={{ scale: 0.88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.32, ease: EASE, delay: 0.08 }}
+              initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              transition={soft}
               className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15"
             >
               <CheckCircle2 className="h-10 w-10" aria-hidden="true" />
             </motion.span>
-            <p className="mt-4 font-display text-2xl font-semibold text-ink">{tr('{0} paid', formatINR(result.payment.amount))}</p>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{tr('towards {0} via {1}', result.payment.invoiceTitle, tr(result.payment.method))}</p>
+            <p className="mt-4 font-display text-2xl font-semibold text-ink">{tr('{0} recorded', formatINR(result.payment.amount))}</p>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{tr('for {0}, paid by {1}', result.payment.invoiceTitle, tr(result.payment.method))}</p>
             <dl className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-xs dark:bg-slate-800/60">
               {[
                 { label: tr('Receipt number'), value: result.payment.receiptNo, mono: true },
-                { label: tr('Transaction ID'), value: result.payment.txnId, mono: true },
+                { label: tr('Reference'), value: result.payment.txnId, mono: true },
                 { label: tr('Date & time'), value: formatDateTime(result.payment.date) },
                 { label: tr('Payment method'), value: result.payment.method },
                 { label: tr('Invoice status'), value: result.invoice.status === 'paid' ? tr('Paid in full') : tr('Partially paid: {0} remaining', formatINR(invoiceBalance(result.invoice))) },
@@ -405,7 +404,7 @@ export default function StudentFees() {
               ))}
             </dl>
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('A mock receipt has been added to your payment history.')}</p>
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('The receipt is in your payment history.')}</p>
           </div>
         ) : target ? (
           <form id="fee-pay-form" onSubmit={handlePay} noValidate className="space-y-5">
@@ -438,7 +437,7 @@ export default function StudentFees() {
 
             {/* Amount */}
             <div>
-              <label htmlFor="pay-amount" className="label-base">{tr('Amount to pay (₹)')}</label>
+              <label htmlFor="pay-amount" className="label-base">{tr('Amount paid (₹)')}</label>
               <div className="relative">
                 <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                 <input
@@ -461,7 +460,7 @@ export default function StudentFees() {
                   <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {tr(amountError)}
                 </p>
               ) : (
-                <p id="pay-amount-hint" className="mt-1.5 text-xs text-slate-500 dark:text-slate-300">{tr('You can pay any amount up to the outstanding balance of {0}.', formatINR(balance))}</p>
+                <p id="pay-amount-hint" className="mt-1.5 text-xs text-slate-500 dark:text-slate-300">{tr('Enter any amount up to the outstanding balance of {0}.', formatINR(balance))}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -514,11 +513,11 @@ export default function StudentFees() {
 
             {paying && (
               <div className="flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-xs font-medium text-brand-700 dark:bg-brand-500/10 dark:text-brand-200" role="status">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" aria-hidden="true" />{tr('Contacting payment gateway (mock)… please don’t close this window.')}</div>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" aria-hidden="true" />{tr('Saving the payment to your fee record…')}</div>
             )}
 
             <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500 dark:text-slate-300">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />{tr('This is a simulated payment. Clicking “Pay” records a mock transaction, marks the invoice as paid/partial and generates a downloadable receipt.')}</p>
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />{tr('Use this after you have paid the school by UPI, card, bank or at the counter. It updates your fee record and creates a receipt. No money is taken here.')}</p>
           </form>
         ) : null}
       </Modal>

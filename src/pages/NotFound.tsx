@@ -26,7 +26,7 @@ export default function NotFound({ inPortal = false }: { inPortal?: boolean }) {
         <Compass className="h-7 w-7" aria-hidden="true" />
       </span>
       <h1 className="relative mt-5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">{tr('Page not found')}</h1>
-      <p className="relative mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-300">{tr('The page you’re looking for doesn’t exist, was moved, or is still enrolled somewhere else. Let’s get you back to learning.')}</p>
+      <p className="relative mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-300">{tr('The address may be mistyped, or the page may have moved.')}</p>
       <div className="relative mt-7 flex flex-col gap-2 sm:flex-row">
         <Button icon={Home} onClick={() => navigate(home)}>
           {user ? tr('Go to dashboard') : tr('Back to home')}
