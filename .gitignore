@@ -8,3 +8,12 @@ dist-ssr
 *.local
 .DS_Store
 *.tsbuildinfo
+
+# Local material that never belongs on GitHub
+Claude outputs/
+output/
+tmp/
+.openai/
+*backup*/
+*.zip
+*.log
