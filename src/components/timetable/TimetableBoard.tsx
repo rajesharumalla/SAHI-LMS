@@ -19,6 +19,7 @@ import { tr, useLanguage } from '../../lib/tr';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Modal } from '../ui/Modal';
+import { LogoArt } from '../ui/Logo';
 
 /** Height of one hour in the week view. A 45 minute class has room for its name, time, room and person. */
 const HOUR = 128;
@@ -85,7 +86,7 @@ function NowPanel({ slots, events, person, now, onOpen }: Pick<TimetableBoardPro
           </p>
           {current.length === 0 ? (
             <>
-              <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 dark:text-white sm:text-[26px]">{heading}</h2>
+              <h2 className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">{heading}</h2>
               {today.holiday && <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">{today.holiday.title}</p>}
             </>
           ) : current.map((slot) => {
@@ -94,7 +95,7 @@ function NowPanel({ slots, events, person, now, onOpen }: Pick<TimetableBoardPro
             return (
               <div key={slot.id} className="mt-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 dark:text-white sm:text-[26px]">
+                  <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[26px]">
                     <button type="button" onClick={() => onOpen({ slot, plan: today })} className="focus-ring rounded-lg text-left hover:text-brand-700 dark:hover:text-brand-200">{slot.courseTitle}</button>
                   </h2>
                   <PhaseTag phase="now" />
@@ -116,7 +117,7 @@ function NowPanel({ slots, events, person, now, onOpen }: Pick<TimetableBoardPro
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{tr('No upcoming class was found in the next six weeks.')}</p>
           ) : next.map(({ slot, plan }) => (
             <div key={slot.id} className="mt-2">
-              <h2 className="text-lg font-semibold leading-snug tracking-[-0.012em] text-slate-900 dark:text-white">
+              <h2 className="text-lg font-semibold leading-snug tracking-[-0.012em] text-ink">
                 <button type="button" onClick={() => onOpen({ slot, plan })} className="focus-ring rounded-lg text-left hover:text-brand-700 dark:hover:text-brand-200">{slot.courseTitle}</button>
               </h2>
               <p className="mt-1.5 text-sm tabular-nums text-slate-600 dark:text-slate-300">{formatRange(slot)}</p>
@@ -129,7 +130,7 @@ function NowPanel({ slots, events, person, now, onOpen }: Pick<TimetableBoardPro
         {facts.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-5 py-3.5 sm:px-7 sm:py-4">
             <dt className="text-xs text-slate-600 dark:text-slate-300">{label}</dt>
-            <dd className="text-lg font-semibold tabular-nums tracking-[-0.012em] text-slate-900 dark:text-white">{value}</dd>
+            <dd className="text-lg font-semibold tabular-nums tracking-[-0.012em] text-ink">{value}</dd>
           </div>
         ))}
       </dl>
@@ -195,7 +196,7 @@ function WeekGrid({ days, person, now, phaseOf, clashing, onOpen, bounds }: View
             <header className={cn(header, 'pt-2.5')}>
               <div className="flex h-8 flex-wrap items-baseline gap-x-2 overflow-hidden" aria-current={isToday ? 'date' : undefined}>
                 <span className={cn('text-[13px] font-medium', isToday ? 'text-brand-700 dark:text-brand-200' : 'text-slate-600 dark:text-slate-300')}>{tr(plan.name.slice(0, 3))}</span>
-                <span className={cn('text-lg font-semibold tabular-nums', isToday ? 'inline-flex h-8 min-w-[32px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-white' : 'leading-8 text-slate-900 dark:text-white')}>{plan.date.getDate()}</span>
+                <span className={cn('text-lg font-semibold tabular-nums', isToday ? 'inline-flex h-8 min-w-[32px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-white' : 'leading-8 text-ink')}>{plan.date.getDate()}</span>
                 {isToday && <span className="text-xs font-medium leading-8 text-brand-700 dark:text-brand-200">{tr('Today')}</span>}
               </div>
               {plan.events.length > 0 && <p className="mt-0.5 line-clamp-3 text-xs leading-4 text-slate-700 dark:text-slate-200" title={plan.events.map((e) => e.title).join(', ')}>{plan.events.map((e) => e.title).join(', ')}</p>}
@@ -245,7 +246,7 @@ function SlotBlock({ slot, person, phase, clash, height, onOpen }: { slot: Enric
     >
       <span className={cn('block h-full px-2.5 py-2', phase === 'done' ? 'bg-slate-50 dark:bg-slate-800/50' : COURSE_SOFT_BG[slot.courseColor] ?? COURSE_SOFT_BG.indigo)}>
         <span className="flex items-start justify-between gap-1.5">
-          <span className={cn('text-[13px] font-semibold leading-[17px] [overflow-wrap:anywhere]', height < 90 ? 'line-clamp-1' : 'line-clamp-2', phase === 'done' ? 'text-slate-700 dark:text-slate-200' : 'text-slate-900 dark:text-white')}>{slot.courseTitle}</span>
+          <span className={cn('text-[13px] font-semibold leading-[17px] [overflow-wrap:anywhere]', height < 90 ? 'line-clamp-1' : 'line-clamp-2', phase === 'done' ? 'text-slate-700 dark:text-slate-200' : 'text-ink')}>{slot.courseTitle}</span>
           {clash && <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />}
         </span>
         <span className="mt-1 block text-xs leading-[15px] tabular-nums text-slate-700 dark:text-slate-200">{formatRange(slot)}</span>
@@ -297,7 +298,7 @@ function DayList({ plan, person, now, phaseOf, clashing, onOpen, compact = false
           )}
         >
           <span className={cn('shrink-0 text-right text-[13px] leading-5 tabular-nums text-slate-600 dark:text-slate-300', compact ? 'w-[60px]' : 'w-[60px] pt-3.5 sm:w-[88px]')}>
-            <span className="block font-semibold text-slate-900 dark:text-white">{formatMinutes(start)}</span>
+            <span className="block font-semibold text-ink">{formatMinutes(start)}</span>
             <span className="block">{formatMinutes(end)}</span>
           </span>
           <span className={cn(
@@ -309,7 +310,7 @@ function DayList({ plan, person, now, phaseOf, clashing, onOpen, compact = false
             {!compact && <span className={cn('hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex', COURSE_GRADIENTS[slot.courseColor] ?? COURSE_GRADIENTS.indigo)}><Icon className="h-[18px] w-[18px]" aria-hidden="true" /></span>}
             <span className="block min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-[15px] font-semibold leading-snug text-slate-900 dark:text-white">{slot.courseTitle}</span>
+                <span className="text-[15px] font-semibold leading-snug text-ink">{slot.courseTitle}</span>
                 <PhaseTag phase={phase} />
                 {phase === 'done' && <span className="text-xs text-slate-600 dark:text-slate-300">{tr('Finished')}</span>}
                 {clashing.has(slot.id) && <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-200"><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" />{tr('Overlaps')}</span>}
@@ -366,7 +367,7 @@ function DayPicker({ days, selected, todayKey, onPick }: { days: DayPlan[]; sele
             )}
           >
             <span className="text-xs font-medium">{tr(plan.name.slice(0, 3))}</span>
-            <span className={cn('text-lg font-semibold leading-6 tabular-nums', !active && !isToday && (count > 0 ? 'text-slate-900 dark:text-white' : ''))}>{plan.date.getDate()}</span>
+            <span className={cn('text-lg font-semibold leading-6 tabular-nums', !active && !isToday && (count > 0 ? 'text-ink' : ''))}>{plan.date.getDate()}</span>
             <span className="sr-only">{`${formatDay(plan.date, { month: 'long' })}${isToday ? `, ${tr('Today')}` : ''}, ${plan.holiday ? tr('School holiday') : count === 0 ? tr('No classes') : count === 1 ? tr('1 class') : tr('{0} classes', count)}`}</span>
             <span aria-hidden="true" className={cn('mt-0.5 h-1 w-1 rounded-full', count > 0 ? 'bg-current' : 'bg-transparent')} />
           </button>
@@ -382,6 +383,7 @@ function PrintSheet({ days, person, owner, title }: { days: DayPlan[]; person: T
   const times = [...new Set(days.flatMap((d) => d.slots.map((s) => `${s.start}|${s.end}`)))].sort();
   return createPortal(
     <div className="print-sheet hidden print:block">
+      <LogoArt />
       <h1>{tr('Timetable')} · {owner}</h1>
       <p>{title}</p>
       <table>
@@ -501,7 +503,7 @@ export function TimetableBoard({ slots, events, person, owner, linkFor, overview
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-[color:var(--hairline)] px-4 py-3.5 sm:px-5">
             <div className="min-w-0">
               {heading}
-              <h2 aria-live="polite" className="text-[17px] font-semibold tracking-[-0.012em] text-slate-900 dark:text-white">{title}</h2>
+              <h2 aria-live="polite" className="text-[17px] font-semibold tracking-[-0.012em] text-ink">{title}</h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center gap-1">
@@ -530,7 +532,7 @@ export function TimetableBoard({ slots, events, person, owner, linkFor, overview
                 <div className="grid gap-x-8 px-4 py-2 sm:grid-cols-2 sm:px-5">
                   {days.map((plan) => (
                     <section key={plan.key} className="border-t border-[color:var(--hairline)] py-3.5 first:border-0 sm:[&:nth-child(2)]:border-0">
-                      <h3 className={cn('mb-1 flex items-center gap-2 text-sm font-semibold', plan.key === todayKey ? 'text-brand-700 dark:text-brand-200' : 'text-slate-900 dark:text-white')}>
+                      <h3 className={cn('mb-1 flex items-center gap-2 text-sm font-semibold', plan.key === todayKey ? 'text-brand-700 dark:text-brand-200' : 'text-ink')}>
                         {formatDay(plan.date, { weekday: 'long', day: 'numeric', month: 'short' })}
                         {plan.key === todayKey && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">{tr('Today')}</span>}
                       </h3>
@@ -569,7 +571,7 @@ export function TimetableBoard({ slots, events, person, owner, linkFor, overview
               ] as Array<[string, ReactNode]>).map(([label, value]) => (
                 <div key={label} className="flex gap-4 py-3 first:pt-0 last:pb-0">
                   <dt className="w-20 shrink-0 text-slate-600 dark:text-slate-300">{label}</dt>
-                  <dd className="min-w-0 font-medium tabular-nums text-slate-900 dark:text-white">{value}</dd>
+                  <dd className="min-w-0 font-medium tabular-nums text-ink">{value}</dd>
                 </div>
               ))}
             </dl>

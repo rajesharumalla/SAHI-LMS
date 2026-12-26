@@ -4,6 +4,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info, X, type LucideIcon } fr
 import { useApp, type ToastVariant } from '../../context/AppContext';
 import { cn } from '../../lib/utils';
 import { tr } from '../../lib/tr';
+import { EASE, EASE_OUT, TIME } from '../../lib/motion';
 
 const config: Record<ToastVariant, { icon: LucideIcon; ring: string; iconBg: string }> = {
   success: { icon: CheckCircle2, ring: 'border-emerald-200/70 dark:border-emerald-500/30', iconBg: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300' },
@@ -31,8 +32,8 @@ export function ToastViewport() {
               layout
               initial={{ opacity: 0, y: -12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 24, scale: 0.96 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, x: 24, transition: { duration: 0.16, ease: EASE_OUT } }}
+              transition={{ duration: TIME.panel, ease: EASE }}
               role={toast.variant === 'error' ? 'alert' : 'status'}
               className={cn(
                 'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border sheet p-4 shadow-card-hover dark:bg-slate-800',
@@ -43,7 +44,7 @@ export function ToastViewport() {
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(toast.title)}</p>
+                <p className="text-sm font-semibold text-ink">{tr(toast.title)}</p>
                 {toast.description && <p className="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-300">{tr(toast.description)}</p>}
               </div>
               <button

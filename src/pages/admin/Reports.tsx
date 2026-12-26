@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, PolarAngleAxis, PolarGrid,
-  PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  PolarRadiusAxis, Radar, RadarChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
   BarChart3, BookOpen, Building2, CalendarCheck, Download, FileText, GraduationCap, PieChart as PieIcon,
@@ -26,6 +25,10 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { ChartArea } from '../../components/ui/ChartArea';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { useRefresh } from '../../hooks/useRefresh';
 
 const PIE_COLORS = ['var(--chart-emerald)', 'var(--chart-amber)', 'var(--chart-rose)', 'var(--chart-accent)', 'var(--chart-sky)', 'var(--chart-violet)', 'var(--chart-teal)', 'var(--chart-rose)'];
 
@@ -58,6 +61,7 @@ export default function AdminReports() {
   useDocumentTitle('Reports & Analytics');
   const { toast } = useApp();
   const [section, setSection] = useState<ReportSection>('overview');
+  const panel = useRefresh<HTMLDivElement>(section);
 
   const { data, loading, error, refetch } = useApi<ReportBundle>(async () => {
     const [figures, exams, studentPage, teacherPage] = await Promise.all([
@@ -246,7 +250,7 @@ export default function AdminReports() {
 
       {/* ------------------------------- Overview -------------------------------- */}
       {section === 'overview' && (
-        <motion.div key="overview" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-5 space-y-5">
+        <div ref={panel} className="mt-5 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { label: tr('Total students'), value: String(totals.students), sub: tr('{0} classes', report.classes.length), icon: Users, tile: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' },
@@ -257,7 +261,7 @@ export default function AdminReports() {
               <Card key={s.label} className="flex items-center gap-4 p-5">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                   <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
                 </div>
               </Card>
@@ -268,22 +272,22 @@ export default function AdminReports() {
             <Card className="p-5 sm:p-6 xl:col-span-7">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Class strength & attendance')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Class strength & attendance')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Students enrolled per class with average attendance %')}</p>
                 </div>
               </div>
               <div className="mt-5 h-[380px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-1" width="100%" height="100%">
                   <BarChart data={report.classStrength} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} interval={0} angle={-45} textAnchor="end" height={104} />
                     <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v, name) => (name === 'Attendance %' ? `${v}%` : `${v} students`)} />} />
                     <Legend wrapperStyle={{ fontSize: 12, fontWeight: 500 }} iconType="circle" iconSize={8} />
-                    <Bar dataKey="students" name={tr('Students')} fill={NAVY} radius={[6, 6, 0, 0]} maxBarSize={34} />
-                    <Bar dataKey="attendance" name={tr('Attendance %')} fill="var(--chart-amber)" radius={[6, 6, 0, 0]} maxBarSize={34} />
+                    <Bar isAnimationActive={false} dataKey="students" name={tr('Students')} fill={NAVY} radius={[6, 6, 0, 0]} maxBarSize={34} />
+                    <Bar isAnimationActive={false} dataKey="attendance" name={tr('Attendance %')} fill="var(--chart-amber)" radius={[6, 6, 0, 0]} maxBarSize={34} />
                   </BarChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
 
@@ -291,20 +295,20 @@ export default function AdminReports() {
               <Card className="p-5 sm:p-6">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Student gender split')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Student gender split')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Across all classes & programmes')}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row">
                   <div className="h-[170px] w-full max-w-[200px]">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ChartArea name="admin-reports-2" width="100%" height="100%">
                       <PieChart>
-                        <Pie data={report.genderSplit} dataKey="value" nameKey="name" innerRadius={48} outerRadius={74} paddingAngle={3} stroke="none">
+                        <Pie isAnimationActive={false} data={report.genderSplit} dataKey="value" nameKey="name" innerRadius={48} outerRadius={74} paddingAngle={3} stroke="none">
                           {report.genderSplit.map((entry, i) => <Cell key={entry.name} aria-label={`${entry.name}: ${entry.value}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                         </Pie>
                         <Tooltip content={<ChartTooltip hideLabel formatter={(v) => `${v} students`} />} />
                       </PieChart>
-                    </ResponsiveContainer>
+                    </ChartArea>
                   </div>
                   <ul className="w-full flex-1 space-y-2">
                     {report.genderSplit.map((g, i) => (
@@ -320,7 +324,7 @@ export default function AdminReports() {
               <Card className="p-5 sm:p-6">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('At a glance')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('At a glance')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Key performance indicators')}</p>
                   </div>
                 </div>
@@ -335,61 +339,61 @@ export default function AdminReports() {
                         <span className="font-medium text-slate-600 dark:text-slate-300">{tr(k.label)}</span>
                         <span className={cn('font-semibold tabular-nums', k.tone)}>{k.value}</span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className={cn('h-full rounded-full transition-colors', k.barClass)} style={{ width: `${k.bar}%` }} /></div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><Fill value={k.bar} className={cn(k.barClass)} /></div>
                     </li>
                   ))}
                 </ul>
               </Card>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* ------------------------------- Academic -------------------------------- */}
       {section === 'academic' && (
-        <motion.div key="academic" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-5 space-y-5">
+        <div ref={panel} className="mt-5 space-y-5">
           <div className="grid gap-5 xl:grid-cols-12">
             <Card className="p-5 sm:p-6 xl:col-span-7">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Exam performance by subject')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Exam performance by subject')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Average and highest marks percentage across all recorded results')}</p>
                 </div>
               </div>
               <div className="mt-5 h-[310px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-3" width="100%" height="100%">
                   <BarChart data={report.exams} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={4} barCategoryGap="24%">
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis dataKey="subject" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} interval={0} angle={-18} textAnchor="end" height={64} />
                     <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} />
                     <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => `${v}%`} />} />
                     <Legend wrapperStyle={{ fontSize: 12, fontWeight: 500 }} iconType="circle" iconSize={8} />
-                    <Bar dataKey="average" name={tr('Average')} fill={NAVY} radius={[6, 6, 0, 0]} maxBarSize={28} />
-                    <Bar dataKey="highest" name={tr('Highest')} fill="var(--chart-emerald)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    <Bar isAnimationActive={false} dataKey="average" name={tr('Average')} fill={NAVY} radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    <Bar isAnimationActive={false} dataKey="highest" name={tr('Highest')} fill="var(--chart-emerald)" radius={[6, 6, 0, 0]} maxBarSize={28} />
                   </BarChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
 
             <Card className="p-5 sm:p-6 xl:col-span-5">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('GPA distribution')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('GPA distribution')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Students grouped by overall GPA band')}</p>
                 </div>
               </div>
               <div className="mt-5 h-[250px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-4" width="100%" height="100%">
                   <BarChart data={report.gpaDistribution} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis dataKey="band" tickLine={false} axisLine={false} tick={{ fontSize: 10 }} interval={0} />
                     <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                     <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => `${v} student${Number(v) === 1 ? '' : 's'}`} />} />
-                    <Bar dataKey="students" name={tr('Students')} radius={[8, 8, 0, 0]} maxBarSize={40}>
+                    <Bar isAnimationActive={false} dataKey="students" name={tr('Students')} radius={[8, 8, 0, 0]} maxBarSize={40}>
                       {report.gpaDistribution.map((_, i) => <Cell key={i} fill={['var(--chart-emerald)', 'var(--chart-emerald)', 'var(--chart-accent)', 'var(--chart-amber)', 'var(--chart-rose)'][i % 5]} />)}
                     </Bar>
                   </BarChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
           </div>
@@ -398,27 +402,27 @@ export default function AdminReports() {
             <Card className="p-5 sm:p-6 xl:col-span-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Subject averages radar')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Subject averages radar')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Quick comparison of average performance')}</p>
                 </div>
               </div>
               <div className="mt-4 h-[290px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-5" width="100%" height="100%">
                   <RadarChart data={report.exams} outerRadius="72%">
                     <PolarGrid stroke="rgba(148,163,184,0.3)" />
                     <PolarAngleAxis dataKey="subject" tick={{ fontSize: 10, fontWeight: 700 }} />
                     <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 9 }} axisLine={false} tickCount={5} />
-                    <Radar name={tr('Average %')} dataKey="average" stroke="var(--chart-accent)" fill="var(--chart-accent)" fillOpacity={0.3} strokeWidth={2} />
+                    <Radar isAnimationActive={false} name={tr('Average %')} dataKey="average" stroke="var(--chart-accent)" fill="var(--chart-accent)" fillOpacity={0.3} strokeWidth={2} />
                     <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
                   </RadarChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
 
             <Card className="overflow-hidden xl:col-span-6">
               <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Top performers')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Top performers')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Active students ranked by overall GPA')}</p>
                 </div>
               </div>
@@ -430,7 +434,7 @@ export default function AdminReports() {
                     <li key={s.rollNo} className="flex items-center gap-3 px-5 py-3 sm:px-6">
                       <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-semibold', i === 0 ? 'bg-saffron-100 text-saffron-700 dark:bg-saffron-500/20 dark:text-saffron-300' : i === 1 ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200' : i === 2 ? 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300' : 'bg-slate-50 text-slate-500 dark:bg-slate-800')}>{i + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{s.name}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{s.name}</p>
                         <p className="truncate text-xs text-slate-500 dark:text-slate-300">{s.rollNo} · {s.className}</p>
                       </div>
                       <div className="shrink-0 text-right">
@@ -443,22 +447,22 @@ export default function AdminReports() {
               )}
             </Card>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* ------------------------------- Attendance ------------------------------- */}
       {section === 'attendance' && (
-        <motion.div key="attendance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-5 space-y-5">
+        <div ref={panel} className="mt-5 space-y-5">
           <div className="grid gap-5 xl:grid-cols-12">
             <Card className="p-5 sm:p-6 xl:col-span-7">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Monthly attendance trend')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Monthly attendance trend')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Institute-wide average for the months with saved records')}</p>
                 </div>
               </div>
               <div className="mt-5 h-[280px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-6" width="100%" height="100%">
                   <AreaChart data={report.attendance} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                     <defs>
                       <linearGradient id="repAttFill" x1="0" y1="0" x2="0" y2="1">
@@ -469,28 +473,28 @@ export default function AdminReports() {
                     <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                     <YAxis domain={[60, 100]} ticks={[60, 70, 80, 90, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                     <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
-                    <Area type="monotone" dataKey="attendance" name={tr('Attendance')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#repAttFill)" dot={{ r: 4, fill: 'var(--chart-accent)', stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                    <Area isAnimationActive={false} type="monotone" dataKey="attendance" name={tr('Attendance')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#repAttFill)" dot={{ r: 4, fill: 'var(--chart-accent)', stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} />
                   </AreaChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
 
             <Card className="p-5 sm:p-6 xl:col-span-5">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Attendance status mix')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Attendance status mix')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Share of present, late and absent entries')}</p>
                 </div>
               </div>
               <div className="mt-2 h-[200px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-7" width="100%" height="100%">
                   <PieChart>
-                    <Pie data={dashboard.attendanceDonut} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={3} stroke="none">
+                    <Pie isAnimationActive={false} data={dashboard.attendanceDonut} dataKey="value" nameKey="name" innerRadius={52} outerRadius={80} paddingAngle={3} stroke="none">
                       {dashboard.attendanceDonut.map((entry, i) => <Cell key={entry.name} aria-label={`${entry.name}: ${entry.value}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                     </Pie>
                     <Tooltip content={<ChartTooltip hideLabel formatter={(v) => `${Number(v).toLocaleString('en-IN')} entries`} />} />
                   </PieChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
               <ul className="mt-2 space-y-2">
                 {dashboard.attendanceDonut.map((d, i) => {
@@ -509,7 +513,7 @@ export default function AdminReports() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Attendance by class')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Attendance by class')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Average attendance % per class / programme')}</p>
               </div>
             </div>
@@ -521,18 +525,18 @@ export default function AdminReports() {
                     <span className={cn('font-semibold tabular-nums', c.attendance >= 90 ? 'text-emerald-700 dark:text-emerald-400' : c.attendance >= 80 ? 'text-brand-600 dark:text-brand-300' : c.attendance >= 70 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400')}>{c.attendance}%</span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${c.attendance}%` }} transition={{ duration: 0.7 }} className={cn('h-full rounded-full', c.attendance >= 90 ? 'bg-emerald-500' : c.attendance >= 80 ? 'bg-brand-500' : c.attendance >= 70 ? 'bg-amber-500' : 'bg-rose-500')} />
+                    <Fill value={c.attendance} className={cn(c.attendance >= 90 ? 'bg-emerald-500' : c.attendance >= 80 ? 'bg-brand-500' : c.attendance >= 70 ? 'bg-amber-500' : 'bg-rose-500')} />
                   </div>
                 </div>
               ))}
             </div>
           </Card>
-        </motion.div>
+        </div>
       )}
 
       {/* -------------------------------- Finance -------------------------------- */}
       {section === 'finance' && (
-        <motion.div key="finance" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-5 space-y-5">
+        <div ref={panel} className="mt-5 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { label: tr('Total billed'), value: formatINR(totals.collected + totals.outstanding), sub: tr('Academic year fee invoices'), tone: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', icon: Wallet },
@@ -543,7 +547,7 @@ export default function AdminReports() {
               <Card key={s.label} className="flex items-center gap-4 p-5">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                  <p className="mt-0.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-0.5 font-display text-xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                   <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
                 </div>
               </Card>
@@ -554,42 +558,42 @@ export default function AdminReports() {
             <Card className="p-5 sm:p-6 xl:col-span-9">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Fees collected, billed and spent')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Fees collected, billed and spent')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Last 6 months · in Indian rupees')}</p>
                 </div>
               </div>
               <div className="mt-5 h-[310px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-8" width="100%" height="100%">
                   <BarChart data={report.months} margin={{ top: 8, right: 8, left: -4, bottom: 0 }} barGap={4} barCategoryGap="22%">
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                     <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                     <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v: number) => formatCompactINR(v)} width={64} />
                     <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => formatINR(Number(v))} />} />
                     <Legend wrapperStyle={{ fontSize: 12, fontWeight: 500 }} iconType="circle" iconSize={8} />
-                    <Bar dataKey="collected" name={tr('Collected')} fill="var(--chart-accent)" radius={[6, 6, 0, 0]} maxBarSize={26} />
-                    <Bar dataKey="billed" name={tr('Billed')} fill="var(--chart-neutral)" radius={[6, 6, 0, 0]} maxBarSize={26} />
-                    <Bar dataKey="expenses" name={tr('Expenses')} fill="var(--chart-rose)" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                    <Bar isAnimationActive={false} dataKey="collected" name={tr('Collected')} fill="var(--chart-accent)" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                    <Bar isAnimationActive={false} dataKey="billed" name={tr('Billed')} fill="var(--chart-neutral)" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                    <Bar isAnimationActive={false} dataKey="expenses" name={tr('Expenses')} fill="var(--chart-rose)" radius={[6, 6, 0, 0]} maxBarSize={26} />
                   </BarChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
             </Card>
 
             <Card className="p-5 sm:p-6 xl:col-span-3">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Fee status')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Fee status')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Students by payment status')}</p>
                 </div>
               </div>
               <div className="mt-3 h-[180px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartArea name="admin-reports-9" width="100%" height="100%">
                   <PieChart>
-                    <Pie data={dashboard.feeDistribution} dataKey="value" nameKey="name" innerRadius={48} outerRadius={74} paddingAngle={3} stroke="none">
+                    <Pie isAnimationActive={false} data={dashboard.feeDistribution} dataKey="value" nameKey="name" innerRadius={48} outerRadius={74} paddingAngle={3} stroke="none">
                       {dashboard.feeDistribution.map((entry, i) => <Cell key={entry.name} aria-label={`${entry.name}: ${entry.value}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                     </Pie>
                     <Tooltip content={<ChartTooltip hideLabel formatter={(v) => `${v} students`} />} />
                   </PieChart>
-                </ResponsiveContainer>
+                </ChartArea>
               </div>
               <ul className="mt-2 space-y-2">
                 {dashboard.feeDistribution.map((d, i) => (
@@ -601,38 +605,38 @@ export default function AdminReports() {
               </ul>
             </Card>
           </div>
-        </motion.div>
+        </div>
       )}
 
       {/* -------------------------------- Faculty -------------------------------- */}
       {section === 'faculty' && (
-        <motion.div key="faculty" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mt-5 grid gap-5 xl:grid-cols-12">
+        <div ref={panel} className="mt-5 grid gap-5 xl:grid-cols-12">
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Faculty by department')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Faculty by department')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} faculty members across {1} departments', totals.teachers, report.departments.length)}</p>
               </div>
             </div>
             <div className="mt-5 h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+              <ChartArea name="admin-reports-10" width="100%" height="100%">
                 <BarChart data={report.departments} layout="vertical" margin={{ top: 4, right: 24, left: 24, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--chart-grid)" />
                   <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                   <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => `${v} faculty`} />} />
-                  <Bar dataKey="faculty" name={tr('Faculty')} radius={[0, 8, 8, 0]} maxBarSize={22}>
+                  <Bar isAnimationActive={false} dataKey="faculty" name={tr('Faculty')} radius={[0, 8, 8, 0]} maxBarSize={22}>
                     {report.departments.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Bar>
                 </BarChart>
-              </ResponsiveContainer>
+              </ChartArea>
             </div>
           </Card>
 
           <Card className="overflow-hidden xl:col-span-5">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Department strength')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Department strength')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Share of total faculty')}</p>
               </div>
             </div>
@@ -646,7 +650,7 @@ export default function AdminReports() {
               ))}
             </ul>
           </Card>
-        </motion.div>
+        </div>
       )}
 
       {/* Footer note */}

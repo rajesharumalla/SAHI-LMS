@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, BedDouble, Building2, CheckCircle2, DoorOpen, Filter, IndianRupee, Phone, Search, UserPlus,
   Users, X,
@@ -27,6 +26,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, useLanguage } from '../../lib/tr';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 function roomTone(room: HostelRoom): { pill: string; label: string } {
   const free = room.capacity - room.occupied;
@@ -136,7 +137,7 @@ export default function AdminHostel() {
         <div className="flex items-center gap-3">
           <Avatar name={a.studentName} color={a.studentAvatarColor} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{a.studentName}</p>
+            <p className="truncate text-sm font-semibold text-ink">{a.studentName}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{a.rollNo} · {a.classSection}</p>
           </div>
         </div>
@@ -160,7 +161,7 @@ export default function AdminHostel() {
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300"><DoorOpen className="h-4 w-4" aria-hidden="true" /></span>
           <div>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Room {0}', a.roomNo)}</p>
+            <p className="text-sm font-semibold text-ink">{tr('Room {0}', a.roomNo)}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{a.roomType}</p>
           </div>
         </div>
@@ -192,7 +193,7 @@ export default function AdminHostel() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
@@ -324,7 +325,7 @@ export default function AdminHostel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Avatar name={selectedStudent.name} color={selectedStudent.avatarColor} size="sm" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{selectedStudent.name}</p>
+                      <p className="truncate text-sm font-semibold text-ink">{selectedStudent.name}</p>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{selectedStudent.rollNo} · {selectedStudent.classSection} · {tr(selectedStudent.gender)}</p>
                     </div>
                     <Badge variant={selectedBlock.gender === 'Boys' ? 'sky' : 'rose'} className="ml-auto">{tr('{0} hostel', tr(selectedBlock.gender))}</Badge>
@@ -332,11 +333,11 @@ export default function AdminHostel() {
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                     <div className="rounded-xl bg-white px-2 py-2 dark:bg-slate-900">
                       <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Block')}</dt>
-                      <dd className="mt-0.5 truncate text-xs font-semibold text-slate-900 dark:text-white">{selectedBlock.name}</dd>
+                      <dd className="mt-0.5 truncate text-xs font-semibold text-ink">{selectedBlock.name}</dd>
                     </div>
                     <div className="rounded-xl bg-white px-2 py-2 dark:bg-slate-900">
                       <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Warden')}</dt>
-                      <dd className="mt-0.5 truncate text-xs font-semibold text-slate-900 dark:text-white">{selectedBlock.warden}</dd>
+                      <dd className="mt-0.5 truncate text-xs font-semibold text-ink">{selectedBlock.warden}</dd>
                     </div>
                     <div className="rounded-xl bg-white px-2 py-2 dark:bg-slate-900">
                       <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Annual fee')}</dt>
@@ -377,7 +378,7 @@ function BlockCard({ block, index, onAllocate, canAllocate }: { block: HostelBlo
   const pct = block.capacity > 0 ? Math.round((block.occupied / block.capacity) * 100) : 0;
   const isBoys = block.gender === 'Boys';
   return (
-    <motion.article initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: index * 0.06 }}>
+    <article>
       <Card className="overflow-hidden">
         <div className={cn('relative flex flex-col gap-4 px-5 py-5 text-slate-800 dark:text-white sm:flex-row sm:items-center sm:justify-between sm:px-6', isBoys ? 'paper' : 'paper paper-rose')}>
           <div className="relative flex items-center gap-4">
@@ -396,7 +397,7 @@ function BlockCard({ block, index, onAllocate, canAllocate }: { block: HostelBlo
           </div>
           <div className="relative flex items-center gap-4 sm:flex-col sm:items-end sm:gap-2">
             <div className="text-left sm:text-right">
-              <p className="font-display text-3xl font-semibold leading-none">{block.occupied}<span className="text-base font-semibold text-slate-600 dark:text-slate-300"> / {block.capacity}</span></p>
+              <p className="font-display text-3xl font-semibold leading-none"><CountUp text={block.occupied} /><span className="text-base font-semibold text-slate-600 dark:text-slate-300"> / {block.capacity}</span></p>
               <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('beds occupied · {0}%', pct)}</p>
             </div>
             <Button size="sm" variant="secondary" icon={UserPlus} disabled={!canAllocate} onClick={onAllocate} className="border-0 bg-white/95 text-slate-900 hover:bg-white">
@@ -405,7 +406,7 @@ function BlockCard({ block, index, onAllocate, canAllocate }: { block: HostelBlo
           </div>
         </div>
         <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
-          <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7 }} className={cn('h-full', isBoys ? 'bg-sky-500' : 'bg-rose-500')} />
+          <Fill value={pct} className={cn('rounded-none', isBoys ? 'bg-sky-500' : 'bg-rose-500')} />
         </div>
 
         <div className="p-5 sm:p-6">
@@ -434,6 +435,6 @@ function BlockCard({ block, index, onAllocate, canAllocate }: { block: HostelBlo
           </ul>
         </div>
       </Card>
-    </motion.article>
+    </article>
   );
 }

@@ -114,7 +114,8 @@ async function signInToDemoPortal(role: Role, identifier: string, password: stri
   }
 
   const valid = await verifyPassword(password, cred.passwordHash);
-  if (!valid || getDb().credentials[credentialKey(cred.role, cred.linkedId)] !== cred) {
+  const account = getDb().credentials[credentialKey(cred.role, cred.linkedId)];
+  if (!valid || account?.passwordHash !== cred.passwordHash) {
     throw new ServiceError(
       cred.isDefaultPassword
         ? `Incorrect password. New ${role === 'teacher' ? 'teachers' : 'students'} sign in with the starter password shared by the school office. Ask the admin to reset it if you have forgotten it.`
@@ -125,9 +126,9 @@ async function signInToDemoPortal(role: Role, identifier: string, password: stri
   if (cred.role === 'student' && getDb().students.find((student) => student.id === cred.linkedId)?.status !== 'active') {
     throw new ServiceError('This student account is inactive. Please contact the school office.');
   }
-  cred.lastLoginAt = new Date().toISOString();
-  persistDb();
-  return buildUser(cred);
+  account.lastLoginAt = new Date().toISOString();
+  persistDb({ bookkeeping: true });
+  return buildUser(account);
 }
 
 /**
@@ -151,22 +152,22 @@ export async function changePassword(
 
     const passwordHash = await hashPassword(newPassword);
     const current = getDb().credentials[credentialKey(role, linkedId)];
-    if (current !== cred || current.passwordHash !== oldHash) {
+    if (current?.passwordHash !== oldHash) {
       throw new ServiceError('Your sign-in details changed. Please sign in again.');
     }
-    cred.passwordHash = passwordHash;
-    cred.isDefaultPassword = false;
-    cred.updatedAt = new Date().toISOString();
+    current.passwordHash = passwordHash;
+    current.isDefaultPassword = false;
+    current.updatedAt = new Date().toISOString();
     if (role === 'student') {
-      const student = db.students.find((s) => s.id === linkedId);
+      const student = getDb().students.find((s) => s.id === linkedId);
       if (student) {
-        cred.identifier = student.rollNo;
-        cred.email = student.email;
-        cred.name = student.name;
+        current.identifier = student.rollNo;
+        current.email = student.email;
+        current.name = student.name;
       }
     }
     persistDb();
-    return { updatedAt: cred.updatedAt };
+    return { updatedAt: current.updatedAt };
   }, 620);
 }
 

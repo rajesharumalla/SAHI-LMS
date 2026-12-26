@@ -2,11 +2,12 @@
  * Dashboard aggregation service.
  * In production these become SQL views / RPCs (e.g. `admin_dashboard_summary`).
  */
-import type { ActivityLog, CourseColor, CourseIcon, Notice, Teacher } from '../types';
+import type { ActivityLog, CourseColor, CourseIcon, Notice, SchoolEvent, Teacher } from '../types';
 import type { EnrichedSlot } from './courseService';
 import type { AssignmentWithCourse } from './assignmentService';
 import { enrichAssignment } from './assignmentService';
 import { formatCompactINR, percent, timeToMinutes } from '../lib/utils';
+import { planDay } from '../lib/timetable';
 import { getDb } from './mockDb';
 import { simulate } from './api';
 
@@ -34,6 +35,8 @@ export interface TeacherTodayClass extends EnrichedSlot {
 export interface TeacherDashboardData {
   teacher: Teacher;
   stats: { classesToday: number; totalStudents: number; pendingGrading: number; courses: number; gradedThisWeek: number };
+  /** The school holiday that closes the school today, if there is one. */
+  holiday: SchoolEvent | null;
   todayClasses: TeacherTodayClass[];
   pendingSubmissions: AssignmentWithCourse[];
   myCourses: Array<{ id: string; title: string; code: string; color: CourseColor; icon: CourseIcon; className: string; students: number; lessons: number }>;
@@ -164,8 +167,6 @@ export async function getTeacherDashboard(teacherId: string): Promise<TeacherDas
     const db = getDb();
     const teacher = db.teachers.find((t) => t.id === teacherId);
     if (!teacher) throw new Error('Teacher not found.');
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const today = dayNames[new Date().getDay()];
     const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
 
     const allSlots: EnrichedSlot[] = db.timetable.filter((s) => s.teacherId === teacherId).map((slot) => {
@@ -178,7 +179,7 @@ export async function getTeacherDashboard(teacherId: string): Promise<TeacherDas
       };
     });
 
-    const todayRaw = allSlots.filter((s) => s.day === today).sort((a, b) => a.start.localeCompare(b.start));
+    const { slots: todayRaw, holiday } = planDay(allSlots, db.events, new Date());
     const todayClasses: TeacherTodayClass[] = todayRaw.map((slot, idx) => {
       const start = timeToMinutes(slot.start);
       const end = timeToMinutes(slot.end);
@@ -233,7 +234,7 @@ export async function getTeacherDashboard(teacherId: string): Promise<TeacherDas
         classesToday: todayClasses.length, totalStudents: studentIds.size,
         pendingGrading: pendingSubmissions.length, courses: myCourses.length, gradedThisWeek,
       },
-      todayClasses, pendingSubmissions: pendingSubmissions.slice(0, 6), myCourses, notices, recentActivities, weeklyActivity,
+      holiday, todayClasses, pendingSubmissions: pendingSubmissions.slice(0, 6), myCourses, notices, recentActivities, weeklyActivity,
     };
   });
 }

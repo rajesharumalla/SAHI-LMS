@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowUpRight, Download, History,
 } from 'lucide-react';
@@ -18,6 +17,8 @@ import { Badge } from '../../components/ui/Badge';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 const FILTERS: Array<{ id: 'all' | ActivityType; label: string }> = [
   { id: 'all', label: 'All activity' },
@@ -96,7 +97,7 @@ export default function StudentActivities() {
           return (
             <Card key={item.label} className="flex items-center gap-4 p-5">
               <div>
-                <p className="font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{item.value}</p>
+                <p className="font-display text-2xl font-semibold leading-none text-ink"><CountUp text={item.value} /></p>
                 <p className="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-300">{tr(item.label)}</p>
               </div>
             </Card>
@@ -145,7 +146,7 @@ export default function StudentActivities() {
             />
           </Card>
         ) : (
-          <div className="space-y-7">
+          <RefreshList items={grouped.flatMap(([, list]) => list)} className="space-y-7">
             {grouped.map(([day, items]) => (
               <section key={day} aria-label={tr('Activities on {0}', tr(day))}>
                 <div className="mb-3 flex items-center gap-3">
@@ -159,11 +160,8 @@ export default function StudentActivities() {
                       const meta = ACTIVITY_META[item.type] ?? ACTIVITY_META.announcement;
                       const Icon = meta.icon;
                       return (
-                        <motion.li
+                        <li
                           key={item.id}
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.28, delay: Math.min(idx * 0.03, 0.3) }}
                           className="relative flex gap-4 rounded-2xl px-2 py-4 transition hover:bg-slate-50 dark:hover:bg-slate-800/40 sm:gap-4 sm:px-3"
                         >
                           <div className="relative flex flex-col items-center">
@@ -174,20 +172,20 @@ export default function StudentActivities() {
                           </div>
                           <div className="min-w-0 flex-1 pt-0.5">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.title}</p>
+                              <p className="text-sm font-semibold text-ink">{item.title}</p>
                               <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">{tr(meta.label)}</span>
                             </div>
                             <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.description}</p>
                             <p className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-300" title={formatDateTime(item.timestamp)}>{timeAgo(item.timestamp)} · {formatDateTime(item.timestamp)}</p>
                           </div>
-                        </motion.li>
+                        </li>
                       );
                     })}
                   </ol>
                 </Card>
               </section>
             ))}
-          </div>
+          </RefreshList>
         )}
       </div>
 

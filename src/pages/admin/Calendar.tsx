@@ -1,5 +1,4 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, Palmtree, Plus, Trash2, X,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const EVENT_TYPES: EventType[] = ['exam', 'holiday', 'cultural', 'sports', 'meeting'];
@@ -205,7 +205,7 @@ export default function AdminCalendar() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
             </div>
           </Card>
         ))}
@@ -222,7 +222,7 @@ export default function AdminCalendar() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-2">
                 <button type="button" onClick={goPrev} aria-label={tr('Previous month')} className="focus-ring flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
-                <h2 className="min-w-[150px] text-center font-display text-lg font-semibold tracking-tight text-slate-900 dark:text-white sm:min-w-[180px] sm:text-xl" aria-live="polite">{monthLabel}</h2>
+                <h2 className="min-w-[150px] text-center font-display text-lg font-semibold tracking-tight text-ink sm:min-w-[180px] sm:text-xl" aria-live="polite">{monthLabel}</h2>
                 <button type="button" onClick={goNext} aria-label={tr('Next month')} className="focus-ring flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
                 <Button size="xs" variant="outline" onClick={goToday} className="ml-1">{tr('Today')}</Button>
               </div>
@@ -293,7 +293,7 @@ export default function AdminCalendar() {
               <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                 <div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Selected day')}</p>
-                  <h2 className="mt-0.5 font-display text-base font-semibold tracking-tight text-slate-900 dark:text-white">
+                  <h2 className="mt-0.5 font-display text-base font-semibold tracking-tight text-ink">
                     {formatDate(selectedDay)} <span className="text-xs font-medium text-slate-600 dark:text-slate-300">· {parseISODate(selectedDay).toLocaleDateString(dateLocale(), { weekday: 'long' })}</span>
                   </h2>
                 </div>
@@ -315,7 +315,7 @@ export default function AdminCalendar() {
                         <div className="flex items-start gap-3">
                           <span className={cn('mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', meta.chip)}><Icon className="h-4 w-4" aria-hidden="true" /></span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{ev.title}</p>
+                            <p className="text-sm font-semibold leading-snug text-ink">{ev.title}</p>
                             <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300"><MapPin className="h-3 w-3 shrink-0" aria-hidden="true" /> {ev.venue}</p>
                             {ev.endDate && ev.endDate !== ev.date && (
                               <p className="mt-0.5 text-xs font-medium text-brand-600 dark:text-brand-300">{formatDate(ev.date)} – {formatDate(ev.endDate)}</p>
@@ -338,7 +338,7 @@ export default function AdminCalendar() {
             <Card className="overflow-hidden">
               <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Upcoming events')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Upcoming events')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Next on the academic calendar')}</p>
                 </div>
               </div>

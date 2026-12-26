@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, Bus, CheckCircle2, Clock, Filter, MapPin, Phone, Plus, RefreshCw, Search, Settings2, Trash2,
   UserPlus, Users, Wrench, X,
@@ -27,6 +26,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 interface StopDraft { name: string; time: string; }
 
@@ -242,7 +243,7 @@ export default function AdminTransport() {
         <div className="flex items-center gap-3">
           <Avatar name={a.studentName} color={a.studentAvatarColor} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{a.studentName}</p>
+            <p className="truncate text-sm font-semibold text-ink">{a.studentName}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{a.rollNo} · {a.classSection}</p>
           </div>
         </div>
@@ -291,7 +292,7 @@ export default function AdminTransport() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
@@ -325,7 +326,7 @@ export default function AdminTransport() {
                 const pct = route.capacity > 0 ? Math.round((route.occupied / route.capacity) * 100) : 0;
                 const busy = busyRouteId === route.id;
                 return (
-                  <motion.article key={route.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}>
+                  <article key={route.id}>
                     <Card className={cn('flex h-full flex-col overflow-hidden', isMaintenance && 'opacity-95')}>
                       <div className={cn('relative flex items-start justify-between gap-3 px-5 py-4 text-slate-800 dark:text-white', isMaintenance ? 'paper paper-slate' : 'paper')}>
                         <div className="relative flex min-w-0 items-center gap-3">
@@ -348,7 +349,7 @@ export default function AdminTransport() {
                           </div>
                           <div className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/40 sm:px-4">
                             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Annual fee')}</p>
-                            <p className="mt-0.5 font-display text-lg font-semibold leading-tight text-slate-900 dark:text-white">{formatINR(route.fee)}</p>
+                            <p className="mt-0.5 font-display text-lg font-semibold leading-tight text-ink">{formatINR(route.fee)}</p>
                             <p className="text-xs text-slate-600 dark:text-slate-300">{tr('per student / year')}</p>
                           </div>
                         </div>
@@ -360,7 +361,7 @@ export default function AdminTransport() {
                             <span className={cn('font-semibold tabular-nums', full ? 'text-rose-600 dark:text-rose-400' : 'text-slate-600 dark:text-slate-300')}>{tr('{0} / {1} seats · {2}%', route.occupied, route.capacity, pct)}</span>
                           </div>
                           <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                            <motion.div initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} className={cn('h-full rounded-full', full ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500')} />
+                            <Fill value={pct} className={cn(full ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500')} />
                           </div>
                         </div>
 
@@ -396,7 +397,7 @@ export default function AdminTransport() {
                         </div>
                       </div>
                     </Card>
-                  </motion.article>
+                  </article>
                 );
               })}
             </div>
@@ -564,7 +565,7 @@ export default function AdminTransport() {
               {selectedRoute && (
                 <div className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{selectedRoute.name}</p>
+                    <p className="text-sm font-semibold text-ink">{selectedRoute.name}</p>
                     <Badge variant="indigo">{selectedRoute.busNumber}</Badge>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1.5">

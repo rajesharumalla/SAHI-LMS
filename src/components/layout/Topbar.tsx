@@ -1,12 +1,13 @@
 import { BackgroundMotionButton } from '../ui/BackgroundMotionButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Bell, BookOpen, CheckCheck, ChevronDown, ClipboardList, Languages, Loader2, LogOut, Menu, Moon, Search,
   Sun, UserCog, UserRoundCheck, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useDataVersion } from '../../hooks/useDataVersion';
 import { listNotices, getReadNoticeIds, markAllNoticesRead, markNoticeRead } from '../../services/noticeService';
 import { getStudentCourses, listCourses } from '../../services/courseService';
 import { listAssignments } from '../../services/assignmentService';
@@ -18,6 +19,9 @@ import { NOTICE_CATEGORY_META } from '../../lib/noticeMeta';
 import { Avatar } from '../ui/Avatar';
 import { Modal } from '../ui/Modal';
 import { tr } from '../../lib/tr';
+import { popover } from '../../lib/motion';
+import { LogoMark } from '../ui/Logo';
+import { homeForRole } from '../../lib/navigation';
 
 interface SearchResult {
   id: string;
@@ -58,6 +62,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const dataVersion = useDataVersion();
   useEffect(() => {
     const q = query.trim();
     if (!user || q.length < 2) {
@@ -132,7 +137,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
       }
     }, 260);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [query, user]);
+  }, [query, user, dataVersion]);
 
   /* ------------------------------ Notifications --------------------------- */
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -154,7 +159,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
     }
   }, [user, audience]);
 
-  useEffect(() => { refreshNotices(); }, [refreshNotices, location.pathname]);
+  useEffect(() => { refreshNotices(); }, [refreshNotices, location.pathname, dataVersion]);
 
   const unread = useMemo(() => notices.filter((n) => !readIds.includes(n.id)).length, [notices, readIds]);
 
@@ -239,6 +244,9 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
+        <Link to={homeForRole(user?.role ?? 'student')} className="focus-ring mr-1 shrink-0 rounded-lg max-[359px]:hidden lg:hidden">
+          <LogoMark className="h-8 w-8" /><span className="sr-only">{tr('SAHI LMS home')}</span>
+        </Link>
 
         {/* Search */}
         <div ref={searchRef} role="search" aria-label={tr('Portal search')} className="relative min-w-0 flex-1 sm:max-w-xl">
@@ -284,9 +292,8 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
             {searchExpanded && (
               <motion.div
                 id="global-search-results" role="region" aria-label={tr('Search results')}
-                initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                transition={{ duration: 0.15 }}
-                className="sheet rounded-2xl border absolute left-0 top-[calc(100%+8px)] z-50 max-h-[min(420px,70dvh)] w-[min(22rem,calc(100vw-4.5rem))] overflow-y-auto p-2 shadow-card-hover sm:w-full sm:min-w-[300px]"
+                {...popover}
+                className="sheet origin-top-left rounded-2xl border absolute left-0 top-[calc(100%+8px)] z-50 max-h-[min(420px,70dvh)] w-[min(22rem,calc(100vw-4.5rem))] overflow-y-auto p-2 shadow-card-hover sm:w-full sm:min-w-[300px]"
               >
                 {searching && results.length === 0 ? (
                   <div role="status" className="flex items-center gap-2 px-3 py-5 text-sm text-slate-600 dark:text-slate-300"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{' '}{tr('Searching…')}</div>
@@ -360,13 +367,12 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
               {notifOpen && (
                 <motion.div
                   id="notification-panel" role="region" aria-label={tr('Notifications')}
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  transition={{ duration: 0.16 }}
-                  className="sheet rounded-2xl border absolute left-3 right-3 top-full z-50 overflow-hidden shadow-card-hover sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px]"
+                  {...popover}
+                  className="sheet origin-top-right rounded-2xl border absolute left-3 right-3 top-full z-50 overflow-hidden shadow-card-hover sm:left-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[340px]"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Notifications')}</h3>
+                      <h3 className="text-sm font-semibold text-ink">{tr('Notifications')}</h3>
                       {unread > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">{tr('{0} new', unread)}</span>}
                     </div>
                     {unread > 0 && (
@@ -420,7 +426,7 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
               <span className="sr-only">{tr('Account menu,')}{' '}</span>
               <Avatar name={user.name} color={user.avatarColor} size="sm" />
               <span className="hidden min-w-0 text-left md:block">
-                <span className="block max-w-[220px] truncate text-sm font-semibold leading-tight text-slate-900 dark:text-white">{user.name}</span>
+                <span className="block max-w-[220px] truncate text-sm font-semibold leading-tight text-ink">{user.name}</span>
                 <span className="block max-w-[220px] truncate text-xs leading-tight text-slate-500 dark:text-slate-300">{user.role === 'admin' ? tr('Administrator') : user.role === 'teacher' ? tr('Faculty') : user.subtitle.split(' · ').slice(0, 2).join(' · ')}</span>
               </span>
               <ChevronDown className={cn('hidden h-4 w-4 text-slate-500 dark:text-slate-400 transition-transform md:block', userOpen && 'rotate-180')} aria-hidden="true" />
@@ -429,14 +435,13 @@ export function Topbar({ onMenuClick, mobileOpen }: { onMenuClick: () => void; m
               {userOpen && (
                 <motion.div
                   id="account-panel" role="group" aria-label={tr('Account actions')}
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.97 }}
-                  transition={{ duration: 0.16 }}
-                  className="sheet rounded-2xl border absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden p-2 shadow-card-hover"
+                  {...popover}
+                  className="sheet origin-top-right rounded-2xl border absolute right-0 top-[calc(100%+10px)] z-50 w-64 overflow-hidden p-2 shadow-card-hover"
                 >
                   <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-slate-800/60">
                     <Avatar name={user.name} color={user.avatarColor} size="md" />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{user.name}</p>
+                      <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
                       <p className="truncate text-xs text-slate-500 dark:text-slate-300">{user.email}</p>
                     </div>
                   </div>

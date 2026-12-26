@@ -22,6 +22,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import type { Payment } from '../../types';
 import { tr } from '../../lib/tr';
+import { EASE } from '../../lib/motion';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const INVOICE_STATUS: Record<InvoiceStatus, { label: string; variant: BadgeVariant; bar: string; text: string }> = {
   paid: { label: 'Paid', variant: 'emerald', bar: 'bg-emerald-500', text: 'text-emerald-700 dark:text-emerald-400' },
@@ -46,7 +48,8 @@ export default function StudentFees() {
   const { data, loading, error, refetch, setData } = useApi<StudentFeeData>(() => getStudentFees(studentId), [studentId]);
 
   // Payment modal state
-  const [target, setTarget] = useState<FeeInvoice | null>(null);
+  const [targetHeld, setTarget] = useState<FeeInvoice | null>(null);
+  const target = targetHeld && (data?.invoices.find((i) => i.id === targetHeld.id) ?? targetHeld);
   const [amountInput, setAmountInput] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('UPI');
   const [amountError, setAmountError] = useState('');
@@ -167,7 +170,7 @@ export default function StudentFees() {
     },
     {
       key: 'amount', header: tr('Amount'), align: 'right',
-      render: (p) => <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{formatINR(p.amount)}</span>,
+      render: (p) => <span className="font-semibold tabular-nums text-ink">{formatINR(p.amount)}</span>,
     },
     {
       key: 'status', header: t('status'), align: 'center',
@@ -201,8 +204,7 @@ export default function StudentFees() {
 
       {/* Summary hero + cards */}
       <div className="grid gap-5 xl:grid-cols-12">
-        <motion.section
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+        <section
           className="relative isolate overflow-hidden rounded-2xl paper p-6 text-slate-800 dark:text-white sm:p-7 xl:col-span-5 xl:self-start"
           aria-labelledby="fee-summary-title"
         >
@@ -225,11 +227,11 @@ export default function StudentFees() {
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-white/75 dark:bg-white/10 px-4 py-3">
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Paid')}</p>
-                <p className="mt-1 font-display text-xl font-semibold leading-none">{formatINR(summary.paid)}</p>
+                <p className="mt-1 font-display text-xl font-semibold leading-none"><CountUp text={formatINR(summary.paid)} /></p>
               </div>
               <div className={cn('rounded-2xl px-4 py-3', summary.due > 0 ? 'bg-saffron-100 dark:bg-saffron-500/25' : 'bg-emerald-100 dark:bg-emerald-500/25')}>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{summary.due > 0 ? tr('Outstanding due') : tr('Outstanding')}</p>
-                <p className="mt-1 font-display text-xl font-semibold leading-none">{summary.due > 0 ? formatINR(summary.due) : '₹0'}</p>
+                <p className="mt-1 font-display text-xl font-semibold leading-none"><CountUp text={summary.due > 0 ? formatINR(summary.due) : '₹0'} /></p>
               </div>
             </div>
           </div>
@@ -243,7 +245,7 @@ export default function StudentFees() {
               </p>
             </div>
           )}
-        </motion.section>
+        </section>
 
         {/* Invoice list */}
         <div className="space-y-5 xl:col-span-7">
@@ -260,7 +262,7 @@ export default function StudentFees() {
                     <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                     <span className={cn('flex h-8 w-8 items-center justify-center rounded-xl', s.tile)}><Icon className="h-4 w-4" aria-hidden="true" /></span>
                   </div>
-                  <p className="mt-2 font-display text-[22px] font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-2 font-display text-[22px] font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                   <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-300">{tr(s.hint)}</p>
                 </Card>
               );
@@ -271,7 +273,7 @@ export default function StudentFees() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Fee invoices')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Fee invoices')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Term-wise breakup of your fees and payment status')}</p>
                 </div>
               </div>
@@ -290,7 +292,7 @@ export default function StudentFees() {
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{inv.title}</h3>
+                          <h3 className="text-sm font-semibold text-ink">{inv.title}</h3>
                           <Badge variant={meta.variant} dot>{tr(meta.label)}</Badge>
                         </div>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500 dark:text-slate-300">
@@ -301,7 +303,7 @@ export default function StudentFees() {
                       </div>
                       <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end sm:gap-2">
                         <div className="text-right">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{formatINR(inv.amount)}</p>
+                          <p className="text-sm font-semibold text-ink">{formatINR(inv.amount)}</p>
                           {bal > 0 && <p className="text-xs font-medium text-rose-600 dark:text-rose-400">{tr('{0} due', formatINR(bal))}</p>}
                         </div>
                       </div>
@@ -331,7 +333,7 @@ export default function StudentFees() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
           <div className="flex items-center gap-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Payment history')}</h2>
+              <h2 className="text-base font-semibold text-ink">{tr('Payment history')}</h2>
               <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} successful transaction{1} · download a mock PDF receipt for any payment', payments.length, payments.length === 1 ? '' : 's')}</p>
             </div>
           </div>
@@ -380,13 +382,13 @@ export default function StudentFees() {
         {result ? (
           <div className="text-center">
             <motion.span
-              initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 280, damping: 16 }}
+              initial={{ scale: 0.88, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.32, ease: EASE, delay: 0.08 }}
               className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15"
             >
               <CheckCircle2 className="h-10 w-10" aria-hidden="true" />
             </motion.span>
-            <p className="mt-4 font-display text-2xl font-semibold text-slate-900 dark:text-white">{tr('{0} paid', formatINR(result.payment.amount))}</p>
+            <p className="mt-4 font-display text-2xl font-semibold text-ink">{tr('{0} paid', formatINR(result.payment.amount))}</p>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{tr('towards {0} via {1}', result.payment.invoiceTitle, tr(result.payment.method))}</p>
             <dl className="mt-5 space-y-2 rounded-2xl bg-slate-50 p-4 text-left text-xs dark:bg-slate-800/60">
               {[
@@ -412,7 +414,7 @@ export default function StudentFees() {
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
                 <div>
                   <dt className="text-slate-600 dark:text-slate-300">{tr('Invoice amount')}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">{formatINR(target.amount)}</dd>
+                  <dd className="mt-0.5 text-sm font-semibold text-ink">{formatINR(target.amount)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-600 dark:text-slate-300">{tr('Already paid')}</dt>
@@ -424,7 +426,7 @@ export default function StudentFees() {
                 </div>
                 <div>
                   <dt className="text-slate-600 dark:text-slate-300">{tr('Due date')}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">{formatDate(target.dueDate)}</dd>
+                  <dd className="mt-0.5 text-sm font-semibold text-ink">{formatDate(target.dueDate)}</dd>
                 </div>
               </dl>
             </div>

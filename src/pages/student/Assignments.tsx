@@ -24,6 +24,7 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, useLanguage } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type ViewMode = 'kanban' | 'table';
 type StatusFilter = 'all' | AssignmentStatus;
@@ -103,7 +104,7 @@ export default function StudentAssignments() {
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{a.title}</p>
+              <p className="truncate text-sm font-semibold text-ink">{a.title}</p>
               <p className="truncate text-xs text-slate-500 dark:text-slate-300">{a.courseTitle} · {a.teacherName}</p>
             </div>
           </div>
@@ -129,7 +130,7 @@ export default function StudentAssignments() {
     {
       key: 'score', header: tr('Score'),
       render: (a) => a.status === 'graded' && a.grade
-        ? <span className="text-sm font-semibold text-slate-900 dark:text-white">{a.grade.marksObtained}<span className="font-medium text-slate-600 dark:text-slate-300"> / {a.maxMarks}</span></span>
+        ? <span className="text-sm font-semibold text-ink">{a.grade.marksObtained}<span className="font-medium text-slate-600 dark:text-slate-300"> / {a.maxMarks}</span></span>
         : a.status === 'submitted'
           ? <span className="text-xs font-medium text-sky-600 dark:text-sky-300">{tr('Awaiting grade')}</span>
           : <span className="text-xs text-slate-500 dark:text-slate-300">—</span>,
@@ -198,7 +199,7 @@ export default function StudentAssignments() {
               <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div>
                   <p className="text-sm font-medium text-slate-500 dark:text-slate-300">{tr(meta.label)}</p>
-                  <p className="mt-2 font-display text-[28px] font-semibold leading-none text-slate-900 dark:text-white">{stats ? stats[status] : '—'}</p>
+                  <p className="mt-2 font-display text-[28px] font-semibold leading-none text-ink"><CountUp text={stats ? stats[status] : '—'} /></p>
                 </div>
                 <span className={cn('icon-tile h-8 w-8 sm:h-11 sm:w-11', meta.soft)}><Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" /></span>
               </div>

@@ -4,14 +4,14 @@ import { useApp } from '../../context/AppContext';
 import { tr } from '../../lib/i18n';
 import { cn } from '../../lib/utils';
 
-/** Pauses or resumes the moving page background. Stays off when the device asks for reduced motion. `row` spells the label out in full. */
+/** Pauses or resumes the moving page background and the drifting cards on the home page. Stays off when the device asks for reduced motion. `row` always shows the label. */
 export function BackgroundMotionButton({ className, row = false }: { className?: string; row?: boolean }) {
   const { backgroundMotion, toggleBackgroundMotion } = useApp();
   const reduced = useReducedMotion();
   const on = backgroundMotion && !reduced;
-  const label = on ? tr('Background motion on') : tr('Background motion off');
+  const label = on ? tr('Motion on: background and moving cards') : tr('Motion off: background and moving cards');
   const title = reduced
-    ? tr('Background motion is off because your device asks for less motion')
+    ? tr('Motion is off because your device asks for less motion')
     : label;
   return (
     <button
@@ -23,9 +23,7 @@ export function BackgroundMotionButton({ className, row = false }: { className?:
         <Waves className="h-[18px] w-[18px]" aria-hidden="true" />
         {!on && <span className="absolute left-1/2 top-1/2 h-[1.6px] w-[22px] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-current" aria-hidden="true" />}
       </span>
-      {row
-        ? <span>{label}</span>
-        : <span className="hidden xl:inline">{on ? tr('Motion on') : tr('Motion off')}</span>}
+      <span className={row ? undefined : 'hidden xl:inline'}>{on ? tr('Motion on') : tr('Motion off')}</span>
     </button>
   );
 }

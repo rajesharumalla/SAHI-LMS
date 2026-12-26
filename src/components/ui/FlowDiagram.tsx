@@ -338,7 +338,7 @@ export function FlowDiagram({
       >
         {!stacked && columns?.map((c, i) => (
           <li key={`head-${c.title}`} className="text-sm" style={{ gridColumn: i + 1, gridRow: 1 }}>
-            <span className="block font-medium text-slate-900 dark:text-white">{c.title}</span>
+            <span className="block font-medium text-ink">{c.title}</span>
             {c.meta && <span className="block text-xs text-slate-600 dark:text-slate-300">{c.meta}</span>}
           </li>
         ))}
@@ -354,7 +354,7 @@ export function FlowDiagram({
           return [
             heading && (
               <li key={`head-${n.col}`} className="relative z-10 bg-[#fcfdff] py-1 text-sm dark:bg-slate-900">
-                <span className="font-medium text-slate-900 dark:text-white">{heading.title}</span>
+                <span className="font-medium text-ink">{heading.title}</span>
                 {heading.meta && <span className="ml-2 text-xs text-slate-600 dark:text-slate-300">{heading.meta}</span>}
               </li>
             ),
@@ -384,10 +384,10 @@ export function FlowDiagram({
                 <StateMark state={look} icon={n.icon} plain={waiting && play?.countFrom === undefined} draw={arrives >= 0 && !waiting && play?.mode === 'journey'} />
                 <span className="min-w-0 flex-1">
                   {n.kicker && <span className="block text-xs text-slate-600 dark:text-slate-300">{n.kicker}</span>}
-                  {n.count !== undefined && <span className={cn('block text-2xl font-semibold leading-none tabular-nums text-slate-900 dark:text-white', reveal)}>
+                  {n.count !== undefined && <span className={cn('block text-2xl font-semibold leading-none tabular-nums text-ink', reveal)}>
                     {before === undefined ? n.count : <Tally value={moved ? n.count : before} start={before} final={String(n.count)} />}
                   </span>}
-                  <span className={cn('block text-sm font-medium leading-snug text-slate-900 dark:text-white', n.count !== undefined && 'mt-1.5')}>{n.title}</span>
+                  <span className={cn('block text-sm font-medium leading-snug text-ink', n.count !== undefined && 'mt-1.5')}>{n.title}</span>
                   {n.meta && <span className={cn('mt-0.5 block text-xs leading-snug text-slate-600 dark:text-slate-300', reveal)}>
                     {n.metaCount && arrives >= 0 ? <Tally value={waiting ? 0 : n.metaCount.value} start={phase === null ? n.metaCount.value : 0} text={n.metaCount.text} final={n.meta} /> : n.meta}
                   </span>}

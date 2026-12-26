@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
   Award, BarChart3, CalendarClock, CalendarDays, CheckCircle2, ClipboardList, Download, FileText,
@@ -24,6 +23,10 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import type { GradeCardRow } from '../../services/examService';
 import { tr } from '../../lib/tr';
+import { ChartArea } from '../../components/ui/ChartArea';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { Logo } from '../../components/ui/Logo';
 
 type TabId = 'performance' | 'gradecards' | 'schedule';
 
@@ -119,7 +122,7 @@ export default function StudentExams() {
   const gradeColumns: Array<Column<GradeCardRow>> = [
     {
       key: 'subject', header: tr('Subject'),
-      render: (r) => <span className="font-semibold text-slate-900 dark:text-white">{r.subject}</span>,
+      render: (r) => <span className="font-semibold text-ink">{r.subject}</span>,
     },
     {
       key: 'marks', header: tr('Marks obtained'),
@@ -171,25 +174,24 @@ export default function StudentExams() {
       {/* Summary cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* GPA hero */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+        <div
           className="relative overflow-hidden rounded-2xl paper p-5 text-slate-800 dark:text-white"
         >
           <div className="relative flex items-start justify-between">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall GPA')}</p>
-              <p className="mt-2 font-display text-[38px] font-semibold leading-none">{results.results.length ? results.overallGpa.toFixed(1) : '—'}<span className="ml-1 text-base font-medium text-slate-600 dark:text-slate-300">/ 10</span></p>
+              <p className="mt-2 font-display text-[38px] font-semibold leading-none"><CountUp text={results.results.length ? results.overallGpa.toFixed(1) : '—'} /><span className="ml-1 text-base font-medium text-slate-600 dark:text-slate-300">/ 10</span></p>
             </div>
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/75 dark:bg-white/10"><GraduationCap className="h-5 w-5" aria-hidden="true" /></span>
           </div>
           <p className="relative mt-3 inline-flex items-center gap-1.5 rounded-lg bg-white/75 dark:bg-white/10 px-3 py-1 text-xs font-semibold">
             <Medal className="h-3.5 w-3.5 text-saffron-700 dark:text-saffron-200" aria-hidden="true" />{' '}{tr('Grade {0} · {1} term{2} evaluated', results.results.length ? results.grade : '—', results.gradeCards.length, results.gradeCards.length === 1 ? '' : 's')}</p>
-        </motion.div>
+        </div>
 
         <Card className="flex items-center gap-4 p-5">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall percentage')}</p>
-            <p className="mt-1 font-display text-[26px] font-semibold leading-none text-slate-900 dark:text-white">{results.results.length ? `${results.percentage}%` : '—'}</p>
+            <p className="mt-1 font-display text-[26px] font-semibold leading-none text-ink"><CountUp text={results.results.length ? `${results.percentage}%` : '—'} /></p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{tr('Across {0} test{1} this year', results.results.length, results.results.length === 1 ? '' : 's')}</p>
           </div>
         </Card>
@@ -197,7 +199,7 @@ export default function StudentExams() {
         <Card className="flex items-center gap-4 p-5">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Best subject')}</p>
-            <p className="mt-1 break-words font-display text-xl font-semibold leading-tight text-slate-900 dark:text-white">{results.bestSubject?.subject ?? '—'}</p>
+            <p className="mt-1 break-words font-display text-xl font-semibold leading-tight text-ink">{results.bestSubject?.subject ?? '—'}</p>
             <p className="mt-1 flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
               <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('GPA {0} / 10', results.bestSubject?.gpa.toFixed(1) ?? '—')}</p>
           </div>
@@ -208,14 +210,14 @@ export default function StudentExams() {
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Next exam')}</p>
             {nextExam ? (
               <>
-                <p className="mt-1 break-words font-display text-base font-semibold leading-tight text-slate-900 dark:text-white">{nextExam.title}</p>
+                <p className="mt-1 break-words font-display text-base font-semibold leading-tight text-ink">{nextExam.title}</p>
                 <p className="mt-1 text-xs font-medium text-sky-700 dark:text-sky-300">
                   {daysUntil(nextExam.date) === 0 ? tr('Today') : tr('In {0} day{1}', daysUntil(nextExam.date), daysUntil(nextExam.date) === 1 ? '' : 's')} · {examDateLabel(nextExam.date)}
                 </p>
               </>
             ) : (
               <>
-                <p className="mt-1 font-display text-base font-semibold text-slate-900 dark:text-white">{tr('No exams scheduled')}</p>
+                <p className="mt-1 font-display text-base font-semibold text-ink">{tr('No exams scheduled')}</p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{tr('Check back after your school publishes the datesheet.')}</p>
               </>
             )}
@@ -250,23 +252,23 @@ export default function StudentExams() {
                 <Card className="p-6 xl:col-span-7">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Subject-wise GPA')}</h2>
+                      <h2 className="text-base font-semibold text-ink">{tr('Subject-wise GPA')}</h2>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr('Average of all tests per subject, out of 10')}</p>
                     </div>
                     <Badge variant="indigo">{tr('{0} subjects', results.subjectGpa.length)}</Badge>
                   </div>
                   <div className="mt-5 h-[290px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ChartArea name="student-exams-1" width="100%" height="100%">
                       <BarChart data={subjectChartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }} barCategoryGap="26%">
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                         <XAxis dataKey="subject" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} interval={0} tickFormatter={(v: string) => (v.length > 10 ? `${v.slice(0, 9)}…` : v)} />
                         <YAxis domain={[0, 10]} ticks={[0, 2, 4, 6, 8, 10]} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                         <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(value) => `${Number(value).toFixed(1)} GPA`} />} />
-                        <Bar dataKey="gpa" name={tr('GPA')} radius={[8, 8, 0, 0]} maxBarSize={44}>
+                        <Bar isAnimationActive={false} dataKey="gpa" name={tr('GPA')} radius={[8, 8, 0, 0]} maxBarSize={44}>
                           {subjectChartData.map((_, i) => <Cell key={i} fill={SUBJECT_COLORS[i % SUBJECT_COLORS.length]} />)}
                         </Bar>
                       </BarChart>
-                    </ResponsiveContainer>
+                    </ChartArea>
                   </div>
                 </Card>
 
@@ -274,7 +276,7 @@ export default function StudentExams() {
                 <Card className="p-6 xl:col-span-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Term-wise progress')}</h2>
+                      <h2 className="text-base font-semibold text-ink">{tr('Term-wise progress')}</h2>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr('Overall percentage across each assessment term')}</p>
                     </div>
                     {trendData.length >= 2 && (
@@ -284,7 +286,7 @@ export default function StudentExams() {
                     )}
                   </div>
                   <div className="mt-5 h-[200px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ChartArea name="student-exams-2" width="100%" height="100%">
                       <AreaChart data={trendData} margin={{ top: 8, right: 8, left: -22, bottom: 0 }}>
                         <defs>
                           <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
@@ -296,19 +298,19 @@ export default function StudentExams() {
                         <XAxis dataKey="term" tickFormatter={(v: string) => tr(v)} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                         <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
                         <Tooltip content={<ChartTooltip formatter={(value) => `${value}%`} />} />
-                        <Area type="monotone" dataKey="percentage" name={tr('Percentage')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#trendFill)" dot={{ r: 4, fill: 'var(--chart-accent)', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
+                        <Area isAnimationActive={false} type="monotone" dataKey="percentage" name={tr('Percentage')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#trendFill)" dot={{ r: 4, fill: 'var(--chart-accent)', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 6 }} />
                       </AreaChart>
-                    </ResponsiveContainer>
+                    </ChartArea>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-3">
                     <div className="rounded-2xl bg-emerald-50 px-4 py-3 dark:bg-emerald-500/10">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Trophy className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Strength')}</p>
-                      <p className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-white">{results.bestSubject?.subject ?? '—'}</p>
+                      <p className="mt-1 break-words text-sm font-semibold text-ink">{results.bestSubject?.subject ?? '—'}</p>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{tr('GPA {0} · keep it up', results.bestSubject?.gpa.toFixed(1) ?? '—')}</p>
                     </div>
                     <div className="rounded-2xl bg-orange-50 px-4 py-3 dark:bg-orange-500/10">
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-saffron-700 dark:text-orange-300"><Target className="h-3.5 w-3.5" aria-hidden="true" />{' '}{tr('Focus area')}</p>
-                      <p className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-white">{results.focusSubject?.subject ?? '—'}</p>
+                      <p className="mt-1 break-words text-sm font-semibold text-ink">{results.focusSubject?.subject ?? '—'}</p>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{tr('GPA {0} · practise more', results.focusSubject?.gpa.toFixed(1) ?? '—')}</p>
                     </div>
                   </div>
@@ -319,7 +321,7 @@ export default function StudentExams() {
               <Card className="p-6">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Subject breakdown')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Subject breakdown')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('How you’re doing in each subject and which way your scores are moving')}</p>
                   </div>
                 </div>
@@ -330,9 +332,8 @@ export default function StudentExams() {
                     const Icon = courseIconFor(s.icon);
                     const up = (s.trend ?? 0) >= 0;
                     return (
-                      <motion.div
+                      <div
                         key={s.subject}
-                        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}
                         className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-900/40"
                       >
                         <div className="flex items-center gap-3">
@@ -340,25 +341,22 @@ export default function StudentExams() {
                             <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{s.subject}</p>
+                            <p className="break-words text-sm font-semibold text-ink">{s.subject}</p>
                             <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} · {1}% average', tr(tone.label), pct)}</p>
                           </div>
                           <div className="text-right">
-                            <p className={cn('font-display text-xl font-semibold leading-none', tone.text)}>{s.gpa.toFixed(1)}</p>
+                            <p className={cn('font-display text-xl font-semibold leading-none', tone.text)}><CountUp text={s.gpa.toFixed(1)} /></p>
                             <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('GPA')}</p>
                           </div>
                         </div>
                         <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                          <motion.div
-                            initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.7, delay: 0.15 + i * 0.05 }}
-                            className={cn('h-full rounded-full', tone.bar)}
-                          />
+                          <Fill value={pct} className={cn(tone.bar)} />
                         </div>
                         <p className={cn('mt-3 inline-flex items-center gap-1 text-xs font-semibold', up ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400')}>
                           {up ? <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> : <TrendingDown className="h-3.5 w-3.5" aria-hidden="true" />}
                           {s.trend === null ? tr('Trend appears after two terms') : tr('{0}{1} GPA vs Unit Test 1', up ? '+' : '', s.trend.toFixed(1))}
                         </p>
-                      </motion.div>
+                      </div>
                     );
                   })}
                 </div>
@@ -369,7 +367,7 @@ export default function StudentExams() {
                 <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
                   <div className="flex items-center gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('All test results')}</h2>
+                      <h2 className="text-base font-semibold text-ink">{tr('All test results')}</h2>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} assessments across Unit Test 1, Mid Term and Unit Test 2', results.results.length)}</p>
                     </div>
                   </div>
@@ -382,13 +380,13 @@ export default function StudentExams() {
                       <div key={r.id} className="rounded-2xl border border-slate-100 p-4 dark:border-slate-800">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{r.subject}</p>
+                            <p className="break-words text-sm font-semibold text-ink">{r.subject}</p>
                             <p className="text-xs text-slate-600 dark:text-slate-300">{tr(r.term)} · {formatDate(r.examDate)}</p>
                           </div>
                           <span className={cn('rounded-lg px-2 py-1 text-xs font-semibold', tone.bg, tone.text)}>{pct}%</span>
                         </div>
                         <p className="mt-3 text-xs text-slate-600 dark:text-slate-300">
-                          <span className="font-semibold text-slate-900 dark:text-white">{r.marksObtained}/{r.maxMarks}</span>{' '}{tr('marks · {0}', r.remark || tone.label)}</p>
+                          <span className="font-semibold text-ink">{r.marksObtained}/{r.maxMarks}</span>{' '}{tr('marks · {0}', r.remark || tone.label)}</p>
                       </div>
                     );
                   })}
@@ -435,13 +433,14 @@ export default function StudentExams() {
                   <div className="relative overflow-hidden paper px-5 py-5 text-slate-800 dark:text-white sm:px-6">
                     <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('SAHI LMS · Statement of Marks')}</p>
+                        <Logo />
+                        <p className="mt-3 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Statement of marks')}</p>
                         <h2 className="mt-1 font-display text-xl font-semibold tracking-tight sm:text-2xl">{tr('{0} Grade Card', tr(activeCard.term))}</h2>
                         <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{user?.name} · {user?.identifier} · {user?.subtitle}</p>
                       </div>
                       <div className="flex items-center gap-3">
                         <div className="rounded-2xl bg-white/75 dark:bg-white/10 px-4 py-2 text-center">
-                          <p className="font-display text-2xl font-semibold leading-none">{activeCard.percentage}%</p>
+                          <p className="font-display text-2xl font-semibold leading-none"><CountUp text={`${activeCard.percentage}%`} /></p>
                           <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Aggregate')}</p>
                         </div>
                         <div className="rounded-2xl bg-white/75 dark:bg-white/10 px-4 py-2 text-center">
@@ -464,9 +463,9 @@ export default function StudentExams() {
 
                   <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/40 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-                      <p className="text-slate-500 dark:text-slate-300">{tr('Total marks:')}{' '}<span className="font-semibold text-slate-900 dark:text-white">{activeCard.totalMarks} / {activeCard.maxMarks}</span></p>
-                      <p className="text-slate-500 dark:text-slate-300">{tr('Percentage:')}{' '}<span className="font-semibold text-slate-900 dark:text-white">{activeCard.percentage}%</span></p>
-                      <p className="text-slate-500 dark:text-slate-300">{tr('Overall grade:')}{' '}<span className="font-semibold text-slate-900 dark:text-white">{activeCard.grade}</span></p>
+                      <p className="text-slate-500 dark:text-slate-300">{tr('Total marks:')}{' '}<span className="font-semibold text-ink">{activeCard.totalMarks} / {activeCard.maxMarks}</span></p>
+                      <p className="text-slate-500 dark:text-slate-300">{tr('Percentage:')}{' '}<span className="font-semibold text-ink">{activeCard.percentage}%</span></p>
+                      <p className="text-slate-500 dark:text-slate-300">{tr('Overall grade:')}{' '}<span className="font-semibold text-ink">{activeCard.grade}</span></p>
                     </div>
                     <Button size="sm" variant="outline" icon={Download} onClick={downloadReportCard}>{tr('Download PDF')}</Button>
                   </div>
@@ -484,7 +483,7 @@ export default function StudentExams() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Upcoming examinations')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Upcoming examinations')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Datesheet for your enrolled courses · arrive 15 minutes early')}</p>
                 </div>
               </div>
@@ -499,9 +498,8 @@ export default function StudentExams() {
                   const d = parseDate(exam.date);
                   const Icon = courseIconFor(exam.courseIcon);
                   return (
-                    <motion.li
+                    <li
                       key={exam.id}
-                      initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}
                       className="flex flex-col gap-4 px-5 py-4 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/30 sm:flex-row sm:items-center sm:px-6"
                     >
                       {/* Date block */}
@@ -514,7 +512,7 @@ export default function StudentExams() {
                       {/* Info */}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{exam.title}</h3>
+                          <h3 className="text-sm font-semibold text-ink">{exam.title}</h3>
                           <Badge variant="indigo">{tr(exam.type)}</Badge>
                           {days === 0 && <Badge variant="rose" dot>{tr('Today')}</Badge>}
                           {days > 0 && days <= 3 && <Badge variant="amber" dot>{tr('In {0} day{1}', days, days === 1 ? '' : 's')}</Badge>}
@@ -534,7 +532,7 @@ export default function StudentExams() {
                         </p>
                         <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-300">{tr('by {0}', exam.teacherName)}</p>
                       </div>
-                    </motion.li>
+                    </li>
                   );
                 })}
               </ol>
@@ -545,7 +543,7 @@ export default function StudentExams() {
             <Card className="overflow-hidden">
               <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Completed examinations')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Completed examinations')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Past papers, results appear on your grade card once published')}</p>
                 </div>
               </div>

@@ -1,7 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from '../lib/motion';
 import type { AuthUser, Role } from '../types';
 import { login as loginRequest, loginWithDemoAccount, restoreSession } from '../services/authService';
-import { loadLanguage, setActiveLanguage, translate, type Language } from '../lib/i18n';
+import { subscribeToChanges, subscribeToSaveProblems } from '../services/liveData';
+import { isTemporary } from '../services/mockDb';
+import { loadLanguage, setActiveLanguage, tr, translate, type Language } from '../lib/i18n';
 
 export type Theme = 'light' | 'dark';
 export type ToastVariant = 'success' | 'error' | 'info' | 'warning';
@@ -56,15 +60,24 @@ function readUserFrom(storage: () => Storage): AuthUser | null {
   return null;
 }
 
-function persistUser(user: AuthUser | null, remember: boolean) {
+/**
+ * Each tab keeps its own signed-in account, so an admin and a student can be open side by side.
+ * "Remember me" also saves the account for tabs opened later.
+ */
+function persistUser(user: AuthUser | null, remember: boolean, previous: AuthUser | null) {
   try {
     if (user && remember) localStorage.setItem(USER_KEY, JSON.stringify(user));
-    else localStorage.removeItem(USER_KEY);
+    else if (isRemembered(user ?? previous)) localStorage.removeItem(USER_KEY);
   } catch { /* Browser storage can be unavailable. */ }
   try {
-    if (user && !remember) sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (user) sessionStorage.setItem(USER_KEY, JSON.stringify(user));
     else sessionStorage.removeItem(USER_KEY);
   } catch { /* The active session stays in memory. */ }
+}
+
+function isRemembered(user: AuthUser | null): boolean {
+  const saved = readUserFrom(() => localStorage);
+  return Boolean(user && saved && saved.id === user.id && saved.role === user.role);
 }
 
 function readInitialMotion(): boolean {
@@ -93,7 +106,8 @@ function readInitialLanguage(): Language {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => readStoredUser());
-  const rememberUser = useRef(!readUserFrom(() => sessionStorage));
+  const userRef = useRef(user);
+  userRef.current = user;
   const [theme, setTheme] = useState<Theme>(() => readInitialTheme());
   const [backgroundMotion, setBackgroundMotion] = useState<boolean>(() => readInitialMotion());
   const [language, setLanguageState] = useState<Language>(() => readInitialLanguage());
@@ -130,7 +144,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((title: string, options?: { description?: string; variant?: ToastVariant }) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     const item: ToastItem = { id, title, description: options?.description, variant: options?.variant ?? 'success' };
-    setToasts((prev) => [...prev.slice(-3), item]);
+    // The same problem reported by the page and by the save itself is shown once.
+    setToasts((prev) => [...prev.filter((shown) => item.variant !== 'error' || !item.description || shown.description !== item.description).slice(-3), item]);
     timers.current[id] = window.setTimeout(() => dismissToast(id), 4500);
   }, [dismissToast]);
 
@@ -139,9 +154,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startSession = useCallback((authUser: AuthUser, remember: boolean) => {
-    rememberUser.current = remember;
+    persistUser(authUser, remember, userRef.current);
     setUser(authUser);
-    persistUser(authUser, remember);
     return authUser;
   }, []);
 
@@ -152,21 +166,63 @@ export function AppProvider({ children }: { children: ReactNode }) {
     startSession(await loginWithDemoAccount(role), remember), [startSession]);
 
   const logout = useCallback(() => {
+    persistUser(null, false, userRef.current);
     setUser(null);
-    persistUser(null, false);
   }, []);
 
   const refreshUser = useCallback((patch: Partial<AuthUser>) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const next = { ...prev, ...patch };
-      persistUser(next, rememberUser.current);
-      return next;
-    });
+    const current = userRef.current;
+    if (!current) return;
+    const next = { ...current, ...patch };
+    persistUser(next, isRemembered(current), current);
+    setUser(next);
   }, []);
 
+  useEffect(() => subscribeToSaveProblems((message) => {
+    toast(tr('Not saved'), { description: tr(message), variant: 'error' });
+  }), [toast]);
+  useEffect(() => {
+    if (isTemporary()) toast(tr('Changes will not be kept'), { description: tr('This browser is blocking storage, so changes last only until you close this page.'), variant: 'info' });
+  }, [toast]);
+
+  // Follow changes the school makes to the signed-in account itself.
+  useEffect(() => subscribeToChanges(() => {
+    const current = userRef.current;
+    if (!current) return;
+    const next = restoreSession(current);
+    if (!next) {
+      logout();
+      toast(tr('You have been signed out'), { description: tr('This account was removed or made inactive by the school office.'), variant: 'info' });
+    } else if (JSON.stringify(next) !== JSON.stringify(current)) {
+      persistUser(next, isRemembered(current), current);
+      setUser(next);
+    }
+  }), [logout, toast]);
+
+  // Signing out of an account signs it out in every tab, as before.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const current = userRef.current;
+      if (event.key !== USER_KEY || event.newValue !== null || !event.oldValue || !current) return;
+      try {
+        const removed = JSON.parse(event.oldValue) as AuthUser;
+        if (removed.id === current.id && removed.role === current.role) logout();
+      } catch { /* Not a saved account. */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [logout]);
+
   const toggleBackgroundMotion = useCallback(() => setBackgroundMotion((prev) => !prev), []);
-  const toggleTheme = useCallback(() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark')), []);
+  const toggleTheme = useCallback(() => {
+    const swap = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    const page = document as Document & { startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> } };
+    if (!page.startViewTransition || prefersReducedMotion()) { swap(); return; }
+    const change = page.startViewTransition(() => flushSync(swap));
+    // Pressing the button again cuts the first fade short; that is not an error.
+    change.ready.catch(() => undefined);
+    change.finished.catch(() => undefined);
+  }, []);
   const setLanguage = useCallback((lang: Language) => {
     void loadLanguage(lang).catch(() => undefined).then(() => setLanguageState(lang));
   }, []);

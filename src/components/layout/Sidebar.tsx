@@ -3,12 +3,13 @@ import { NavLink, Link } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ChevronLeft, ChevronRight, GraduationCap, Languages, X,
+  ChevronLeft, ChevronRight, Languages, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { NavItem } from '../../lib/navigation';
 import { cn } from '../../lib/utils';
-import { Logo, TricolourBar } from '../ui/Logo';
+import { EASE, TIME } from '../../lib/motion';
+import { Logo, LogoMark, TricolourBar } from '../ui/Logo';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { tr, useLanguage } from '../../lib/tr';
 
@@ -33,11 +34,9 @@ function SidebarContent({
       <div className={cn('relative flex h-[76px] shrink-0 items-center border-b border-slate-100 dark:border-slate-800 px-5', collapsed && 'justify-center px-2')}>
         <Link to={role === 'admin' ? '/admin' : role === 'teacher' ? '/teacher' : '/student'} className="focus-ring rounded-xl" onClick={onCloseMobile}>
           {collapsed && !isMobile ? (
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-500 text-white">
-              <GraduationCap className="h-6 w-6" aria-hidden="true" /><span className="sr-only">{tr('SAHI LMS home')}</span>
-            </span>
+            <span className="flex h-12 w-12 items-center justify-center"><LogoMark className="h-9 w-9" /><span className="sr-only">{tr('SAHI LMS home')}</span></span>
           ) : (
-            <><Logo showTagline /><span className="sr-only">{' '}{tr('home')}</span></>
+            <><Logo /><span className="sr-only">{' '}{tr('home')}</span></>
           )}
         </Link>
         {isMobile && (
@@ -61,13 +60,13 @@ function SidebarContent({
       </div>
 
       {/* Navigation */}
-      <nav aria-label={tr('Primary navigation')} className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+      <motion.nav layoutScroll aria-label={tr('Primary navigation')} className="no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
         {!collapsed && (
           <p className="mb-2 px-3 text-xs font-medium text-slate-500 dark:text-slate-300">
             {role === 'admin' ? tr('Administration') : role === 'teacher' ? tr('Teaching') : tr('Learning')}
           </p>
         )}
-        <ul className="space-y-1">
+        <ul className="isolate space-y-1">
           {items.map((item) => {
             const Icon = item.icon;
             const showBadge = item.to.endsWith('/assignments') && Boolean(badgeCount && badgeCount > 0);
@@ -90,8 +89,8 @@ function SidebarContent({
                       {isActive && (
                         <motion.span
                           layoutId={isMobile ? 'nav-pill-mobile' : 'nav-pill'} aria-hidden="true"
-                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                          className="absolute inset-0 rounded-xl bg-brand-100 dark:bg-brand-500/30"
+                          transition={{ duration: 0.26, ease: EASE }}
+                          className="absolute inset-0 -z-10 rounded-xl bg-brand-100 dark:bg-brand-500/30"
                         />
                       )}
                       <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
@@ -115,7 +114,7 @@ function SidebarContent({
             );
           })}
         </ul>
-      </nav>
+      </motion.nav>
 
       <div className="shrink-0 px-3 pb-3">
         {isMobile && (
@@ -126,7 +125,6 @@ function SidebarContent({
         {isMobile && <BackgroundMotionButton row className="mt-3 w-full border border-slate-200 bg-white/70 px-3 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:hidden" />}
         {(!collapsed || isMobile) && (
           <div className="mt-3 flex flex-col items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800 text-center">
-            <p className="text-xs font-semibold text-slate-700 dark:text-white">SAHI LMS</p>
             <p className="text-xs leading-tight text-slate-500 dark:text-slate-300">{tr('For Indian schools and colleges')}</p>
             <TricolourBar className="h-0.5 w-14" />
           </div>
@@ -153,22 +151,22 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <>
-      <aside
-        aria-label={tr('Portal sidebar')}
+      <motion.aside
+        layoutRoot aria-label={tr('Portal sidebar')}
         className={cn(
           'fixed inset-y-0 left-0 z-40 hidden border-r border-[color:var(--hairline)] transition-[width] duration-300 ease-out lg:block',
           collapsed ? 'w-[84px]' : 'w-[264px]',
         )}
       >
         <SidebarContent {...props} />
-      </aside>
+      </motion.aside>
 
       <AnimatePresence>
         {mobileOpen && (
           <>
             <motion.div
               className="fixed inset-0 z-[60] bg-slate-950/40 lg:hidden"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={{ duration: TIME.panel }}
               onClick={onCloseMobile} aria-hidden="true"
             />
             <motion.aside
@@ -177,7 +175,7 @@ export function Sidebar(props: SidebarProps) {
               tabIndex={-1}
               className="fixed inset-y-0 left-0 z-[70] w-[280px] shadow-card-hover lg:hidden"
               initial={{ x: -300 }} animate={{ x: 0 }} exit={{ x: -300 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: TIME.panel, ease: EASE }}
               role="dialog" aria-modal="true" aria-label={tr('Navigation menu')}
             >
               <SidebarContent {...props} collapsed={false} isMobile />

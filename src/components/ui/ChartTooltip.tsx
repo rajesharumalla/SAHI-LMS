@@ -26,7 +26,7 @@ export function ChartTooltip({ active, payload, label, formatter, hideLabel = fa
   return (
     <div className="min-w-[140px] rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-xs shadow-card-hover dark:border-slate-700 dark:bg-slate-900/95">
       {!hideLabel && label !== undefined && (
-        <p className="mb-1.5 font-semibold text-slate-900 dark:text-white">{typeof label === 'string' ? tr(label) : label}</p>
+        <p className="mb-1.5 font-semibold text-ink">{typeof label === 'string' ? tr(label) : label}</p>
       )}
       <ul className="space-y-1">
         {payload.map((entry, i) => (
@@ -39,7 +39,7 @@ export function ChartTooltip({ active, payload, label, formatter, hideLabel = fa
               />
               {tr(String(entry.name ?? entry.dataKey ?? ''))}
             </span>
-            <span className="font-semibold tabular-nums text-slate-900 dark:text-white">
+            <span className="font-semibold tabular-nums text-ink">
               {formatter && entry.value !== undefined ? formatter(entry.value, String(entry.name ?? '')) : entry.value}
             </span>
           </li>

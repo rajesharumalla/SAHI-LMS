@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
   ArrowUpRight, BarChart3, BookOpen, CalendarClock, ChevronRight, ClipboardCheck, IndianRupee, Megaphone, Pin,
@@ -25,6 +24,9 @@ import { DashboardSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale, useLanguage } from '../../lib/tr';
+import { ChartArea } from '../../components/ui/ChartArea';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const FEE_SERIES = [
   { key: 'collected', label: 'Collected', color: 'var(--chart-accent)' },
@@ -79,7 +81,7 @@ export default function AdminDashboard() {
       <div className="space-y-5 lg:space-y-6">
         {/* Needs action */}
         <section className="paper rounded-2xl p-5 sm:p-7" aria-labelledby="attention-title">
-          <h2 id="attention-title" className="text-[22px] font-semibold leading-tight tracking-[-0.018em] text-slate-900 dark:text-white">{tr('Needs your attention')}</h2>
+          <h2 id="attention-title" className="text-[22px] font-semibold leading-tight tracking-[-0.018em] text-ink">{tr('Needs your attention')}</h2>
           <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{tr('{0} collected so far, {1}% of the billed amount.', formatINR(stats.feeCollected), stats.collectionRate)}</p>
           <ul className="mt-5 grid gap-px overflow-hidden rounded-xl border border-[color:var(--hairline)] bg-[color:var(--hairline)] sm:grid-cols-3">
             {[
@@ -91,7 +93,7 @@ export default function AdminDashboard() {
                 <Link to={k.to} className="focus-ring group flex h-full items-end justify-between gap-3 px-5 py-4 transition-colors hover:bg-brand-50 active:bg-brand-100 dark:hover:bg-slate-800 dark:active:bg-slate-700">
                   <span className="min-w-0">
                     <span className="block text-sm text-slate-600 dark:text-slate-300">{k.label}</span>
-                    <span className="mt-1.5 block text-[32px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-slate-900 dark:text-white">{k.value}</span>
+                    <span className="mt-1.5 block text-[32px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink"><CountUp text={k.value} /></span>
                   </span>
                   <ChevronRight className="mb-1 h-5 w-5 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600 motion-reduce:transform-none dark:text-slate-400 dark:group-hover:text-brand-300" aria-hidden="true" />
                 </Link>
@@ -102,11 +104,11 @@ export default function AdminDashboard() {
 
         {/* Key figures */}
         <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:gap-5 xl:grid-cols-4">
-          <StatCard onClick={() => navigate('/admin/students')} label={tr('Total students')} value={stats.activeStudents} icon={Users} hint={tr('Active on the rolls')} />
-          <StatCard onClick={() => navigate('/admin/teachers')} label={tr('Faculty members')} value={stats.teachers} icon={UserRoundCheck} hint={tr('Active teaching staff')} />
-          <StatCard onClick={() => navigate('/admin/courses')} label={tr('Courses')} value={stats.courses} icon={BookOpen} trend={{ value: String(data.classes.length), label: tr('classes & programmes') }} />
+          <StatCard onClick={() => navigate('/admin/students')} label={tr('Total students')} value={stats.activeStudents} icon={Users} tone="indigo" hint={tr('Active on the rolls')} />
+          <StatCard onClick={() => navigate('/admin/teachers')} label={tr('Faculty members')} value={stats.teachers} icon={UserRoundCheck} tone="indigo" hint={tr('Active teaching staff')} />
+          <StatCard onClick={() => navigate('/admin/courses')} label={tr('Courses')} value={stats.courses} icon={BookOpen} tone="saffron" trend={{ value: String(data.classes.length), label: tr('classes & programmes') }} />
           <StatCard
-            onClick={() => navigate('/admin/reports')} label={tr('Average attendance')} value={stats.attendance} icon={CalendarClock} suffix="%"
+            onClick={() => navigate('/admin/reports')} label={tr('Average attendance')} value={stats.attendance} icon={CalendarClock} tone="emerald" suffix="%"
             hint={tr('{0} attendance entries', marks.toLocaleString('en-IN'))}
           />
         </div>
@@ -127,21 +129,21 @@ export default function AdminDashboard() {
             {hasFees ? (
               <>
                 <div className="mt-6 h-[300px] w-full 2xl:h-[340px]">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartArea name="admin-admindashboard-1" width="100%" height="100%">
                     <BarChart data={months} className="cursor-pointer" onClick={(state) => { if (state?.activeLabel) setActiveMonth(String(state.activeLabel)); }} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={3} barCategoryGap="16%">
                       <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                       <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                       <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={(v: number) => formatCompactINR(v)} width={64} />
                       <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => formatINR(Number(v))} />} />
                       {FEE_SERIES.filter(({ key }) => !hiddenSeries.includes(key)).map(({ key, label, color }) => (
-                        <Bar key={key} dataKey={key} name={label} fill={color} radius={[5, 5, 0, 0]} maxBarSize={26} />
+                        <Bar isAnimationActive={false} key={key} dataKey={key} name={label} fill={color} radius={[5, 5, 0, 0]} maxBarSize={26} />
                       ))}
                     </BarChart>
-                  </ResponsiveContainer>
+                  </ChartArea>
                 </div>
                 <SeriesToggle className="mt-4" series={FEE_SERIES} hidden={hiddenSeries} onChange={setHiddenSeries} />
                 <div className="mt-4 border-t border-slate-100 pt-4 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-300">
-                  {month && <p aria-live="polite"><strong className="font-semibold text-slate-900 dark:text-white">{tr(month.month)}:</strong>{' '}{tr('{0} collected, {1} billed, {2} spent.', formatINR(month.collected), formatINR(month.billed), formatINR(month.expenses))}</p>}
+                  {month && <p aria-live="polite"><strong className="font-semibold text-ink">{tr(month.month)}:</strong>{' '}{tr('{0} collected, {1} billed, {2} spent.', formatINR(month.collected), formatINR(month.billed), formatINR(month.expenses))}</p>}
                   {quietMonths.length > 0 && <p>{tr('Nothing recorded in {0}.', quietMonths.join(', '))}</p>}
                 </div>
               </>
@@ -157,7 +159,7 @@ export default function AdminDashboard() {
             ) : (
               <>
                 <div className="mt-6 min-h-[240px] w-full flex-1">
-                  <ResponsiveContainer width="100%" height="100%" minHeight={240}>
+                  <ChartArea name="admin-admindashboard-2" width="100%" height="100%" minHeight={240}>
                     <AreaChart data={data.attendance} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
                       <defs>
                         <linearGradient id="adminAttFill" x1="0" y1="0" x2="0" y2="1">
@@ -169,9 +171,9 @@ export default function AdminDashboard() {
                       <XAxis dataKey="month" tickFormatter={(m: string) => tr(m)} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} padding={{ left: 12, right: 12 }} />
                       <YAxis domain={[floor, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={(v: number) => `${v}%`} />
                       <Tooltip content={<ChartTooltip formatter={(v) => `${v}%`} />} />
-                      <Area type="monotone" dataKey="attendance" name={tr('Attendance')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#adminAttFill)" dot={{ r: 4, fill: 'var(--chart-accent)', strokeWidth: 0 }} activeDot={{ r: 6 }} />
+                      <Area isAnimationActive={false} type="monotone" dataKey="attendance" name={tr('Attendance')} stroke="var(--chart-accent)" strokeWidth={2.5} fill="url(#adminAttFill)" dot={{ r: 4, fill: 'var(--chart-accent)', strokeWidth: 0 }} activeDot={{ r: 6 }} />
                     </AreaChart>
-                  </ResponsiveContainer>
+                  </ChartArea>
                 </div>
                 <p className="mt-3 text-[13px] text-slate-600 dark:text-slate-300">{tr('Records start in {0}.', tr(data.attendance[0].month))}</p>
               </>
@@ -180,7 +182,7 @@ export default function AdminDashboard() {
               {attendanceDonut.map((d) => (
                 <div key={d.name} className="flex flex-col-reverse">
                   <dt className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">{tr(d.name)}</dt>
-                  <dd className="text-xl font-semibold leading-none tracking-tight tabular-nums text-slate-900 dark:text-white">{d.value.toLocaleString('en-IN')}</dd>
+                  <dd className="text-xl font-semibold leading-none tracking-tight tabular-nums text-ink"><CountUp text={d.value.toLocaleString('en-IN')} /></dd>
                 </div>
               ))}
             </dl>
@@ -198,12 +200,12 @@ export default function AdminDashboard() {
                 {data.classes.map((c) => (
                   <li key={c.name} className="border-b border-slate-100 dark:border-slate-800">
                     <Link to={`/admin/students?class=${encodeURIComponent(c.name)}`} className="focus-ring group -mx-2 grid min-h-[48px] grid-cols-[minmax(0,1fr)_auto_64px_44px] items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-slate-800/60 dark:active:bg-slate-800">
-                      <span className="text-sm font-medium leading-snug text-slate-900 dark:text-white">{c.name}</span>
+                      <span className="text-sm font-medium leading-snug text-ink">{c.name}</span>
                       <span className="inline-flex items-center gap-1 text-[13px] tabular-nums text-slate-600 dark:text-slate-300"><Users className="h-3.5 w-3.5" aria-hidden="true" />{c.students}<span className="sr-only">{' '}{tr('students')}</span></span>
                       <span className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-hidden="true">
-                        <span className={cn('block h-full rounded-full', (c.attendance ?? 0) >= 75 ? 'bg-brand-500' : 'bg-rose-500')} style={{ width: `${c.attendance ?? 0}%` }} />
+                        <Fill value={c.attendance ?? 0} className={cn((c.attendance ?? 0) >= 75 ? 'bg-brand-500' : 'bg-rose-500')} />
                       </span>
-                      <span className="text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-white">{c.attendance === null ? '—' : `${c.attendance}%`}</span>
+                      <span className="text-right text-sm font-semibold tabular-nums text-ink">{c.attendance === null ? '—' : `${c.attendance}%`}</span>
                     </Link>
                   </li>
                 ))}
@@ -218,16 +220,16 @@ export default function AdminDashboard() {
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row sm:justify-around xl:flex-col xl:justify-center">
                 <div className="relative mt-5 h-[200px] w-[200px] shrink-0">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ChartArea name="admin-admindashboard-3" width="100%" height="100%">
                     <PieChart>
-                      <Pie data={feeDistribution.filter((d) => d.value > 0)} dataKey="value" nameKey="name" innerRadius={70} outerRadius={94} paddingAngle={3} cornerRadius={5} stroke="none">
+                      <Pie isAnimationActive={false} data={feeDistribution.filter((d) => d.value > 0)} dataKey="value" nameKey="name" innerRadius={70} outerRadius={94} paddingAngle={3} cornerRadius={5} stroke="none">
                         {feeDistribution.map((entry, i) => entry.value > 0 && <Cell key={entry.name} aria-label={`${tr(entry.name)}: ${entry.value}`} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                       </Pie>
                       <Tooltip content={<ChartTooltip hideLabel formatter={(v) => `${v} ${tr('students')}`} />} />
                     </PieChart>
-                  </ResponsiveContainer>
+                  </ChartArea>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-slate-900 dark:text-white">{feeStudents}</span>
+                    <span className="text-[34px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-ink"><CountUp text={feeStudents} /></span>
                     <span className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">{tr('students')}</span>
                   </div>
                 </div>
@@ -237,7 +239,7 @@ export default function AdminDashboard() {
                       <span className="inline-flex items-center gap-2.5 text-slate-700 dark:text-slate-200">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} aria-hidden="true" /> {tr(d.name)}
                       </span>
-                      <span className="font-semibold tabular-nums text-slate-900 dark:text-white">{d.value} <span className="font-normal text-slate-600 dark:text-slate-300">({Math.round((d.value / feeStudents) * 100)}%)</span></span>
+                      <span className="font-semibold tabular-nums text-ink">{d.value} <span className="font-normal text-slate-600 dark:text-slate-300">({Math.round((d.value / feeStudents) * 100)}%)</span></span>
                     </li>
                   ))}
                 </ul>
@@ -258,21 +260,20 @@ export default function AdminDashboard() {
                   const meta = ACTIVITY_META[a.type];
                   const Icon = meta.icon;
                   return (
-                    <motion.li
+                    <li
                       key={a.id}
-                      initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.28, delay: i * 0.04 }}
                       className="flex items-start gap-4 px-5 py-4 sm:px-6"
                     >
                       <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', meta.tile)}><Icon className="h-4 w-4" aria-hidden="true" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{a.title}</p>
+                        <p className="text-sm font-semibold leading-snug text-ink">{a.title}</p>
                         <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-300">{a.description}</p>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{timeAgo(a.timestamp)}</p>
                         {a.role && <p className="mt-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">{tr(a.role.charAt(0).toUpperCase() + a.role.slice(1))}</p>}
                       </div>
-                    </motion.li>
+                    </li>
                   );
                 })}
               </ol>

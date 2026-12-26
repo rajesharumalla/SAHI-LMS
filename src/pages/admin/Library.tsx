@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, BookMarked, BookOpen, CheckCircle2, Clock, Filter, Library as LibraryIcon, Plus, RefreshCw,
   RotateCcw, Search, Send, Star, Trash2, X,
@@ -27,6 +26,9 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 const COVER_COLORS = ['indigo', 'sky', 'violet', 'emerald', 'rose', 'amber', 'teal', 'orange'] as const;
 const SUGGESTED_CATEGORIES = ['Computer Science', 'Physics', 'Mathematics', 'Chemistry', 'Literature', 'Biography', 'Social Science', 'Competitive Exams', 'Reference'];
@@ -235,7 +237,7 @@ export default function AdminLibrary() {
         <div className="flex items-center gap-3">
           <Avatar name={b.studentName} color={b.studentAvatarColor} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{b.studentName}</p>
+            <p className="truncate text-sm font-semibold text-ink">{b.studentName}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{b.studentRollNo} · {b.studentClass}</p>
           </div>
         </div>
@@ -249,7 +251,7 @@ export default function AdminLibrary() {
             <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{b.bookTitle}</p>
+            <p className="truncate text-sm font-semibold text-ink">{b.bookTitle}</p>
             <p className="truncate text-xs text-slate-500 dark:text-slate-300">{b.bookAuthor}</p>
           </div>
         </div>
@@ -307,7 +309,7 @@ export default function AdminLibrary() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               {s.sub && <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>}
             </div>
           </Card>
@@ -359,13 +361,13 @@ export default function AdminLibrary() {
               />
             </Card>
           ) : (
-            <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <RefreshList items={books} className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {books.map((book, i) => {
                 const ratio = book.totalCopies > 0 ? Math.round((book.availableCopies / book.totalCopies) * 100) : 0;
                 const out = book.availableCopies === 0;
                 return (
-                  <motion.article
-                    key={book.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(i * 0.04, 0.35) }}
+                  <article
+                    key={book.id}
                     className="card card-hover flex flex-col overflow-hidden"
                   >
                     <div className="flex gap-4 p-4 sm:p-5">
@@ -381,7 +383,7 @@ export default function AdminLibrary() {
                           <Badge variant="indigo">{book.category}</Badge>
                           {book.isEbook && <Badge variant="violet">{tr('eBook')}</Badge>}
                         </div>
-                        <h2 className="mt-2 line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{book.title}</h2>
+                        <h2 className="mt-2 line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-ink">{book.title}</h2>
                         <p className="mt-0.5 line-clamp-2 break-words text-xs font-medium text-slate-500 dark:text-slate-300">{book.author}</p>
                         <p className="mt-1 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-300">
                           <Star className="h-3 w-3 fill-saffron-400 text-saffron-400" aria-hidden="true" /> <span className="font-semibold text-slate-700 dark:text-slate-200">{book.rating.toFixed(1)}</span>
@@ -395,7 +397,7 @@ export default function AdminLibrary() {
                         <span className={cn('font-semibold', out ? 'text-rose-600 dark:text-rose-400' : book.availableCopies <= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400')}>{tr('{0} / {1} copies', book.availableCopies, book.totalCopies)}</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                        <div className={cn('h-full rounded-full', out ? 'bg-rose-500' : book.availableCopies <= 2 ? 'bg-amber-500' : 'bg-emerald-500')} style={{ width: `${ratio}%` }} />
+                        <Fill value={ratio} className={cn(out ? 'bg-rose-500' : book.availableCopies <= 2 ? 'bg-amber-500' : 'bg-emerald-500')} />
                       </div>
                       <div className="mt-3 flex items-center gap-2">
                         <Button size="sm" icon={Send} disabled={out} onClick={() => openIssue(book)} className="flex-1">{out ? tr('All copies issued') : tr('Issue book')}</Button>
@@ -404,10 +406,10 @@ export default function AdminLibrary() {
                         </button>
                       </div>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
-            </div>
+            </RefreshList>
           )}
         </div>
       )}
@@ -419,7 +421,7 @@ export default function AdminLibrary() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Issue & returns ledger')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Issue & returns ledger')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Every loan across the library · {0} active, {1} overdue', activeLoans.length, overdueLoans.length)}</p>
                 </div>
               </div>
@@ -545,7 +547,7 @@ export default function AdminLibrary() {
             <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
               <span className={cn('flex h-14 w-11 shrink-0 items-center justify-center rounded-lg', COURSE_GRADIENTS[issueTarget.coverColor] ?? COURSE_GRADIENTS.indigo)}><BookOpen className="h-4 w-4" aria-hidden="true" /></span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{issueTarget.title}</p>
+                <p className="truncate text-sm font-semibold text-ink">{issueTarget.title}</p>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-300">{issueTarget.author} · {issueTarget.category}</p>
                 <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><Clock className="h-3 w-3" aria-hidden="true" />{' '}{tr('Due on {0} (14 days)', dueDateLabel())}</p>
               </div>

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   AlertTriangle, ArrowRight, BadgeCheck, Bell, BookOpen, Briefcase, CalendarDays, CalendarOff, CheckCircle2, Clock, FileText, Globe, GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone, RefreshCcw, ShieldCheck, Info, Sun, User, UserRound, Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useDataVersion } from '../../hooks/useDataVersion';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTeacherProfile, type TeacherProfileData } from '../../services/teacherService';
 import { changePassword, getCredentialSummary } from '../../services/authService';
@@ -27,6 +27,8 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type TabId = 'overview' | 'preferences' | 'security';
 
@@ -101,10 +103,11 @@ export default function TeacherProfile() {
   const [savingPw, setSavingPw] = useState(false);
   const [credVersion, setCredVersion] = useState(0);
 
+  const dataVersion = useDataVersion();
   const credential = useMemo(
     () => getCredentialSummary('teacher', teacherId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [teacherId, credVersion, data],
+    [teacherId, credVersion, dataVersion],
   );
 
   useEffect(() => {
@@ -198,8 +201,7 @@ export default function TeacherProfile() {
       />
 
       {/* Profile hero */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+      <section data-enter
         className="relative isolate overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
         aria-label={tr('Profile summary')}
       >
@@ -213,7 +215,7 @@ export default function TeacherProfile() {
                 <Avatar name={teacher.name} color={teacher.avatarColor} size="xl" className="!h-20 !w-20 !text-2xl sm:!h-24 sm:!w-24" />
               </div>
               <div className="pb-1">
-                <h2 className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{teacher.name}</h2>
+                <h2 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">{teacher.name}</h2>
                 <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-300">
                   {teacher.designation}{teacher.designation.toLowerCase().includes(teacher.department.toLowerCase()) ? '' : ` · ${teacher.department}`}
                 </p>
@@ -239,13 +241,13 @@ export default function TeacherProfile() {
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', s.tile)}><s.icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
                 </div>
-                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
               </div>
             ))}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       <Tabs
         className="mt-6"
@@ -267,7 +269,7 @@ export default function TeacherProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Personal information')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Personal information')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Contact details on record with the school office')}</p>
                 </div>
               </div>
@@ -298,7 +300,7 @@ export default function TeacherProfile() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Assigned courses')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Assigned courses')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Classes you are teaching in {0}', getAcademicYear())}</p>
                   </div>
                 </div>
@@ -316,7 +318,7 @@ export default function TeacherProfile() {
                           <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 break-words text-sm font-semibold text-slate-900 dark:text-white">{c.title}</p>
+                          <p className="line-clamp-2 break-words text-sm font-semibold text-ink">{c.title}</p>
                           <p className="line-clamp-2 break-words text-xs text-slate-500 dark:text-slate-300">{tr('{0} · {1} · {2} credits', c.code, c.className, c.credits)}</p>
                         </div>
                         <div className="hidden shrink-0 text-right sm:block">
@@ -340,7 +342,7 @@ export default function TeacherProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Professional profile')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Professional profile')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Qualifications and subjects')}</p>
                 </div>
               </div>
@@ -380,7 +382,7 @@ export default function TeacherProfile() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Weekly timetable')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Weekly timetable')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Periods per day · {0} total', timetable.length)}</p>
                   </div>
                 </div>
@@ -399,7 +401,7 @@ export default function TeacherProfile() {
                       <li key={day} className="flex items-center gap-3">
                         <span className={cn('w-9 shrink-0 text-xs font-semibold ', isToday ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500 dark:text-slate-300')}>{tr(day.slice(0, 3))}</span>
                         <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                          <div className={cn('h-full rounded-full', count > 0 ? 'bg-brand-400' : 'bg-transparent')} style={{ width: `${count > 0 ? Math.max(8, (count / maxCount) * 100) : 0}%` }} />
+                          <Fill value={count > 0 ? Math.max(8, (count / maxCount) * 100) : 0} className={cn(count > 0 ? 'bg-brand-400' : 'bg-transparent')} />
                         </div>
                         <span className={cn('w-[54px] shrink-0 text-right text-xs font-semibold tabular-nums', count > 0 ? 'text-slate-700 dark:text-slate-200' : 'text-slate-600 dark:text-slate-300')}>{count > 0 ? tr('{0} period{1}', count, count === 1 ? '' : 's') : tr('Free')}</span>
                         {daySlots.length > 0 && (
@@ -417,7 +419,7 @@ export default function TeacherProfile() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Recent leave requests')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Recent leave requests')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} application{1} on record', leaves.length, leaves.length === 1 ? '' : 's')}</p>
                   </div>
                 </div>
@@ -433,7 +435,7 @@ export default function TeacherProfile() {
                     return (
                       <li key={leave.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr('{0} · {1} day{2}', tr(leave.type), days, days === 1 ? '' : 's')}</p>
+                          <p className="text-sm font-semibold text-ink">{tr('{0} · {1} day{2}', tr(leave.type), days, days === 1 ? '' : 's')}</p>
                           <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-300">
                             <FileText className="h-3 w-3" aria-hidden="true" />
                             {formatDate(new Date(`${leave.fromDate}T00:00:00`))}
@@ -458,7 +460,7 @@ export default function TeacherProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Appearance')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Appearance')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Choose how SAHI LMS looks on this device')}</p>
               </div>
             </div>
@@ -491,7 +493,7 @@ export default function TeacherProfile() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
                         <Icon className="h-4 w-4" aria-hidden="true" /> {tr(opt.label)}
                       </span>
                       {active && <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{' '}{tr('Active')}</span>}
@@ -506,7 +508,7 @@ export default function TeacherProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Language')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Language')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Interface labels in English or Hindi')}</p>
               </div>
             </div>
@@ -530,7 +532,7 @@ export default function TeacherProfile() {
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50"><Icon className="h-5 w-5" aria-hidden="true" /></span>
                       {active && <CheckCircle2 className="h-5 w-5 text-brand-600 dark:text-brand-300" aria-hidden="true" />}
                     </span>
-                    <p className="mt-3 text-base font-semibold text-slate-900 dark:text-white">{opt.native}</p>
+                    <p className="mt-3 text-base font-semibold text-ink">{opt.native}</p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr(opt.label)} · {tr(opt.hint)}</p>
                   </button>
                 );
@@ -542,7 +544,7 @@ export default function TeacherProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-12">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Notification preferences')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Notification preferences')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved on this device for the demo')}</p>
               </div>
             </div>
@@ -582,7 +584,7 @@ export default function TeacherProfile() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Change password')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Change password')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved to your account, needed the next time you sign in')}</p>
                 </div>
               </div>
@@ -620,7 +622,7 @@ export default function TeacherProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Account & session')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Account & session')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Signed in with the demo faculty account')}</p>
                 </div>
               </div>
@@ -642,7 +644,7 @@ export default function TeacherProfile() {
             <Card className="border-rose-200/80 p-5 dark:border-rose-500/30 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Reset demo data')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Reset demo data')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Restore the original sample records')}</p>
                 </div>
               </div>

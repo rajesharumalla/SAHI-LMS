@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, CalendarCheck2, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock,
   Download, Info, TrendingUp, XCircle,
@@ -21,6 +20,7 @@ import { ErrorState } from '../../components/ui/EmptyState';
 import { AttendancePlanner } from '../../components/learning/AttendancePlanner';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const STATUS_META: Record<AttendanceStatus, { label: string; variant: BadgeVariant; cell: string; dot: string; text: string; soft: string; icon: typeof CheckCircle2; note: string }> = {
   present: {
@@ -143,7 +143,7 @@ export default function StudentAttendance() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="flex items-center gap-4 p-5 sm:col-span-2 xl:col-span-1">
           <ProgressRing value={percentNow} size={92} strokeWidth={9} color={tone === 'emerald' ? 'var(--chart-emerald)' : tone === 'amber' ? 'var(--chart-amber)' : 'var(--chart-rose)'} label={tr('Attendance {0}%', percentNow)}>
-            <span className="font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{percentNow}%</span>
+            <span className="font-display text-xl font-semibold leading-none text-ink"><CountUp text={`${percentNow}%`} /></span>
           </ProgressRing>
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall attendance')}</p>
@@ -164,7 +164,7 @@ export default function StudentAttendance() {
             <Card key={s.label} className="flex items-center gap-4 p-5">
               <div>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                <p className="mt-1 font-display text-[26px] font-semibold leading-none text-slate-900 dark:text-white">{s.value}<span className="ml-1 text-sm font-medium text-slate-600 dark:text-slate-300">{tr('days')}</span></p>
+                <p className="mt-1 font-display text-[26px] font-semibold leading-none text-ink"><CountUp text={s.value} /><span className="ml-1 text-sm font-medium text-slate-600 dark:text-slate-300">{tr('days')}</span></p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{tr(s.hint)}</p>
               </div>
             </Card>
@@ -178,7 +178,7 @@ export default function StudentAttendance() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{tr(MONTH_NAMES[cursor.month])} {cursor.year}</h2>
+                <h2 className="text-lg font-semibold tracking-tight text-ink">{tr(MONTH_NAMES[cursor.month])} {cursor.year}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   {monthStats.total > 0 ? tr('{0} school days · {1}% attendance this month', monthStats.total, monthStats.percent) : tr('No recorded school days this month')}
                 </p>
@@ -292,7 +292,7 @@ export default function StudentAttendance() {
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Selected day')}</p>
-              <h3 className="mt-1 text-base font-semibold text-slate-900 dark:text-white">
+              <h3 className="mt-1 text-base font-semibold text-ink">
                 {selectedDateObj ? `${tr(DAY_NAMES[selectedDateObj.getDay()])}, ${formatDate(selectedDateObj)}` : tr('Pick a date')}
               </h3>
             </div>
@@ -301,7 +301,7 @@ export default function StudentAttendance() {
                 const meta = STATUS_META[selectedRecord.status];
                 const Icon = meta.icon;
                 return (
-                  <motion.div key={selectedRecord.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="p-5">
+                  <div key={selectedRecord.id} className="p-5">
                     <div className={cn('flex items-center gap-3 rounded-2xl p-4', meta.soft)}>
                       <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white dark:bg-slate-900', meta.text)}>
                         <Icon className="h-6 w-6" aria-hidden="true" />
@@ -312,7 +312,7 @@ export default function StudentAttendance() {
                       </div>
                     </div>
                     <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{meta.note}</p>
-                  </motion.div>
+                  </div>
                 );
               })()
             ) : (
@@ -340,7 +340,7 @@ export default function StudentAttendance() {
           <Card className="p-5">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" /></span>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Attendance insight')}</h3>
+              <h3 className="text-sm font-semibold text-ink">{tr('Attendance insight')}</h3>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {percentNow >= 90
@@ -370,7 +370,7 @@ export default function StudentAttendance() {
           {/* Recent records */}
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Recent records')}</h3>
+              <h3 className="text-sm font-semibold text-ink">{tr('Recent records')}</h3>
               <Badge variant="slate">{tr('{0} total', records.length)}</Badge>
             </div>
             <ul className="divide-y divide-slate-100 dark:divide-slate-800">

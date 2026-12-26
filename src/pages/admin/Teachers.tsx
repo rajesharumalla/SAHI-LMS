@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, CalendarOff, Check, CheckCircle2, Clock, Eye, Filter, Mail, Pencil, Phone, Plus, RefreshCw,
   Search, Trash2, UserCog, UserRoundCheck, Users, X, XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useDataVersion } from '../../hooks/useDataVersion';
+import { useEditWatch } from '../../hooks/useEditWatch';
+import { EditNotice } from '../../components/ui/EditNotice';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
-  createTeacher, deleteTeacher, getDepartments, listLeaveRequests, listTeachers, reviewLeaveRequest, updateTeacher,
+  createTeacher, deleteTeacher, getDepartments, getTeacherById, listLeaveRequests, listTeachers, reviewLeaveRequest, updateTeacher,
   type LeaveRequestWithTeacher, type TeacherInput, type TeacherQuery,
 } from '../../services/teacherService';
 import { CLASS_OPTIONS } from '../../services/studentService';
@@ -29,6 +31,8 @@ import { PageSkeleton, TableSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 const PAGE_SIZE = 8;
 
@@ -117,7 +121,9 @@ export default function AdminTeachers() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const departments = useMemo(() => Array.from(new Set([...getDepartments(), ...DEPARTMENTS])).sort(), []);
+  const dataVersion = useDataVersion();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const departments = useMemo(() => Array.from(new Set([...getDepartments(), ...DEPARTMENTS])).sort(), [dataVersion]);
 
   const query = useMemo<TeacherQuery>(() => ({
     search, department, status,
@@ -156,6 +162,8 @@ export default function AdminTeachers() {
     setFormError('');
     setFormOpen(true);
   };
+
+  const watch = useEditWatch(formOpen, editing, getTeacherById, teacherToForm);
 
   const setField = <K extends keyof TeacherForm>(key: K, value: TeacherForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -245,7 +253,7 @@ export default function AdminTeachers() {
         <div className="flex items-center gap-3">
           <Avatar name={tc.name} color={tc.avatarColor} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{tc.name}</p>
+            <p className="truncate text-sm font-semibold text-ink">{tc.name}</p>
             <p className="truncate text-xs text-slate-500 dark:text-slate-300">{tc.email}</p>
           </div>
         </div>
@@ -360,7 +368,7 @@ export default function AdminTeachers() {
                   empty={
                     <div className="py-8 text-center">
                       <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><UserRoundCheck className="h-6 w-6" aria-hidden="true" /></span>
-                      <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{activeFilters ? tr('No teachers match your filters') : tr('No teachers yet')}</h3>
+                      <h3 className="mt-3 text-sm font-semibold text-ink">{activeFilters ? tr('No teachers match your filters') : tr('No teachers yet')}</h3>
                       <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-300">{activeFilters ? tr('Try a different search term or clear the filters.') : tr('Add your first faculty member to get started.')}</p>
                       <div className="mt-4">{activeFilters ? <Button size="sm" variant="outline" onClick={clearFilters}>{tr('Clear filters')}</Button> : <Button size="sm" icon={Plus} onClick={openAdd}>{tr('Add teacher')}</Button>}</div>
                     </div>
@@ -390,7 +398,7 @@ export default function AdminTeachers() {
               <Card key={s.label} className="flex items-center gap-4 p-4">
                 <div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 </div>
               </Card>
             ))}
@@ -400,7 +408,7 @@ export default function AdminTeachers() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Leave requests')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Leave requests')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Approve or reject requests submitted by faculty')}</p>
                 </div>
               </div>
@@ -435,22 +443,22 @@ export default function AdminTeachers() {
                 description={leaveFilter === 'all' ? tr('When teachers apply for leave, their requests will show up here for review.') : tr('Try a different filter to see other requests.')}
               />
             ) : leavesApi.data && (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <RefreshList items={filteredLeaves} as="ul" className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredLeaves.map((leave, i) => {
                   const days = Math.max(1, Math.round((new Date(leave.toDate).getTime() - new Date(leave.fromDate).getTime()) / 86400000) + 1);
                   const meta = LEAVE_STATUS_META[leave.status];
                   const busy = reviewing?.id === leave.id;
                   const anyBusy = reviewing !== null;
                   return (
-                    <motion.li
-                      key={leave.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(i * 0.04, 0.3) }}
+                    <li
+                      key={leave.id}
                       className="flex flex-col gap-4 px-5 py-4 sm:px-6 xl:flex-row xl:items-center"
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-4">
                         <Avatar name={leave.teacherName} color={leave.teacherAvatarColor} size="md" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{leave.teacherName}</p>
+                            <p className="text-sm font-semibold text-ink">{leave.teacherName}</p>
                             <Badge variant={LEAVE_TYPE_TONE[leave.type]}>{tr(leave.type)}</Badge>
                             <Badge variant={meta.variant} dot>{tr(meta.label)}</Badge>
                           </div>
@@ -476,10 +484,10 @@ export default function AdminTeachers() {
                           </Badge>
                         )}
                       </div>
-                    </motion.li>
+                    </li>
                   );
                 })}
-              </ul>
+              </RefreshList>
             )}
           </Card>
         </div>
@@ -499,6 +507,7 @@ export default function AdminTeachers() {
         }
       >
         <form id="teacher-form" onSubmit={handleSave} noValidate className="space-y-6">
+          <EditNotice newer={Boolean(watch.newer)} removed={watch.removed} onLoad={() => { if (watch.newer) openEdit(watch.newer); }} />
           {formError && (
             <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
               <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(formError)}

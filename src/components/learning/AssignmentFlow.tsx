@@ -60,7 +60,7 @@ export function AssignmentFlow({ assignment: a, className }: { assignment: Assig
     <Card className={className}>
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-slate-900 dark:text-white">{tr('Progress')}</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-ink">{tr('Progress')}</h2>
           <ReplayButton onClick={replay} />
         </div>
         <FlowDiagram

@@ -1,5 +1,4 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, CalendarDays, CalendarOff, CheckCircle2, Clock, FileText, Plus, Send, XCircle,
 } from 'lucide-react';
@@ -21,6 +20,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 type LeaveType = LeaveRequest['type'];
 type FilterId = 'all' | LeaveRequest['status'];
@@ -195,7 +196,7 @@ export default function TeacherLeaves() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
@@ -207,7 +208,7 @@ export default function TeacherLeaves() {
         <Card className="p-5 sm:p-6 xl:col-span-4">
           <div className="flex items-center gap-3">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Leave balance')}</h2>
+              <h2 className="text-base font-semibold text-ink">{tr('Leave balance')}</h2>
               <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Indicative annual entitlement (demo)')}</p>
             </div>
           </div>
@@ -239,7 +240,7 @@ export default function TeacherLeaves() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('My leave requests')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('My leave requests')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Newest applications first')}</p>
                 </div>
               </div>
@@ -268,14 +269,14 @@ export default function TeacherLeaves() {
                 action={leaves.length === 0 ? <Button size="sm" icon={Plus} onClick={openApply}>{tr('Apply for leave')}</Button> : <Button size="sm" variant="outline" onClick={() => setFilter('all')}>{tr('Show all requests')}</Button>}
               />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <RefreshList items={filtered} as="ul" className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filtered.map((leave, i) => {
                   const meta = STATUS_META[leave.status];
                   const StatusIcon = meta.icon;
                   const days = dayCount(leave.fromDate, leave.toDate);
                   return (
-                    <motion.li
-                      key={leave.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, delay: Math.min(i * 0.03, 0.2) }}
+                    <li
+                      key={leave.id}
                       className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6"
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -284,7 +285,7 @@ export default function TeacherLeaves() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(leave.type)}</p>
+                            <p className="text-sm font-semibold text-ink">{tr(leave.type)}</p>
                             <Badge variant="slate">{tr('{0} day{1}', days, days === 1 ? '' : 's')}</Badge>
                           </div>
                           <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -297,10 +298,10 @@ export default function TeacherLeaves() {
                         </div>
                       </div>
                       <Badge variant={meta.variant} icon={StatusIcon} size="md" className="self-start">{tr(meta.label)}</Badge>
-                    </motion.li>
+                    </li>
                   );
                 })}
-              </ul>
+              </RefreshList>
             )}
           </Card>
         </div>

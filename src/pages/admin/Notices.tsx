@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const CATEGORIES: NoticeCategory[] = ['general', 'exam', 'event', 'holiday', 'fee'];
 const AUDIENCES: NoticeAudience[] = ['all', 'students', 'teachers', 'parents'];
@@ -163,7 +164,7 @@ export default function AdminNotices() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
             </div>
           </Card>
         ))}
@@ -236,7 +237,7 @@ export default function AdminNotices() {
                             <Badge variant={meta.tone}>{tr(meta.label)}</Badge>
                             <Badge variant="slate" icon={Users}>{tr(AUDIENCE_LABEL[n.audience])}</Badge>
                           </div>
-                          <h2 className="mt-2 font-display text-lg font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{n.title}</h2>
+                          <h2 className="mt-2 font-display text-lg font-semibold leading-snug tracking-tight text-ink">{n.title}</h2>
                           <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300">{n.content}</p>
                           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                             <span>{n.author}</span><span aria-hidden="true">·</span>

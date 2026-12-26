@@ -4,6 +4,7 @@ import { cn } from '../../lib/utils';
 import { Skeleton } from './Skeleton';
 import { EmptyState } from './EmptyState';
 import { tr, useLanguage } from '../../lib/tr';
+import { useRefresh } from '../../hooks/useRefresh';
 
 export interface Column<T> {
   key: string;
@@ -50,6 +51,8 @@ export function Table<T>({
     else onSortChange({ key: column.sortKey, dir: 'asc' });
   };
 
+  const body = useRefresh<HTMLTableSectionElement>(loading ? '' : data.map(rowKey).join());
+
   return (
     <div className={cn('focus-ring relative min-w-0 overflow-x-auto', className)} role="region" aria-label={caption ?? tr('Table results')} tabIndex={0}>
       <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -79,7 +82,7 @@ export function Table<T>({
             })}
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {loading ? (
             Array.from({ length: skeletonRows }).map((_, r) => (
               <tr key={`skeleton-${r}`} className="border-b border-slate-100 last:border-0 dark:border-slate-800/70">

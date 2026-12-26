@@ -40,7 +40,7 @@ export function PageHeader({ title, description, actions, breadcrumbs, className
       )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-display text-[28px] font-bold leading-[1.12] tracking-[-0.022em] text-slate-900 dark:text-white sm:text-[34px]">{title}</h1>
+          <h1 className="font-display text-[28px] font-bold leading-[1.12] tracking-[-0.022em] text-ink sm:text-[34px]">{title}</h1>
           {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

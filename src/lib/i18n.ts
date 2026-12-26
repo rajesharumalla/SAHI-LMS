@@ -7,7 +7,6 @@ export type Language = 'en' | 'hi';
 
 const en = {
   // Common
-  learnBuildGrow: 'Learn · Build · Grow',
   searchPlaceholder: 'Search courses, assignments and more',
   viewAll: 'View All',
   viewDetails: 'View Details',
@@ -67,9 +66,9 @@ const en = {
   landingExplore: 'Explore the portals',
   landingTrusted: 'For schools and colleges in India',
   landingFeature1Title: 'Lessons and coursework',
-  landingFeature1Desc: 'Course modules with video lessons, PDF notes and short quizzes. Students see what is done and what comes next.',
+  landingFeature1Desc: 'Course modules with lessons, study notes and short quizzes. Students see what is done and what comes next.',
   landingFeature2Title: 'Assignments and feedback',
-  landingFeature2Desc: 'Students submit a file before the deadline. Teachers mark it and write feedback on the same record.',
+  landingFeature2Desc: 'Students hand in work before the deadline. Teachers mark it and write feedback on the same record.',
   landingFeature3Title: 'Attendance, results and fees',
   landingFeature3Desc: 'See attendance by class, results by subject and fees collected against dues.',
   landingFeature4Title: 'Access by role',
@@ -142,7 +141,6 @@ const en = {
 export type TranslationKey = keyof typeof en;
 
 const hi: Record<TranslationKey, string> = {
-  learnBuildGrow: 'सीखें · बनें · आगे बढ़ें',
   searchPlaceholder: 'कोर्स, असाइनमेंट या कुछ भी खोजें...',
   viewAll: 'सभी देखें',
   viewDetails: 'विवरण देखें',
@@ -199,9 +197,9 @@ const hi: Record<TranslationKey, string> = {
   landingExplore: 'पोर्टल देखें',
   landingTrusted: 'भारत के स्कूलों और कॉलेजों के लिए',
   landingFeature1Title: 'पाठ और कोर्स',
-  landingFeature1Desc: 'वीडियो पाठ, PDF नोट्स और छोटी क्विज़ वाले कोर्स मॉड्यूल। विद्यार्थी देख सकते हैं कि क्या पूरा हुआ और आगे क्या है।',
+  landingFeature1Desc: 'पाठ, अध्ययन नोट्स और छोटी क्विज़ वाले कोर्स मॉड्यूल। विद्यार्थी देख सकते हैं कि क्या पूरा हुआ और आगे क्या है।',
   landingFeature2Title: 'असाइनमेंट और फ़ीडबैक',
-  landingFeature2Desc: 'विद्यार्थी समय सीमा से पहले फ़ाइल जमा करते हैं। शिक्षक उसी रिकॉर्ड पर अंक और फ़ीडबैक देते हैं।',
+  landingFeature2Desc: 'विद्यार्थी समय सीमा से पहले काम जमा करते हैं। शिक्षक उसी रिकॉर्ड पर अंक और फ़ीडबैक देते हैं।',
   landingFeature3Title: 'उपस्थिति, परिणाम और शुल्क',
   landingFeature3Desc: 'कक्षा के अनुसार उपस्थिति, विषय के अनुसार परिणाम और बकाया के साथ जमा शुल्क देखें।',
   landingFeature4Title: 'भूमिका के अनुसार पहुँच',

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowLeft, BookOpen, CalendarCheck, CalendarDays, CheckCircle2, Clock, Download, Droplets, FileText,
   GraduationCap, KeyRound, Mail, MapPin, Phone, Receipt, RotateCcw, ShieldCheck, User, UserRound, Users, Wallet, XCircle,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useDataVersion } from '../../hooks/useDataVersion';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getStudentProfile, type StudentProfileData } from '../../services/studentService';
 import { getCredentialSummary, resetStudentPassword } from '../../services/authService';
@@ -26,6 +26,7 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type TabId = 'personal' | 'academic' | 'fees' | 'attendance' | 'documents';
 
@@ -55,10 +56,11 @@ export default function AdminStudentProfile() {
   const [credVersion, setCredVersion] = useState(0);
   const [resettingPw, setResettingPw] = useState(false);
   const [passwordReset, setPasswordReset] = useState(false);
+  const dataVersion = useDataVersion();
   const credential = useMemo(
     () => getCredentialSummary('student', id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, credVersion, data],
+    [id, credVersion, dataVersion],
   );
   useDocumentTitle(data ? `${data.student.name} · Student Profile` : 'Student Profile');
 
@@ -106,13 +108,13 @@ export default function AdminStudentProfile() {
       key: 'title', header: tr('Invoice'),
       render: (inv) => (
         <div>
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">{inv.title}</p>
+          <p className="text-sm font-semibold text-ink">{inv.title}</p>
           <p className="text-xs text-slate-600 dark:text-slate-300">{tr(inv.term)}</p>
         </div>
       ),
     },
     { key: 'due', header: tr('Due date'), render: (inv) => <span className="text-xs text-slate-600 dark:text-slate-300">{formatDate(inv.dueDate)}</span> },
-    { key: 'amount', header: tr('Amount'), align: 'right', render: (inv) => <span className="text-xs font-semibold tabular-nums text-slate-900 dark:text-white">{formatINR(inv.amount)}</span> },
+    { key: 'amount', header: tr('Amount'), align: 'right', render: (inv) => <span className="text-xs font-semibold tabular-nums text-ink">{formatINR(inv.amount)}</span> },
     { key: 'paid', header: tr('Paid'), align: 'right', render: (inv) => <span className="text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{formatINR(inv.paidAmount)}</span> },
     {
       key: 'balance', header: tr('Balance'), align: 'right',
@@ -136,7 +138,7 @@ export default function AdminStudentProfile() {
     },
     { key: 'txn', header: tr('Transaction ID'), render: (p) => <span className="font-mono text-xs text-slate-500 dark:text-slate-300">{p.txnId}</span> },
     { key: 'method', header: tr('Method'), render: (p) => <Badge variant="slate">{tr(p.method)}</Badge> },
-    { key: 'amount', header: tr('Amount'), align: 'right', render: (p) => <span className="text-xs font-semibold tabular-nums text-slate-900 dark:text-white">{formatINR(p.amount)}</span> },
+    { key: 'amount', header: tr('Amount'), align: 'right', render: (p) => <span className="text-xs font-semibold tabular-nums text-ink">{formatINR(p.amount)}</span> },
   ];
 
   const downloadDocument = (docName: string, type: string, sizeKb: number) => {
@@ -168,8 +170,7 @@ export default function AdminStudentProfile() {
       />
 
       {/* Profile card */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+      <section data-enter
         className="relative isolate overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="relative h-24 paper sm:h-28">
@@ -181,7 +182,7 @@ export default function AdminStudentProfile() {
                 <Avatar name={student.name} color={student.avatarColor} size="xl" />
               </div>
               <div className="min-w-0 pb-1 pt-12">
-                <h2 className="break-words font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{student.name}</h2>
+                <h2 className="break-words font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">{student.name}</h2>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-300">
                   <span className="inline-flex min-w-0 items-center gap-1"><Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> <span className="[overflow-wrap:anywhere]">{student.email}</span></span>
                   <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -212,13 +213,13 @@ export default function AdminStudentProfile() {
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', s.tile)}><s.icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
                 </div>
-                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
               </div>
             ))}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       <Tabs
         className="mt-6" ariaLabel={tr('Student profile sections')} active={tab} onChange={(value) => setTab(value as TabId)}
@@ -237,7 +238,7 @@ export default function AdminStudentProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Personal information')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Personal information')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Basic details and contact information')}</p>
               </div>
             </div>
@@ -259,7 +260,7 @@ export default function AdminStudentProfile() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <div>
-                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Student login & password')}</h2>
+                    <h2 className="text-base font-semibold text-ink">{tr('Student login & password')}</h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Sign-in account linked to this profile')}</p>
                   </div>
                 </div>
@@ -299,14 +300,14 @@ export default function AdminStudentProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Parent / guardian')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Parent / guardian')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Emergency and fee contact')}</p>
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
                 <Avatar name={student.guardian.name} color={student.avatarColor} size="md" />
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{student.guardian.name}</p>
+                  <p className="break-words text-sm font-semibold text-ink">{student.guardian.name}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr(student.guardian.relation)} · {student.guardian.occupation || '—'}</p>
                 </div>
               </div>
@@ -317,7 +318,7 @@ export default function AdminStudentProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Enrolment')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Enrolment')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Academic record summary')}</p>
                 </div>
               </div>
@@ -353,7 +354,7 @@ export default function AdminStudentProfile() {
               <Card key={s.label} className="flex items-center gap-4 p-4">
                 <div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                  <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 </div>
               </Card>
             ))}
@@ -363,7 +364,7 @@ export default function AdminStudentProfile() {
           <Card className="p-5 sm:p-6">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Enrolled courses')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Enrolled courses')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} course{1} · lesson completion progress', enrollments.length, enrollments.length === 1 ? '' : 's')}</p>
               </div>
             </div>
@@ -374,8 +375,8 @@ export default function AdminStudentProfile() {
                 {enrollments.map((e, i) => {
                   const Icon = courseIconFor(e.course.icon);
                   return (
-                    <motion.li
-                      key={e.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, delay: i * 0.05 }}
+                    <li
+                      key={e.id}
                       className="rounded-2xl border border-slate-100 bg-slate-50/50 p-4 dark:border-slate-800 dark:bg-slate-800/40"
                     >
                       <div className="flex items-center gap-3">
@@ -383,7 +384,7 @@ export default function AdminStudentProfile() {
                           <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{e.course.title}</p>
+                          <p className="break-words text-sm font-semibold text-ink">{e.course.title}</p>
                           <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} · {1} credits · {2}', e.course.code, e.course.credits, e.course.className)}</p>
                         </div>
                         <span className="font-display text-lg font-semibold text-brand-600 dark:text-brand-300">{e.progress}%</span>
@@ -393,7 +394,7 @@ export default function AdminStudentProfile() {
                         <span>{tr('Enrolled {0}', formatDate(new Date(e.enrolledOn)))}</span>
                         <span>{tr('{0} lessons completed', e.completedLessonIds.length)}</span>
                       </p>
-                    </motion.li>
+                    </li>
                   );
                 })}
               </ul>
@@ -404,7 +405,7 @@ export default function AdminStudentProfile() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Assignment performance')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Assignment performance')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('All assignments for this student, most recent first')}</p>
               </div>
             </div>
@@ -448,7 +449,7 @@ export default function AdminStudentProfile() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Fee collection')}</p>
-                  <p className="mt-1 font-display text-3xl font-semibold leading-none text-slate-900 dark:text-white">{paidPercent}%</p>
+                  <p className="mt-1 font-display text-3xl font-semibold leading-none text-ink"><CountUp text={`${paidPercent}%`} /></p>
                 </div>
                 <ProgressRing value={paidPercent} size={84} strokeWidth={8} color="var(--chart-accent)" label={tr('Fees paid')}>
                   <Wallet className="h-5 w-5 text-brand-600 dark:text-brand-300" aria-hidden="true" />
@@ -458,7 +459,7 @@ export default function AdminStudentProfile() {
               <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-slate-50 px-2 py-2 dark:bg-slate-800/60">
                   <dt className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Total')}</dt>
-                  <dd className="mt-1 text-xs font-semibold text-slate-900 dark:text-white">{formatINR(student.totalFee)}</dd>
+                  <dd className="mt-1 text-xs font-semibold text-ink">{formatINR(student.totalFee)}</dd>
                 </div>
                 <div className="rounded-xl bg-emerald-50 px-2 py-2 dark:bg-emerald-500/10">
                   <dt className="text-xs font-semibold text-emerald-600 dark:text-emerald-300">{tr('Paid')}</dt>
@@ -473,7 +474,7 @@ export default function AdminStudentProfile() {
             <Card className="overflow-hidden xl:col-span-8">
               <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Fee invoices')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Fee invoices')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} invoice{1} for academic year {2}', invoices.length, invoices.length === 1 ? '' : 's', student.academicYear)}</p>
                 </div>
               </div>
@@ -484,7 +485,7 @@ export default function AdminStudentProfile() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Payment history')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Payment history')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} completed transaction{1}', payments.length, payments.length === 1 ? '' : 's')}</p>
               </div>
             </div>
@@ -502,7 +503,7 @@ export default function AdminStudentProfile() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Card className="flex items-center gap-4 p-5">
               <ProgressRing value={attendanceSummary.percent} size={84} strokeWidth={8} color={attTone === 'emerald' ? 'var(--chart-emerald)' : attTone === 'amber' ? 'var(--chart-amber)' : 'var(--chart-rose)'} label={tr('Attendance {0}%', attendanceSummary.percent)}>
-                <span className="font-display text-lg font-semibold text-slate-900 dark:text-white">{attendanceSummary.percent}%</span>
+                <span className="font-display text-lg font-semibold text-ink">{attendanceSummary.percent}%</span>
               </ProgressRing>
               <div>
                 <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall attendance')}</p>
@@ -520,7 +521,7 @@ export default function AdminStudentProfile() {
               <Card key={s.label} className="flex items-center gap-4 p-5">
                 <div>
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-                  <p className="mt-1 font-display text-[26px] font-semibold leading-none text-slate-900 dark:text-white">{s.value}<span className="ml-1 text-sm font-medium text-slate-600 dark:text-slate-300">{tr('days')}</span></p>
+                  <p className="mt-1 font-display text-[26px] font-semibold leading-none text-ink"><CountUp text={s.value} /><span className="ml-1 text-sm font-medium text-slate-600 dark:text-slate-300">{tr('days')}</span></p>
                 </div>
               </Card>
             ))}
@@ -530,7 +531,7 @@ export default function AdminStudentProfile() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Recent attendance')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Recent attendance')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Latest 12 recorded school days')}</p>
                 </div>
               </div>
@@ -576,7 +577,7 @@ export default function AdminStudentProfile() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Uploaded documents')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Uploaded documents')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Admission and identity records on file')}</p>
                 </div>
               </div>
@@ -587,19 +588,19 @@ export default function AdminStudentProfile() {
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {student.documents.map((doc) => (
-                  <motion.li
-                    key={doc.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}
+                  <li
+                    key={doc.id}
                     className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                   >
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><FileText className="h-5 w-5" aria-hidden="true" /></span>
                       <div className="min-w-0">
-                        <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{doc.name}</p>
+                        <p className="break-words text-sm font-semibold text-ink">{doc.name}</p>
                         <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} · {1} KB · Uploaded {2}', tr(doc.type), doc.sizeKb, formatDate(new Date(doc.uploadedOn)))}</p>
                       </div>
                     </div>
                     <Button size="sm" variant="outline" icon={Download} onClick={() => downloadDocument(doc.name, doc.type, doc.sizeKb)}>{tr('Download')}</Button>
-                  </motion.li>
+                  </li>
                 ))}
               </ul>
             )}

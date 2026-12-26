@@ -21,9 +21,15 @@ export interface StatCardProps {
   className?: string;
 }
 
-/** KPI tile: label, figure and what it compares to. `tone` is accepted for callers but every tile is neutral. */
+/** Icon tiles use the three logo colours; rose is kept for money that is owed. */
+const TILES: Record<StatTone, string> = {
+  indigo: 'tone-middle', sky: 'tone-middle', violet: 'tone-middle', saffron: 'tone-cap', amber: 'tone-cap',
+  emerald: 'tone-base', teal: 'tone-base', rose: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+};
+
+/** KPI tile: label, figure and what it compares to. */
 export function StatCard({
-  label, value, icon: Icon, prefix, suffix, decimals, formatter, hint, trend, onClick, className,
+  label, value, icon: Icon, tone = 'indigo', prefix, suffix, decimals, formatter, hint, trend, onClick, className,
 }: StatCardProps) {
   const handleKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!onClick) return;
@@ -39,11 +45,11 @@ export function StatCard({
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm text-slate-600 dark:text-slate-300">{label}</p>
-          <p className="mt-2.5 text-[30px] font-semibold leading-none tracking-[-0.025em] text-slate-900 dark:text-white">
+          <p className="mt-2.5 text-[30px] font-semibold leading-none tracking-[-0.025em] text-ink">
             <AnimatedCounter value={value} prefix={prefix} suffix={suffix} decimals={decimals} formatter={formatter} />
           </p>
         </div>
-        <Icon className="h-[18px] w-[18px] shrink-0 text-slate-500 transition-colors group-hover:text-brand-600 dark:text-slate-400 dark:group-hover:text-brand-300" aria-hidden="true" />
+        <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', TILES[tone])}><Icon className="h-5 w-5" aria-hidden="true" /></span>
       </div>
       {(hint || trend) && (
         <div className="relative mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">

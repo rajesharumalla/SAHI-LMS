@@ -10,6 +10,7 @@ export default {
       colors: {
         // The three lightest greys are sky-tinted in the light theme only; values live in index.css.
         slate: { 50: 'rgb(var(--slate-50) / <alpha-value>)', 100: 'rgb(var(--slate-100) / <alpha-value>)', 200: 'rgb(var(--slate-200) / <alpha-value>)', 300: '#c6cdd6', 400: '#8e98a6', 500: '#5d6876', 600: '#4b5665', 700: '#343d4a', 800: '#232a35', 900: '#161b23', 950: '#0b0e13' },
+        ink: 'rgb(var(--ink) / <alpha-value>)',
         brand: { 50: '#eef5fd', 100: '#dceafa', 200: '#bfd9f5', 300: '#92bfee', 400: '#5c9fe2', 500: '#3283d6', 600: '#1c66b4', 700: '#185494', 800: '#184778', 900: '#193c62', 950: '#11263f' },
         indigo: { 50: '#f1f4fa', 100: '#e2e8f4', 200: '#cad4ea', 300: '#a8b7da', 400: '#8397c6', 500: '#667cb1', 600: '#4f6498', 700: '#43547f', 800: '#394767', 900: '#313c55', 950: '#1f2637' },
         violet: { 50: '#f5f3f8', 100: '#eae6f1', 200: '#d7d0e4', 300: '#bbafd0', 400: '#9d8db8', 500: '#83719f', 600: '#6b5a86', 700: '#594b6f', 800: '#4a3f5c', 900: '#3e364c', 950: '#272131' },
@@ -27,10 +28,10 @@ export default {
         // Apple devices use the system face already installed on them; everything else gets IBM Plex Sans.
         sans: ['-apple-system', 'BlinkMacSystemFont', '"IBM Plex Sans"', '"IBM Plex Sans Devanagari"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         display: ['-apple-system', 'BlinkMacSystemFont', '"IBM Plex Sans"', '"IBM Plex Sans Devanagari"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        logo: ['"Baloo 2"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       letterSpacing: { tight: '-0.01em' },
       boxShadow: {
+        btn: '0 1px 2px rgb(16 50 95 / 0.25), 0 6px 14px -6px rgb(16 60 120 / 0.45)',
         card: '0 1px 1px rgb(20 40 70 / 0.03), 0 2px 6px -1px rgb(20 40 70 / 0.04), 0 12px 28px -12px rgb(20 40 70 / 0.10)',
         'card-hover': '0 1px 2px rgb(20 40 70 / 0.05), 0 6px 14px -4px rgb(20 40 70 / 0.08), 0 24px 48px -16px rgb(20 40 70 / 0.18)',
       },

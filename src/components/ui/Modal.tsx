@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { tr, useLanguage } from '../../lib/tr';
+import { EASE, EASE_OUT, TIME, dialogOrigin } from '../../lib/motion';
 
 const sizeClasses = {
   sm: 'sm:max-w-md',
@@ -36,6 +37,11 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const titleId = useId();
   const descId = useId();
 
+  const origin = useRef({ x: 0, y: 0 });
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current && typeof window !== 'undefined') origin.current = dialogOrigin();
+  wasOpen.current = open;
+
   useDialogFocus(open, panelRef, onClose);
 
   if (typeof document === 'undefined') return null;
@@ -43,10 +49,10 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4">
+        <div className="pointer-events-none fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4">
           <motion.div
-            className="absolute inset-0 bg-slate-950/40 dark:bg-black/60"
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="pointer-events-auto absolute inset-0 bg-slate-950/40 dark:bg-black/60"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: 'none' }} transition={{ duration: TIME.quick }}
             onClick={closeOnBackdrop ? onClose : undefined}
             aria-hidden="true"
           />
@@ -54,18 +60,18 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             ref={panelRef}
             role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descId : undefined}
             tabIndex={-1}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            initial={{ opacity: 0, ...origin.current, scale: 0.95 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, ...origin.current, scale: 0.95, pointerEvents: 'none', transition: { duration: 0.16, ease: EASE_OUT } }}
+            transition={{ duration: TIME.panel, ease: EASE }}
             className={cn(
-              'relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border sheet shadow-card-hover outline-none sm:rounded-3xl',
+              'pointer-events-auto relative z-10 flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border sheet shadow-card-hover outline-none sm:rounded-3xl',
               sizeClasses[size],
             )}
           >
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6 sm:py-5">
               <div className="min-w-0">
-                <h2 id={titleId} className="text-xl font-semibold tracking-[-0.015em] text-slate-900 dark:text-white">{title}</h2>
+                <h2 id={titleId} className="text-xl font-semibold tracking-[-0.015em] text-ink">{title}</h2>
                 {description && <p id={descId} className="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-300">{description}</p>}
               </div>
               {!hideClose && (

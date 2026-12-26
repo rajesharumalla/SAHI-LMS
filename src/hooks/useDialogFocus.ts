@@ -3,6 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 const openDialogs: HTMLElement[] = [];
 const focusable = 'a[href], button, input:not([type="hidden"]), select, textarea, [tabindex]';
 let previousOverflow = '';
+let previousPadding = '';
 
 function tabStops(panel: HTMLElement): HTMLElement[] {
   return Array.from(panel.querySelectorAll<HTMLElement>(focusable)).filter(
@@ -18,7 +19,13 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, ref: RefObj
     const panel = ref.current;
     if (!open || !panel) return;
     const previousFocus = document.activeElement as HTMLElement | null;
-    if (openDialogs.length === 0) previousOverflow = document.body.style.overflow;
+    if (openDialogs.length === 0) {
+      previousOverflow = document.body.style.overflow;
+      previousPadding = document.body.style.paddingRight;
+      // Keep the page still when its scrollbar goes away.
+      const bar = window.innerWidth - document.documentElement.clientWidth;
+      if (bar > 0) document.body.style.paddingRight = `${bar}px`;
+    }
     openDialogs.push(panel);
     document.body.style.overflow = 'hidden';
 
@@ -55,7 +62,10 @@ export function useDialogFocus<T extends HTMLElement>(open: boolean, ref: RefObj
       const index = openDialogs.indexOf(panel);
       const wasTop = index === openDialogs.length - 1;
       if (index >= 0) openDialogs.splice(index, 1);
-      if (openDialogs.length === 0) document.body.style.overflow = previousOverflow;
+      if (openDialogs.length === 0) {
+        document.body.style.overflow = previousOverflow;
+        document.body.style.paddingRight = previousPadding;
+      }
       if (wasTop && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
   }, [open, ref]);

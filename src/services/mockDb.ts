@@ -1,7 +1,9 @@
 import type { AuthCredential, MockDatabase } from '../types';
 import { DEFAULT_STUDENT_PASSWORD, DEFAULT_TEACHER_PASSWORD, credentialKey, hashPassword } from '../lib/password';
 import { institutionForClass } from '../lib/programmes';
-import { clone, configureHostedOperations, ServiceError, simulate } from './api';
+import { clone, configureHostedOperations, configureLocalOperations, delay, ServiceError, simulate } from './api';
+import { announceChange, announceSaveProblem } from './liveData';
+import { openLocalStore, type LocalStore } from './localStore';
 import { createSeedDatabase as buildSeed } from './mockSeed';
 import seedHashes from './mockSeedHashes.json';
 import { supabase } from './supabaseClient';
@@ -166,6 +168,15 @@ let committed: StoredDatabase | undefined;
 let workspace: { ownerId: string; revision: number | null } | undefined;
 let pendingOperation = Promise.resolve();
 let dirty = false;
+/** True when the running operation holds something the reader asked to save, not only bookkeeping. */
+let important = false;
+/** Local mode: the records as last saved or read, and their revision. */
+let savedText: string | undefined;
+let savedRevision = 0;
+let store: LocalStore | null = null;
+/** True when this browser offers no storage at all; records then last until the page is closed. */
+let temporary = false;
+let tabs: BroadcastChannel | undefined;
 
 function parseSnapshot(snapshot: unknown): StoredDatabase {
   const saved = snapshot as StoredDatabase | null;
@@ -185,6 +196,21 @@ async function loadWorkspace(ownerId: string) {
   const loaded = deserialize(snapshot);
   committed = await ensureTeacherCredentials(loaded) ? serialize(loaded) : snapshot;
   cache = loaded;
+  announceChange(true);
+}
+
+/** Another tab saved first. The latest workspace has been loaded. */
+class WorkspaceConflict extends ServiceError {}
+
+/** Identifies every record that differs between two snapshots. */
+function changedRecords(before: StoredDatabase, after: StoredDatabase): Set<string> {
+  const index = (snapshot: StoredDatabase) => new Map(Object.entries(snapshot.tables).flatMap(([table, rows]) =>
+    (rows as Array<Record<string, unknown>>).map((row) => [
+      `${table}:${row.id ?? `${row.role ?? row.user_id}:${row.linked_id ?? row.notice_id}`}`, JSON.stringify(row),
+    ] as const)));
+  const old = index(before);
+  const now = index(after);
+  return new Set([...old.keys(), ...now.keys()].filter((key) => old.get(key) !== now.get(key)));
 }
 
 async function saveWorkspace(snapshot: StoredDatabase) {
@@ -201,9 +227,8 @@ async function saveWorkspace(snapshot: StoredDatabase) {
   if (workspace?.ownerId !== ownerId) {
     const previousOwner = workspace?.ownerId;
     await loadWorkspace(ownerId);
-    if (previousOwner || workspace?.revision != null) {
-      throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
-    }
+    if (previousOwner) throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
+    if (workspace?.revision != null) throw new WorkspaceConflict('Your demo workspace changed in another tab. Please try again.');
   }
 
   const revision = workspace?.revision ?? null;
@@ -215,27 +240,204 @@ async function saveWorkspace(snapshot: StoredDatabase) {
   if (error || !data) {
     await loadWorkspace(ownerId);
     if (error) throw new ServiceError('Could not save your changes to Supabase. Please check the workspace before retrying.');
-    throw new ServiceError('Your demo workspace changed in another tab. Please try again.');
+    throw new WorkspaceConflict('Your demo workspace changed in another tab. Please try again.');
   }
   workspace = { ownerId, revision: data.revision };
   committed = snapshot;
   cache = deserialize(snapshot);
+  announceChange();
+  tabs?.postMessage(workspace);
 }
 
 function runHostedOperation<T>(handler: () => T | Promise<T>): Promise<T> {
   const operation = pendingOperation.then(async () => {
-    dirty = false;
-    try {
-      const result = await handler();
-      if (dirty && cache) await saveWorkspace(serialize(cache));
-      return clone(result);
-    } catch (error) {
-      if (committed) cache = deserialize(committed);
-      throw error;
+    for (let attempt = 1; ; attempt += 1) {
+      dirty = false;
+      const before = committed;
+      let mine: StoredDatabase | undefined;
+      try {
+        const result = clone(await handler());
+        if (dirty && cache) { mine = serialize(cache); await saveWorkspace(mine); }
+        return result;
+      } catch (error) {
+        if (committed) cache = deserialize(committed);
+        if (error instanceof WorkspaceConflict && attempt < 6 && before && mine && committed) {
+          // Different records: run again on the latest ones. The same record: tell the reader instead of overwriting it.
+          const theirs = changedRecords(before, committed);
+          if (![...changedRecords(before, mine)].some((record) => theirs.has(record))) continue;
+        }
+        if (mine && error instanceof Error) announceSaveProblem(error.message);
+        throw error;
+      }
     }
   });
   pendingOperation = operation.then(() => undefined, () => undefined);
   return operation;
+}
+
+/** Another tab of this browser saved the shared workspace, so read it again after any work in progress. */
+function followOtherTabs() {
+  if (tabs || typeof BroadcastChannel === 'undefined') return;
+  tabs = new BroadcastChannel('sahilms-workspace');
+  tabs.onmessage = ({ data }: MessageEvent<{ ownerId: string; revision: number }>) => {
+    pendingOperation = pendingOperation.then(async () => {
+      if (!supabase || (workspace?.ownerId === data.ownerId && workspace.revision === data.revision)) return;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user.id === data.ownerId) await loadWorkspace(data.ownerId);
+    }).catch(() => undefined);
+  };
+}
+
+function isCurrent(saved: unknown): saved is StoredDatabase {
+  const stored = saved as StoredDatabase | null;
+  return Boolean(stored) && typeof stored === 'object' && stored?.version === DB_VERSION && Array.isArray(stored.tables?.students);
+}
+
+const SAVE_FAILED = 'Your change was not saved because this browser’s storage is full or blocked. Free some space, then try again.';
+const SAVE_BUSY = 'Your change was not saved because other tabs are saving at the same time. Please try again.';
+
+/** The copy in localStorage ends with its revision. Copies made by older versions have none. */
+const REVISION = /,"rev":(\d+)}$/;
+
+function readCopy(): { rev: number | null; text: string } | null {
+  try {
+    const raw = localStorage.getItem(MOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const rev = REVISION.exec(raw);
+    return { rev: rev ? Number(rev[1]) : null, text: rev ? raw.replace(REVISION, '}') : raw };
+  } catch { return null; }
+}
+
+function writeCopy(text: string, rev: number): boolean {
+  try {
+    localStorage.setItem(MOCK_STORAGE_KEY, `${text.slice(0, -1)},"rev":${rev}}`);
+    return true;
+  } catch { return false; }
+}
+
+/** Reads the records again if another tab has saved newer ones. */
+async function takeNewer(): Promise<boolean> {
+  if (temporary) return false;
+  const copy = store ? await store.readNewer(savedRevision) : readCopy();
+  if (!copy || (copy.rev ?? 0) <= savedRevision) return false;
+  const saved: unknown = JSON.parse(copy.text);
+  if (!isCurrent(saved)) return false;
+  cache = deserialize(saved);
+  savedText = copy.text;
+  savedRevision = copy.rev ?? 0;
+  announceChange(true);
+  return true;
+}
+
+/** Puts back the last saved records after an operation that did not finish. */
+function undo() {
+  if (savedText) cache = deserialize(JSON.parse(savedText) as StoredDatabase);
+}
+
+/** Saves the records as the next revision. False means another tab saved first and nothing was written. */
+async function commit(text: string): Promise<boolean> {
+  let rev = savedRevision + 1;
+  if (store) {
+    // A copy can be ahead only when the browser cleared the main store.
+    rev = Math.max(savedRevision, readCopy()?.rev ?? 0) + 1;
+    if (!await store.replace(savedRevision, { rev, text })) return false;
+    writeCopy(text, rev);
+  } else if (!temporary) {
+    if ((readCopy()?.rev ?? 0) > savedRevision) return false;
+    if (!writeCopy(text, rev)) throw new Error('Browser storage refused the save.');
+  }
+  savedText = text;
+  savedRevision = rev;
+  announceChange();
+  tabs?.postMessage(rev);
+  return true;
+}
+
+/** Only one tab at a time saves. Where the browser has no such lock, the revision check alone decides. */
+async function takeTurn<T>(save: () => Promise<T>): Promise<T> {
+  if (!navigator.locks || temporary) return save();
+  let started = false;
+  try {
+    return await navigator.locks.request('sahilms-data', () => { started = true; return save(); }) as T;
+  } catch (error) {
+    if (started) throw error;
+    return save();
+  }
+}
+
+/**
+ * Runs one operation. Reading, changing and saving count as one step: if another tab saved in between,
+ * nothing is written, the newer records are read, and the operation runs again on them.
+ */
+async function runLocalOperation<T>(handler: () => T | Promise<T>): Promise<T> {
+  const attempt = async () => {
+    dirty = false;
+    important = false;
+    try { return clone(await handler()); } catch (error) { undo(); throw error; }
+  };
+  const unsaved = () => {
+    if (!dirty || !cache) return null;
+    const text = JSON.stringify(serialize(cache));
+    return text === savedText ? null : text;
+  };
+
+  let result: T;
+  try {
+    result = await attempt();
+  } catch (error) {
+    // The refusal may rest on records another tab has just changed.
+    if (!await takeNewer().catch(() => false)) throw error;
+    result = await attempt();
+  }
+  if (!unsaved()) return result;
+
+  return takeTurn(async () => {
+    for (let round = 0; round < 40; round += 1) {
+      const text = unsaved();
+      if (!text) return result;
+      let saved = false;
+      try {
+        saved = await commit(text);
+        if (!saved) {
+          if (!navigator.locks) await delay(Math.random() * 40);
+          // The operation runs again below, always from saved records and never on top of its own first try.
+          if (!await takeNewer()) undo();
+        }
+      } catch {
+        if (!important) return result;
+        undo();
+        announceChange();
+        announceSaveProblem(SAVE_FAILED);
+        throw new ServiceError(SAVE_FAILED);
+      }
+      if (saved) {
+        // Without IndexedDB the other tabs need a moment before they can see this save.
+        if (!store && !temporary) await delay(120);
+        return result;
+      }
+      result = await attempt();
+    }
+    undo();
+    announceSaveProblem(SAVE_BUSY);
+    throw new ServiceError(SAVE_BUSY);
+  });
+}
+
+/** Operations of one tab run one after another, so none sees records another has not saved yet. */
+function queueLocalOperation<T>(handler: () => T | Promise<T>): Promise<T> {
+  const operation = pendingOperation.then(() => runLocalOperation(handler));
+  pendingOperation = operation.then(() => undefined, () => undefined);
+  return operation;
+}
+
+function followLocalStorage() {
+  configureLocalOperations(queueLocalOperation);
+  const follow = () => { pendingOperation = pendingOperation.then(takeNewer).then(() => undefined, () => undefined); };
+  window.addEventListener('storage', (event) => { if (event.key === MOCK_STORAGE_KEY) follow(); });
+  if (typeof BroadcastChannel !== 'undefined') {
+    tabs = new BroadcastChannel('sahilms-local');
+    tabs.onmessage = follow;
+  }
 }
 
 export function initializeMockDb(): Promise<void> {
@@ -254,25 +456,50 @@ async function load() {
       committed = serialize(cache);
     }
     configureHostedOperations(runHostedOperation);
+    followOtherTabs();
     return;
   }
-  let saved: StoredDatabase | LegacyDatabase | null = null;
-  try {
-    const raw = localStorage.getItem(MOCK_STORAGE_KEY);
-    if (raw) saved = JSON.parse(raw) as StoredDatabase | LegacyDatabase;
-  } catch { /* Corrupt or unavailable browser storage starts a fresh demo. */ }
+  await loadLocal();
+  followLocalStorage();
+}
 
-  if (saved && typeof saved === 'object' && 'tables' in saved && saved.version === DB_VERSION && Array.isArray(saved.tables?.students)) {
-    const loaded = deserialize(saved);
-    const upgraded = await ensureTeacherCredentials(loaded);
-    cache = loaded;
-    if (upgraded) persistDb();
-    return;
+async function loadLocal() {
+  store = await openLocalStore();
+  let stored = null;
+  try { stored = await store?.readNewer(0) ?? null; } catch { store = null; }
+  const copy = readCopy();
+  let saved: StoredDatabase | LegacyDatabase | null = null;
+  // A copy without a revision was saved by an older version of the app, so it is the latest.
+  const useCopy = copy && (copy.rev === null || copy.rev > (stored?.rev ?? 0));
+  try { saved = JSON.parse((useCopy ? copy : stored)?.text ?? 'null') as StoredDatabase | LegacyDatabase | null; } catch { /* Unreadable records start a fresh demo. */ }
+  savedRevision = store ? stored?.rev ?? 0 : copy?.rev ?? 0;
+
+  let changed = Boolean(store && useCopy);
+  if (isCurrent(saved)) {
+    cache = deserialize(saved);
+    savedText = (useCopy ? copy : stored)?.text;
+    changed = await ensureTeacherCredentials(cache) || changed;
+  } else {
+    cache = saved && typeof saved === 'object' && 'students' in saved && Array.isArray(saved.students) && [1, 2].includes(saved.version)
+      ? await migrate(saved)
+      : createSeedDatabase();
+    changed = true;
   }
-  cache = saved && typeof saved === 'object' && 'students' in saved && Array.isArray(saved.students) && [1, 2].includes(saved.version)
-    ? await migrate(saved)
-    : createSeedDatabase();
-  persistDb();
+  if (!changed) return;
+  const text = JSON.stringify(serialize(cache));
+  try {
+    // Another tab may be opening at the same time; the first one to save decides.
+    if (!await takeTurn(() => commit(text))) await takeNewer();
+  } catch {
+    savedText ??= text;
+    // Nothing was ever saved here and nothing can be: the demo works from memory.
+    temporary = !stored && !copy;
+  }
+}
+
+/** True when this browser cannot keep any changes after the page is closed. */
+export function isTemporary(): boolean {
+  return temporary;
 }
 
 export function getDb(): MockDatabase {
@@ -280,16 +507,14 @@ export function getDb(): MockDatabase {
   return cache;
 }
 
-/** Commit all changes in a domain operation as a single snapshot. */
-export function persistDb(): void {
-  if (!cache) return;
-  if (supabase) {
-    dirty = true;
-    return;
-  }
-  try {
-    localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(serialize(cache)));
-  } catch { /* Demo data remains usable in memory when browser storage is unavailable. */ }
+/**
+ * Marks the records as changed. The whole operation is then saved as one step when it ends.
+ * `bookkeeping` is for changes nobody asked for, such as the last sign-in time: if they cannot be
+ * saved, the operation still succeeds.
+ */
+export function persistDb({ bookkeeping = false } = {}): void {
+  dirty = true;
+  if (!bookkeeping) important = true;
 }
 
 export function resetDb(): Promise<void> {

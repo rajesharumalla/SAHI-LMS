@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   ArrowLeft, BookOpen, Briefcase, CalendarDays, CalendarOff, CheckCircle2, Clock, GraduationCap, Mail,
   MapPin, Phone, Printer, RotateCcw, ShieldCheck, Users, XCircle,
 } from 'lucide-react';
 import { useApi } from '../../hooks/useApi';
+import { useDataVersion } from '../../hooks/useDataVersion';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getTeacherProfile, type LeaveRequestWithTeacher } from '../../services/teacherService';
 import { getCredentialSummary, resetTeacherPassword } from '../../services/authService';
@@ -27,6 +27,7 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { TimetableBoard } from '../../components/timetable/TimetableBoard';
 import { listEvents } from '../../services/noticeService';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type TabId = 'overview' | 'courses' | 'timetable' | 'leaves';
 
@@ -56,10 +57,11 @@ export default function AdminTeacherProfile() {
   const [credVersion, setCredVersion] = useState(0);
   const [resettingPw, setResettingPw] = useState(false);
   const [passwordReset, setPasswordReset] = useState(false);
+  const dataVersion = useDataVersion();
   const credential = useMemo(
     () => getCredentialSummary('teacher', id),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read after a reset or reload
-    [id, credVersion, data],
+    [id, credVersion, dataVersion],
   );
 
   const handleResetPassword = async () => {
@@ -104,8 +106,7 @@ export default function AdminTeacherProfile() {
       />
 
       {/* Hero */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+      <section data-enter
         className="relative isolate overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="relative h-24 paper sm:h-28">
@@ -117,7 +118,7 @@ export default function AdminTeacherProfile() {
                 <Avatar name={teacher.name} color={teacher.avatarColor} size="xl" />
               </div>
               <div className="min-w-0 pb-1 pt-12">
-                <h2 className="break-words font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{teacher.name}</h2>
+                <h2 className="break-words font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">{teacher.name}</h2>
                 <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-300">
                   <span className="inline-flex min-w-0 items-center gap-1"><Mail className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> <span className="[overflow-wrap:anywhere]">{teacher.email}</span></span>
                   <span className="hidden sm:inline" aria-hidden="true">·</span>
@@ -144,13 +145,13 @@ export default function AdminTeacherProfile() {
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', s.tile)}><s.icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
                 </div>
-                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
               </div>
             ))}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       <Tabs
         className="mt-6" ariaLabel={tr('Teacher profile sections')} active={tab} onChange={(v) => setTab(v as TabId)}
@@ -168,7 +169,7 @@ export default function AdminTeacherProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Professional details')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Professional details')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Employment and qualification record')}</p>
               </div>
             </div>
@@ -194,7 +195,7 @@ export default function AdminTeacherProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Teacher login & password')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Teacher login & password')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Sign-in account linked to this profile')}</p>
                 </div>
                 {credential && (credential.isDefaultPassword
@@ -228,7 +229,7 @@ export default function AdminTeacherProfile() {
             </Card>
 
             <Card className="p-5 sm:p-6">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Subjects taught')}</h2>
+              <h2 className="text-base font-semibold text-ink">{tr('Subjects taught')}</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {teacher.subjects.length === 0 ? <p className="text-xs text-slate-600 dark:text-slate-300">{tr('No subjects assigned yet.')}</p> : teacher.subjects.map((s) => (
                   <span key={s} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200">{s}</span>
@@ -243,7 +244,7 @@ export default function AdminTeacherProfile() {
             </Card>
 
             <Card className="p-5 sm:p-6">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Today’s schedule')}</h2>
+              <h2 className="text-base font-semibold text-ink">{tr('Today’s schedule')}</h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr(todayName)}</p>
               {(byDay[todayName] ?? []).length === 0 ? (
                 <p className="mt-3 rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500 dark:bg-slate-800/60 dark:text-slate-300">{tr('No classes scheduled for today.')}</p>
@@ -279,8 +280,8 @@ export default function AdminTeacherProfile() {
               {courses.map((course, i) => {
                 const Icon = courseIconFor(course.icon);
                 return (
-                  <motion.article
-                    key={course.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: i * 0.05 }}
+                  <article
+                    key={course.id}
                     className="card card-hover overflow-hidden"
                   >
                     <div className={cn('relative h-20 p-4', COURSE_GRADIENTS[course.color] ?? COURSE_GRADIENTS.indigo)}>
@@ -288,16 +289,16 @@ export default function AdminTeacherProfile() {
                       <span className="absolute right-3 top-3 rounded-lg bg-white/75 dark:bg-black/20 px-2 py-0.5 text-xs font-semibold text-slate-800 dark:text-white">{course.code}</span>
                     </div>
                     <div className="p-4">
-                      <h3 className="font-display text-base font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{course.title}</h3>
+                      <h3 className="font-display text-base font-semibold leading-snug tracking-tight text-ink">{course.title}</h3>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{tr('{0} · {1} credits', course.className, course.credits)}</p>
                       <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{course.description}</p>
                       <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center dark:border-slate-800">
-                        <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.studentCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p></div>
-                        <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.moduleCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Modules')}</p></div>
-                        <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.lessonCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p></div>
+                        <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.studentCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p></div>
+                        <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.moduleCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Modules')}</p></div>
+                        <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.lessonCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p></div>
                       </div>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
             </div>
@@ -330,7 +331,7 @@ export default function AdminTeacherProfile() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Leave history')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Leave history')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('All leave requests submitted by {0}', teacher.name.split(' ').slice(-1)[0])}</p>
                 </div>
               </div>
@@ -347,7 +348,7 @@ export default function AdminTeacherProfile() {
                     <li key={leave.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(leave.type)}</p>
+                          <p className="text-sm font-semibold text-ink">{tr(leave.type)}</p>
                           <Badge variant="slate">{tr('{0} day{1}', days, days === 1 ? '' : 's')}</Badge>
                         </div>
                         <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{formatDate(new Date(leave.fromDate))} → {formatDate(new Date(leave.toDate))}</p>

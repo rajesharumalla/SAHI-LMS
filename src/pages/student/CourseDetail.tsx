@@ -29,6 +29,9 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { ASSIGNMENT_STATUS_META } from '../../lib/assignmentMeta';
 import { tr, useLanguage } from '../../lib/tr';
+import { EASE, TIME } from '../../lib/motion';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { Logo } from '../../components/ui/Logo';
 
 /* ------------------------------ Mock media views ----------------------------- */
 
@@ -71,7 +74,8 @@ function PdfViewerMock({ lesson, courseTitle }: { lesson: LessonWithStatus; cour
         <div className="w-full max-w-[520px] rounded-xl bg-white p-7 text-slate-800 shadow-card-hover sm:p-9 dark:bg-slate-100">
           <div className="flex items-center justify-between border-b-2 border-saffron-500 pb-3">
             <div>
-              <p className="text-xs font-semibold text-brand-700">{tr('SAHI LMS Study Notes')}</p>
+              <Logo className="on-paper" />
+              <p className="mt-2 text-xs font-semibold text-brand-700">{tr('Study notes')}</p>
               <h4 className="mt-1 font-display text-xl font-semibold text-navy-900">{pdf.title}</h4>
             </div>
             <span className="rounded-lg bg-indigo-50 px-3 py-1 text-xs font-semibold text-brand-700">{courseTitle}</span>
@@ -102,9 +106,9 @@ function PdfViewerMock({ lesson, courseTitle }: { lesson: LessonWithStatus; cour
 
 function DiscussionBoard({ courseId }: { courseId: string }) {
   const { user, toast } = useApp();
-  const [posts, setPosts] = useState<DiscussionPost[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data, loading, error, setData } = useApi<DiscussionPost[]>(() => listDiscussions(courseId), [courseId]);
+  const posts = data ?? [];
+  const setPosts = (change: (prev: DiscussionPost[]) => DiscussionPost[]) => setData((prev) => change(prev ?? []));
   const [draft, setDraft] = useState('');
   const [posting, setPosting] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -116,22 +120,12 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
     id: user?.id ?? 's1', name: user?.name ?? 'Aarav Sharma', role: 'student' as const, avatarColor: user?.avatarColor ?? 'indigo',
   }), [user]);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    listDiscussions(courseId)
-      .then((rows) => { if (active) { setPosts(rows); setError(null); } })
-      .catch((err: unknown) => { if (active) setError(err instanceof Error ? err.message : tr('Could not load discussions.')); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [courseId]);
-
   const submitPost = async () => {
     if (draft.trim().length < 5) { toast(tr('Question is too short'), { description: tr('Write at least 5 characters so classmates can help.'), variant: 'warning' }); return; }
     setPosting(true);
     try {
       const post = await addDiscussion(courseId, author, draft);
-      setPosts((prev) => [post, ...prev]);
+      setPosts((prev) => [post, ...prev.filter((p) => p.id !== post.id)]);
       setDraft('');
       toast(tr('Question posted'), { description: tr('Your classmates and teacher can now reply.'), variant: 'success' });
     } catch (err) {
@@ -173,7 +167,7 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
     <Card className="p-6">
       <div className="flex items-center gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Course Discussion')}</h2>
+          <h2 className="text-base font-semibold text-ink">{tr('Course Discussion')}</h2>
           <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Ask doubts, share notes and learn together with your class.')}</p>
         </div>
       </div>
@@ -197,7 +191,7 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
 
       {/* Thread */}
       <div className="mt-6 space-y-4">
-        {loading ? (
+        {loading && !data ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1].map((i) => <div key={i} className="h-24 rounded-2xl bg-slate-100 dark:bg-slate-800" />)}
           </div>
@@ -217,7 +211,7 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
                   <Avatar name={post.authorName} color={post.authorColor} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">{post.authorName}</span>
+                      <span className="text-sm font-semibold text-ink">{post.authorName}</span>
                       <Badge variant={post.authorRole === 'teacher' ? 'orange' : 'indigo'}>{post.authorRole === 'teacher' ? tr('Faculty') : tr('Student')}</Badge>
                       <span className="text-xs text-slate-600 dark:text-slate-300">{timeAgo(post.createdAt)}</span>
                     </div>
@@ -257,7 +251,7 @@ function DiscussionBoard({ courseId }: { courseId: string }) {
 
                     <AnimatePresence>
                       {replyTo === post.id && (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: TIME.exit } }} transition={{ duration: TIME.quick, ease: EASE }} className="overflow-hidden">
                           <label htmlFor={`reply-${post.id}`} className="sr-only">{tr('Write a reply')}</label>
                           <textarea
                             id={`reply-${post.id}`} rows={2} value={replyDraft} onChange={(e) => setReplyDraft(e.target.value)}
@@ -415,7 +409,7 @@ export default function StudentCourseDetailPage() {
 
           <div className="flex shrink-0 items-center gap-5 rounded-2xl border border-white dark:border-white/10 bg-white/75 dark:bg-white/10 p-4 sm:p-5">
             <ProgressRing value={progress} size={92} strokeWidth={8} color="var(--chart-accent)" label={tr('Course progress {0}%', progress)}>
-              <span className="text-xl font-semibold leading-none">{progress}%</span>
+              <span className="text-xl font-semibold leading-none"><CountUp text={`${progress}%`} /></span>
             </ProgressRing>
             <div className="text-xs">
               <p className="font-semibold text-slate-600 dark:text-slate-300">{tr('Your progress')}</p>
@@ -429,7 +423,7 @@ export default function StudentCourseDetailPage() {
       {/* Learning path: syllabus as a flow chart */}
       <Card className="mb-5 p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Learning path')}</h2>
+          <h2 className="text-base font-semibold text-ink">{tr('Learning path')}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">{tr('{0} modules, {1} lessons. Select a lesson to open it.', modules.length, totalLessons)}</p>
         </div>
         <FlowDiagram
@@ -454,7 +448,7 @@ export default function StudentCourseDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-brand-600 dark:text-brand-300">{selected.moduleTitle}</p>
-                  <h2 className="mt-0.5 text-base font-semibold text-slate-900 dark:text-white sm:text-lg">{selected.title}</h2>
+                  <h2 className="mt-0.5 text-base font-semibold text-ink sm:text-lg">{selected.title}</h2>
                 </div>
                 <div className="flex items-center gap-2">
                   {selected.status === 'completed' ? (
@@ -475,7 +469,7 @@ export default function StudentCourseDetailPage() {
                 )}
 
                 <div className="mt-5">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('About this lesson')}</h3>
+                  <h3 className="text-sm font-semibold text-ink">{tr('About this lesson')}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{selected.description}</p>
                   <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{selected.contentSummary}</p>
                   <Tabs
@@ -533,7 +527,7 @@ export default function StudentCourseDetailPage() {
           <Card className="overflow-hidden">
             <div className="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><BookOpen className="h-4 w-4 text-brand-600 dark:text-brand-300" aria-hidden="true" />{' '}{tr('Course Content')}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><BookOpen className="h-4 w-4 text-brand-600 dark:text-brand-300" aria-hidden="true" />{' '}{tr('Course Content')}</h2>
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-300">{tr('{0}/{1} done', completedCount, totalLessons)}</span>
               </div>
               <ProgressBar value={progress} className="mt-3" barClassName="bg-emerald-500" label={tr('Course content progress')} />
@@ -561,7 +555,7 @@ export default function StudentCourseDetailPage() {
                       <span className={cn('shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold', doneInModule === mod.lessons.length ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300')}>{doneInModule}/{mod.lessons.length}</span>
                     </button>
                     {!isCollapsed && (
-                    <ul className="mt-1 space-y-1 pl-1.5">
+                    <ul className="unfold mt-1 space-y-1 pl-1.5">
                       {mod.lessons.map((lesson) => {
                         const active = lesson.id === selectedId;
                         const locked = lesson.status === 'locked';
@@ -612,7 +606,7 @@ export default function StudentCourseDetailPage() {
           {/* Course assignments */}
           <Card className="p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><ClipboardList className="h-4 w-4 text-saffron-600 dark:text-saffron-400" aria-hidden="true" />{' '}{tr('Course Assignments')}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-ink"><ClipboardList className="h-4 w-4 text-saffron-600 dark:text-saffron-400" aria-hidden="true" />{' '}{tr('Course Assignments')}</h2>
               <Link to="/student/assignments" className="focus-ring inline-flex items-center gap-1 rounded-lg text-sm font-medium text-brand-600 hover:text-brand-700 dark:text-brand-300">
                 {t('viewAll')} <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
@@ -646,7 +640,7 @@ export default function StudentCourseDetailPage() {
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={teacher.name} color={teacher.avatarColor} size="lg" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{teacher.name}</p>
+                <p className="truncate text-sm font-semibold text-ink">{teacher.name}</p>
                 <p className="truncate text-xs text-slate-500 dark:text-slate-300">{teacher.designation}</p>
                 <p className="mt-0.5 break-words text-xs text-slate-600 dark:text-slate-300">{tr('{0} · {1} yrs exp.', teacher.qualification, teacher.experienceYears)}</p>
               </div>

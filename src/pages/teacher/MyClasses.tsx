@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   BookOpen, CalendarDays, Clock, Filter, GraduationCap, Layers, MapPin, Search, Users, X,
 } from 'lucide-react';
@@ -18,6 +17,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 /** Teacher → My Classes: courses assigned to the signed-in faculty member with syllabus and schedule. */
 export default function TeacherClasses() {
@@ -28,7 +29,8 @@ export default function TeacherClasses() {
   const [searchParams] = useSearchParams();
   const searchFromLink = searchParams.get('search') ?? '';
   const [search, setSearch] = useState(searchFromLink);
-  const [syllabusCourse, setSyllabusCourse] = useState<CourseWithMeta | null>(null);
+  const [syllabusHeld, setSyllabusCourse] = useState<CourseWithMeta | null>(null);
+  const syllabusCourse = syllabusHeld && (data?.find((c) => c.id === syllabusHeld.id) ?? syllabusHeld);
 
   useEffect(() => { setSearch(searchFromLink); }, [searchFromLink]);
 
@@ -70,7 +72,7 @@ export default function TeacherClasses() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
@@ -104,13 +106,13 @@ export default function TeacherClasses() {
           />
         </Card>
       ) : (
-        <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <RefreshList items={filtered} className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((course, i) => {
             const Icon = courseIconFor(course.icon);
             const sortedSchedule = [...course.schedule].sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start));
             return (
-              <motion.article
-                key={course.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: Math.min(i * 0.05, 0.3) }}
+              <article
+                key={course.id}
                 className="card card-hover flex flex-col overflow-hidden"
               >
                 <div className={cn('relative p-4 ', COURSE_GRADIENTS[course.color] ?? COURSE_GRADIENTS.indigo)}>
@@ -127,15 +129,15 @@ export default function TeacherClasses() {
 
                   <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 py-2 text-center dark:bg-slate-800/50">
                     <div>
-                      <p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.studentCount}</p>
+                      <p className="font-display text-lg font-semibold leading-none text-ink">{course.studentCount}</p>
                       <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p>
                     </div>
                     <div className="border-x border-slate-200/70 dark:border-slate-700/70">
-                      <p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.moduleCount}</p>
+                      <p className="font-display text-lg font-semibold leading-none text-ink">{course.moduleCount}</p>
                       <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Modules')}</p>
                     </div>
                     <div>
-                      <p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.lessonCount}</p>
+                      <p className="font-display text-lg font-semibold leading-none text-ink">{course.lessonCount}</p>
                       <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p>
                     </div>
                   </div>
@@ -162,10 +164,10 @@ export default function TeacherClasses() {
                     <Button size="xs" variant="outline" icon={BookOpen} onClick={() => setSyllabusCourse(course)}>{tr('View syllabus')}</Button>
                   </div>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
-        </div>
+        </RefreshList>
       )}
 
       {/* Syllabus modal */}
@@ -189,7 +191,7 @@ export default function TeacherClasses() {
                     <div className="flex items-center gap-3 bg-slate-50 px-4 py-3 dark:bg-slate-800/50">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-xs font-semibold text-white">{mi + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{mod.title}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{mod.title}</p>
                         <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} lesson{1}', mod.lessons.length, mod.lessons.length === 1 ? '' : 's')}</p>
                       </div>
                       <Badge variant="indigo">{tr('{0} min', mod.lessons.reduce((s, l) => s + l.durationMinutes, 0))}</Badge>

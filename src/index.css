@@ -4,6 +4,22 @@
 
 @layer base {
   :root {
+    /* Logo colours. They belong to the artwork and are not used for anything else. */
+    --logo-cap: #e67f3c;
+    --logo-middle: #346fae;
+    --logo-base: #3aa37c;
+    --logo-ink: #263a50;
+    --logo-lms: #c2591b;
+    --logo-tagline: #5b6f84;
+    /* Headlines: the logo's navy, a step deeper. Icon tiles: the logo colours, dark enough for a white icon. */
+    --ink: 21 45 77;
+    --tone-cap: #b8521a;
+    --tone-middle: #2c66a6;
+    --tone-base: #2a7d5e;
+    --tile-cap: #c2591b;
+    --tile-middle: #2c66a6;
+    --tile-base: #2a7d5e;
+    --tile-ink: #263a50;
     --chart-accent: #2f7cc9;
     --chart-neutral: #b3bcc8;
     --chart-emerald: #3f906f;
@@ -25,6 +41,7 @@
     --flag-green: 208 238 212;
     --card-image: linear-gradient(180deg, #ffffff 0%, #f8fbfe 100%);
     --hairline: rgb(20 40 70 / 0.10);
+    --hero-line: rgb(28 70 120 / 0.09);
     --frost: 255 255 255;
     --frost-bar: 0.80;
     --frost-sheet: 0.92;
@@ -32,6 +49,20 @@
     --paper-image: linear-gradient(110deg, #ffeedd 0%, #fbfcfd 50%, #e1f3e3 100%);
   }
   .dark {
+    --logo-cap: #f19658;
+    --logo-middle: #6fa5db;
+    --logo-base: #5cbf98;
+    --logo-ink: #ffffff;
+    --logo-lms: #f8b586;
+    --logo-tagline: #c5d2de;
+    --ink: 255 255 255;
+    --tone-cap: #f19658;
+    --tone-middle: #7fb1e4;
+    --tone-base: #5cbf98;
+    --tile-cap: #bd5b21;
+    --tile-middle: #3570b3;
+    --tile-base: #2f8262;
+    --tile-ink: #3a5069;
     --chart-accent: #5c9fe2;
     --chart-neutral: #55606f;
     --chart-emerald: #5fab8b;
@@ -52,11 +83,21 @@
     --flag-green: 13 37 26;
     --card-image: linear-gradient(180deg, #191f28 0%, #151a22 100%);
     --hairline: rgb(225 235 250 / 0.09);
+    --hero-line: rgb(170 200 240 / 0.07);
     --frost: 19 24 32;
     --frost-bar: 0.80;
     --frost-sheet: 0.92;
     --frost-side: 0.72;
     --paper-image: linear-gradient(110deg, #221c18 0%, #171c25 48%, #13211d 100%);
+  }
+
+  /* White paper inside the dark theme. */
+  .on-paper {
+    --logo-cap: #e67f3c;
+    --logo-middle: #346fae;
+    --logo-base: #3aa37c;
+    --logo-ink: #263a50;
+    --logo-lms: #c2591b;
   }
 
   html {
@@ -143,8 +184,15 @@
   }
 
   .card-hover {
-    @apply transition-[border-color,box-shadow] duration-150 hover:shadow-card-hover active:shadow-card dark:hover:border-slate-700 dark:hover:shadow-none;
+    @apply transition-[border-color,box-shadow,transform] duration-200 hover:shadow-card-hover active:shadow-card dark:hover:border-slate-700 dark:hover:shadow-none;
   }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card-hover:hover { transform: translateY(-2px); }
+    .card-hover:active { transform: none; }
+  }
+
+  /* Content that opens under its own heading. */
+  .unfold { animation: unfold 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 
   /* Lead panel: a still, soft tricolour tint. One per view, so it always marks what matters first. */
   .paper {
@@ -190,6 +238,31 @@
   }
   [data-bg-motion='off'] .flag-sheet { animation-play-state: paused; }
 
+  /* Opening of the home page: the logo at full size with the app inside it. */
+  .hero-grid {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(to right, var(--hero-line) 1px, transparent 1px), linear-gradient(to bottom, var(--hero-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(60% 75% at 72% 45%, #000 0%, transparent 100%);
+    mask-image: radial-gradient(60% 75% at 72% 45%, #000 0%, transparent 100%);
+  }
+  .tour-frame { background-image: linear-gradient(150deg, rgb(var(--flag-saffron) / 0.75) 0%, rgb(var(--slate-50) / 0.6) 48%, rgb(var(--flag-green) / 0.8) 100%); }
+  .dark .tour-frame { background-image: linear-gradient(150deg, #2a1f17 0%, #161c26 48%, #11261e 100%); }
+  .hero-window, .hero-card { @apply border bg-white dark:bg-slate-900; border-color: var(--hairline); }
+  .hero-window { box-shadow: 0 2px 4px rgb(16 32 56 / 0.06), 0 30px 60px -18px rgb(16 32 56 / 0.38); }
+  .hero-card { box-shadow: 0 1px 2px rgb(16 32 56 / 0.06), 0 14px 30px -10px rgb(16 32 56 / 0.28); }
+  .hero-grid-center { -webkit-mask-image: radial-gradient(60% 65% at 50% 45%, #000 0%, transparent 100%); mask-image: radial-gradient(60% 65% at 50% 45%, #000 0%, transparent 100%); }
+  /* Soft tile behind an icon, in one of the three logo colours. */
+  .tone-cap { color: var(--tone-cap); background-color: color-mix(in srgb, var(--logo-cap) 15%, transparent); }
+  .tone-middle { color: var(--tone-middle); background-color: color-mix(in srgb, var(--logo-middle) 13%, transparent); }
+  .tone-base { color: var(--tone-base); background-color: color-mix(in srgb, var(--logo-base) 15%, transparent); }
+  .dark .hero-card { @apply bg-slate-800; }
+  .hero-layers, .hero-cards { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+  .hero-layers { transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px)); }
+  .hero-cards { transform: translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 10px)); }
+  .hero-drift { animation: hero-drift 9s ease-in-out infinite; }
+  [data-bg-motion='off'] .hero-drift { animation-play-state: paused; }
+
   .input-base {
     @apply h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-800 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-slate-500 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:border-brand-400 dark:disabled:bg-slate-900;
   }
@@ -227,7 +300,7 @@
   }
 
   .section-heading {
-    @apply text-lg font-semibold text-slate-900 dark:text-white;
+    @apply text-lg font-semibold text-ink;
   }
 
   .muted {
@@ -247,6 +320,13 @@
   }
 }
 
+@keyframes hero-drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+@keyframes unfold { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Light to dark is one soft cross-fade of the whole page. Clicks still land while it runs. */
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.24s; }
+
 @keyframes flag-drift {
   0% { transform: translate3d(0, 0, 0); }
   25% { transform: translate3d(-12.5%, 5%, 0); }
@@ -256,7 +336,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flag-sheet { animation: none !important; }
+  .flag-sheet, .hero-drift { animation: none !important; }
 }
 
 @page timetable { size: A4 landscape; margin: 12mm; }
@@ -264,10 +344,17 @@
 @media print {
   .flag-backdrop { display: none; }
 
+  /* Paper is white in either theme. */
+  :root, .dark {
+    --logo-cap: #e67f3c; --logo-middle: #346fae; --logo-base: #3aa37c;
+    --logo-ink: #263a50; --logo-lms: #c2591b; --logo-tagline: #5b6f84;
+  }
+
   /* Paper copy of the timetable: plain ink on white in either theme. */
   .print-sheet { page: timetable; color: #111; font-size: 10pt; line-height: 1.35; }
   body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
   html:has(.print-sheet), body:has(.print-sheet) { background: #fff !important; color-scheme: light; }
+  .print-sheet svg { width: 42mm; margin-bottom: 4mm; }
   .print-sheet h1 { font-size: 16pt; font-weight: 600; }
   .print-sheet table { width: 100%; margin-top: 5mm; border-collapse: collapse; table-layout: fixed; }
   .print-sheet th, .print-sheet td { border: 1px solid #aaa; padding: 2mm; text-align: left; vertical-align: top; }

@@ -1,7 +1,8 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { motion } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { EASE, TIME, animateEl } from '../../lib/motion';
 import { tr, useLanguage } from '../../lib/tr';
 
 export interface TabItem {
@@ -27,6 +28,17 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
   const indicatorId = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  // The new panel arrives from the side its tab sits on.
+  const order = tabs.findIndex((tab) => tab.id === active);
+  const previous = useRef(order);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = order;
+    if (from === order || from < 0 || order < 0) return;
+    const panel = document.getElementById(`panel-${active}`);
+    if (panel) animateEl(panel, [{ opacity: 0, transform: `translateX(${order > from ? 14 : -14}px)` }, { opacity: 1, transform: 'none' }], TIME.panel);
+  }, [order, active]);
+
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next = index;
     if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
@@ -43,7 +55,7 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
     <div
       role="tablist" aria-label={ariaLabel}
       className={cn(
-        'no-scrollbar flex max-w-full overflow-x-auto',
+        'no-scrollbar isolate flex max-w-full overflow-x-auto',
         variant === 'pill'
           ? 'gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950'
           : 'gap-1 border-b border-slate-200 dark:border-slate-800',
@@ -65,14 +77,14 @@ export function Tabs({ tabs, active, onChange, variant = 'underline', className,
               'focus-ring relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors',
               size === 'sm' ? 'px-3 py-2 text-xs' : 'px-4 py-2 text-sm',
               variant === 'pill'
-                ? cn('rounded-lg', selected ? 'text-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white')
+                ? cn('rounded-lg', selected ? 'text-ink' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white')
                 : cn('-mb-px rounded-t-lg border-b-2', selected ? 'border-transparent text-brand-700 dark:text-brand-300' : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-800 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-slate-200'),
             )}
           >
             {selected && (
               <motion.span
-                layoutId={indicatorId} aria-hidden="true" transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className={variant === 'pill' ? 'absolute inset-0 rounded-lg bg-white shadow-card dark:bg-slate-800' : 'absolute inset-x-1 -bottom-0.5 h-0.5 bg-brand-600 dark:bg-brand-300'}
+                layoutId={indicatorId} aria-hidden="true" transition={{ duration: 0.22, ease: EASE }}
+                className={variant === 'pill' ? 'absolute inset-0 -z-10 rounded-lg bg-white shadow-card dark:bg-slate-800' : 'absolute inset-x-1 -bottom-0.5 h-0.5 bg-brand-600 dark:bg-brand-300'}
               />
             )}
             {Icon && <Icon className="relative h-4 w-4 shrink-0" aria-hidden="true" />}

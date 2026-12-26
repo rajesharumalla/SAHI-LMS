@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, ArrowUpDown, CheckCircle2, ChevronRight, Copy, Download, Eye, Filter, GraduationCap, Pencil, Plus,
   RefreshCw, Search, Trash2, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useEditWatch } from '../../hooks/useEditWatch';
+import { EditNotice } from '../../components/ui/EditNotice';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
-  CLASS_OPTIONS, createStudent, deleteStudent, listStudents, streamForClass, updateStudent,
+  CLASS_OPTIONS, createStudent, deleteStudent, getStudentById, listStudents, streamForClass, updateStudent,
   type CreateStudentResult, type StudentInput, type StudentQuery,
 } from '../../services/studentService';
 import type { FeeStatus, Student } from '../../types';
@@ -148,6 +149,8 @@ export default function AdminStudents() {
     setFormOpen(true);
   };
 
+  const watch = useEditWatch(formOpen, editing, getStudentById, formFromStudent);
+
   const closeForm = () => {
     if (saving) return;
     setFormOpen(false);
@@ -253,7 +256,7 @@ export default function AdminStudents() {
         <div className="flex items-center gap-3">
           <Avatar name={s.name} color={s.avatarColor} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{s.name}</p>
+            <p className="truncate text-sm font-semibold text-ink">{s.name}</p>
             <p className="truncate text-xs text-slate-500 dark:text-slate-300">{s.email}</p>
           </div>
         </div>
@@ -403,7 +406,7 @@ export default function AdminStudents() {
               empty={
                 <div className="py-8 text-center">
                   <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><Users className="h-6 w-6" aria-hidden="true" /></span>
-                  <h3 className="mt-3 text-sm font-semibold text-slate-900 dark:text-white">{activeFilters ? tr('No students match your filters') : tr('No students yet')}</h3>
+                  <h3 className="mt-3 text-sm font-semibold text-ink">{activeFilters ? tr('No students match your filters') : tr('No students yet')}</h3>
                   <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500 dark:text-slate-300">
                     {activeFilters ? tr('Try a different search term or clear the filters to see everyone.') : tr('Admit your first student to get started.')}
                   </p>
@@ -440,6 +443,7 @@ export default function AdminStudents() {
         }
       >
         <form id="student-form" onSubmit={handleSave} noValidate className="space-y-6">
+          <EditNotice newer={Boolean(watch.newer)} removed={watch.removed} onLoad={() => { if (watch.newer) openEdit(watch.newer); }} />
           {formError && (
             <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
               <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(formError)}
@@ -571,7 +575,7 @@ export default function AdminStudents() {
                 <GraduationCap className="h-6 w-6" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-base font-semibold text-slate-900 dark:text-white">{admitted.student.name}</p>
+                <p className="truncate text-base font-semibold text-ink">{admitted.student.name}</p>
                 <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-300">
                   {admitted.student.classSection} · {admitted.student.stream}
                 </p>
@@ -582,7 +586,7 @@ export default function AdminStudents() {
               <dl className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Roll number · Login ID')}</dt>
-                  <dd className="font-mono text-sm font-semibold text-slate-900 dark:text-white">{admitted.credential.identifier}</dd>
+                  <dd className="font-mono text-sm font-semibold text-ink">{admitted.credential.identifier}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
                   <dt className="text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Email')}</dt>

@@ -1,22 +1,25 @@
 import { BackgroundMotionButton } from '../components/ui/BackgroundMotionButton';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, GraduationCap, Home, KeyRound, Languages, Loader2, Lock, Mail, Moon, RefreshCw, ShieldCheck, UserRound, Sun, Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useDataVersion } from '../hooks/useDataVersion';
 import { getDemoAccount, requestPasswordReset } from '../services/authService';
 import { isSupabaseConfigured } from '../services/supabaseClient';
 import { homeForRole } from '../lib/navigation';
 import type { AuthUser, Role } from '../types';
 import { cn, isValidEmail } from '../lib/utils';
-import { Logo, TricolourBar } from '../components/ui/Logo';
+import { Logo, LogoPart, TricolourBar } from '../components/ui/Logo';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Modal } from '../components/ui/Modal';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { tr } from '../lib/tr';
+import { EASE } from '../lib/motion';
+import { useOpening } from '../hooks/useOpening';
 
 const ROLES: Array<{ id: Role; labelKey: string; icon: typeof Users }> = [
   { id: 'admin', labelKey: 'roleAdmin', icon: ShieldCheck },
@@ -36,6 +39,7 @@ interface Errors {
 export default function Login() {
   useDocumentTitle('Login');
   const navigate = useNavigate();
+  const page = useOpening<HTMLDivElement>();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const { user, login, loginDemo, theme, toggleTheme, language, toggleLanguage, t, toast } = useApp();
@@ -48,6 +52,8 @@ export default function Login() {
   const [role, setRole] = useState<Role>(initialRole);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  // The "already signed in" strip is for people who arrive that way, not for the moment of signing in.
+  const [cameSignedIn] = useState(Boolean(user));
   const [remember, setRemember] = useState(true);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState<'manual' | 'demo' | null>(null);
@@ -63,6 +69,7 @@ export default function Login() {
     setRole(initialRole);
   }, [initialRole]);
 
+  useDataVersion();
   const demo = getDemoAccount(role);
 
   const selectRole = (next: Role) => {
@@ -150,14 +157,14 @@ export default function Login() {
   const identifierIcon = role === 'student' ? UserRound : Mail;
 
   return (
-    <div className="relative min-h-screen text-slate-800 dark:text-slate-100 lg:grid lg:grid-cols-[1.02fr_1fr]">
+    <div ref={page} className="relative min-h-screen text-slate-800 dark:text-slate-100 lg:grid lg:grid-cols-[1.02fr_1fr]">
       {/* ----------------------------- Left / Hero ----------------------------- */}
       <aside className="relative isolate flex flex-col overflow-hidden px-6 py-8 text-slate-800 dark:text-white sm:px-10 lg:min-h-screen lg:px-12 lg:py-10 xl:px-16">
-
+        <div className="hero-grid hero-grid-center" aria-hidden="true" />
         {/* Brand row */}
         <div className="relative flex items-center justify-between">
           <Link to="/" className="focus-ring rounded-xl">
-            <Logo showTagline /><span className="sr-only">{' '}{tr('home')}</span>
+            <Logo tagline /><span className="sr-only">{' '}{tr('home')}</span>
           </Link>
           <div className="flex items-center gap-1.5">
             <button
@@ -178,42 +185,22 @@ export default function Login() {
 
         {/* Copy */}
         <div className="relative mt-10 max-w-xl lg:mt-12">
-          <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-slate-900 dark:text-white sm:text-5xl xl:text-6xl">
-            {t('landingTitle1')}<br />{t('landingTitle2')}
+          <h1 className={cn('font-display text-4xl font-bold text-ink sm:text-5xl', language === 'hi' ? 'leading-[1.25] sm:leading-[1.25] xl:text-[52px] xl:leading-[1.22]' : 'leading-[1.05] tracking-[-0.03em] xl:text-[64px]')}>
+            <span data-open="0" className="block">{t('landingTitle1')}{' '}</span><span data-open="2" className="block">{t('landingTitle2')}</span>
           </h1>
-          <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+          <p data-open="3" className="mt-4 max-w-lg text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
             {t('loginHeroSubtitle')}
           </p>
         </div>
 
-        {/* Illustration: books + graduation cap + knowledge orbit */}
-        <div className="relative mx-auto mt-8 w-full max-w-[300px] flex-1 lg:mt-6" aria-hidden="true">
-          <svg viewBox="80 20 260 236" className="h-auto w-full " role="presentation">
-            {/* Book stack */}
-            <g>
-              <rect x="96" y="214" width="228" height="36" rx="10" fill="var(--chart-accent)" />
-              <rect x="96" y="214" width="26" height="36" rx="10" fill="rgba(255,255,255,0.22)" />
-              <rect x="134" y="228" width="96" height="7" rx="3.5" fill="rgba(255,255,255,0.55)" />
-              <rect x="112" y="180" width="204" height="36" rx="10" fill="var(--chart-amber)" />
-              <rect x="112" y="180" width="26" height="36" rx="10" fill="rgba(255,255,255,0.25)" />
-              <rect x="150" y="194" width="80" height="7" rx="3.5" fill="rgba(255,255,255,0.6)" />
-              <rect x="126" y="146" width="180" height="36" rx="10" fill="var(--chart-emerald)" />
-              <rect x="126" y="146" width="26" height="36" rx="10" fill="rgba(255,255,255,0.25)" />
-              <rect x="164" y="160" width="68" height="7" rx="3.5" fill="rgba(255,255,255,0.6)" />
-              {/* bookmark */}
-              <path d="M272 146h14v30l-7-6-7 6v-30Z" fill="#fef3c7" />
-            </g>
-
-            {/* Graduation cap resting on the books */}
-            <g transform="translate(120 46)">
-              <path d="M96 42 18 12 96-18l78 30-78 30Z" fill="#24486d" />
-              <path d="M48 34v30c0 14 22 25 48 25s48-11 48-25V34L96 58 48 34Z" fill="#1c66b4" />
-              <path d="M174 12v40" stroke="var(--chart-amber)" strokeWidth="4" strokeLinecap="round" />
-              <circle cx="174" cy="58" r="8" fill="var(--chart-amber)" />
-              <path d="M64 40v22c0 10 15 18 32 18" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="3" strokeLinecap="round" />
-            </g>
+        {/* The logo builds itself: base layer, middle layer, cap, then the tassel. */}
+        <div className="relative mx-auto mt-8 w-full max-w-[150px] sm:max-w-[210px] lg:flex-1 lg:mt-10 lg:max-w-[min(340px,38vh)]" aria-hidden="true">
+          <svg viewBox="13 12 178 178" className="h-auto w-full overflow-visible" role="presentation">
+            <g data-open="3" data-from="above"><LogoPart part="base" /></g>
+            <g data-open="5" data-from="above"><LogoPart part="middle" /></g>
+            <g data-open="7" data-from="above"><LogoPart part="cap" /></g>
+            <g data-open="9" data-from="above"><LogoPart part="tassel" /></g>
           </svg>
-
         </div>
 
         {/* Hero footer */}
@@ -225,7 +212,7 @@ export default function Login() {
       </aside>
 
       {/* ----------------------------- Right / Form ---------------------------- */}
-      <main className="relative flex min-h-[calc(100vh-0px)] flex-col px-5 py-8 sm:px-10 lg:min-h-screen lg:px-12 xl:px-20">
+      <main className="relative flex flex-col px-5 py-8 sm:px-10 lg:min-h-screen lg:px-12 xl:px-20">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" className="focus-ring inline-flex items-center gap-1.5 rounded-lg text-sm font-medium text-slate-500 transition hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-300">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t('backToHome')}
@@ -234,14 +221,10 @@ export default function Login() {
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />{' '}{tr('Demo mode · no real data')}</span>
         </div>
 
-        <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center py-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key="login-form"
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-            >
-              {user && (
+        <div className="mx-auto flex w-full max-w-[520px] flex-1 flex-col justify-center py-6">
+          <div className="card p-5 sm:p-8" data-open="1">
+            <div>
+              {user && cameSignedIn && (
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50/70 px-4 py-3 dark:border-brand-500/25 dark:bg-brand-500/10">
                   <p className="text-xs font-medium text-brand-800 dark:text-brand-200">{tr('You’re signed in as')}{' '}<span className="font-semibold">{user.name}</span> ({tr(user.role)}).
                   </p>
@@ -249,16 +232,16 @@ export default function Login() {
                 </div>
               )}
 
-              <h2 className="font-display text-3xl font-semibold tracking-tight text-navy-900 dark:text-white sm:text-[34px]">{t('loginWelcome')}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-300">
+              <h2 data-open="2" className="font-display text-3xl font-bold tracking-[-0.022em] text-ink sm:text-[34px]">{t('loginWelcome')}</h2>
+              <p data-open="3" className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-300">
                 {t('loginSubtitle')}
               </p>
-              <TricolourBar className="mt-4" />
+              <div data-open="5" data-from="line" className="mt-4 w-20"><TricolourBar /></div>
 
               {/* Role selector */}
-              <div className="mt-6" role="group" aria-label={tr('Select your role')}>
+              <div data-open="4" className="mt-6" role="group" aria-label={tr('Select your role')}>
                 <p className="label-base">{tr('Sign in as')}</p>
-                <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700/80 dark:bg-slate-900/70">
+                <div className="isolate grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5 dark:border-slate-700/80 dark:bg-slate-900/70">
                   {ROLES.map((r) => {
                     const Icon = r.icon;
                     const active = role === r.id;
@@ -270,12 +253,13 @@ export default function Login() {
                         disabled={submitting !== null}
                         aria-pressed={active}
                         className={cn(
-                          'focus-ring flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm',
+                          'focus-ring relative flex flex-col items-center justify-center gap-1.5 rounded-xl px-2 py-3 text-xs font-semibold transition-colors sm:flex-row sm:gap-2 sm:text-sm',
                           active
-                            ? 'bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50'
+                            ? 'text-brand-800 dark:text-brand-50'
                             : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
                         )}
                       >
+                        {active && <motion.span layoutId="login-role" layoutDependency={role} aria-hidden="true" transition={{ duration: 0.24, ease: EASE }} className="absolute inset-0 -z-10 rounded-xl bg-brand-100 dark:bg-brand-500/30" />}
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {t(r.labelKey)}
                       </button>
@@ -284,9 +268,9 @@ export default function Login() {
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+              <form onSubmit={handleSubmit} noValidate data-open="6" className="mt-5 space-y-4">
                 {errors.form && (
-                  <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
+                  <div role="alert" className="unfold flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300">
                     <KeyRound className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{tr(errors.form)}</span>
                   </div>
@@ -353,14 +337,14 @@ export default function Login() {
               </form>
 
               {/* Demo accounts */}
-              <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/50">
+              <div data-open="8" className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/50">
                 <div className="flex items-center justify-between gap-2">
                   <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
                     <UserRound className="h-3.5 w-3.5 text-saffron-500" aria-hidden="true" /> {t('demoTitle')} · {tr(demo.label)}
                   </p>
                   <button
                     type="button" onClick={() => void startSignIn('demo')} disabled={submitting !== null}
-                    className="focus-ring inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-slate-200 transition hover:bg-brand-50 dark:bg-slate-800 dark:text-brand-300 dark:ring-slate-700 dark:hover:bg-slate-700"
+                    className="focus-ring inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-brand-600 ring-1 ring-slate-200 transition hover:bg-brand-50 dark:bg-slate-800 dark:text-brand-300 dark:ring-slate-700 dark:hover:bg-slate-700"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" /> {submitting === 'demo' ? t('loggingIn') : tr('Use demo account')}
                   </button>
@@ -374,8 +358,8 @@ export default function Login() {
                   <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{tr('Changes are saved to this browser’s demo workspace. Use fictional records and demo-only passwords.')}</p>
                 )}
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          </div>
         </div>
 
         {/* Trust footer */}

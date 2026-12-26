@@ -1,7 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
-  Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, Legend, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import {
   AlertCircle, Award, BarChart3, CalendarClock, CheckCircle2, ClipboardCheck, Clock, DoorOpen, Eye, EyeOff,
@@ -31,6 +30,9 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { ChartTooltip } from '../../components/ui/ChartTooltip';
 import { tr } from '../../lib/tr';
+import { ChartArea } from '../../components/ui/ChartArea';
+import { Fill } from '../../components/ui/Progress';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const EXAM_TYPES: Array<Exam['type']> = ['Unit Test', 'Mid Term', 'Final'];
 
@@ -228,7 +230,7 @@ export default function AdminExams() {
               <CourseIcon className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{ex.title}</p>
+              <p className="text-sm font-semibold leading-snug text-ink">{ex.title}</p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{ex.courseTitle} · {ex.courseCode}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <Badge variant={meta.variant}>{tr(ex.type)}</Badge>
@@ -325,7 +327,7 @@ export default function AdminExams() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
               <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
             </div>
           </Card>
@@ -413,27 +415,27 @@ export default function AdminExams() {
               <EmptyState icon={BarChart3} title={tr('No performance data yet')} description={tr('Once exam results are recorded for students, subject-wise averages and top scores will appear here.')} />
             </Card>
           ) : (
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="space-y-5">
+            <div className="space-y-5">
               <div className="grid gap-5 xl:grid-cols-12">
                 <Card className="p-5 sm:p-6 xl:col-span-8">
                   <div className="flex items-center gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Average vs highest score by subject')}</h2>
+                      <h2 className="text-base font-semibold text-ink">{tr('Average vs highest score by subject')}</h2>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Marks percentage across all recorded exam results')}</p>
                     </div>
                   </div>
                   <div className="mt-5 h-[320px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
+                    <ChartArea name="admin-exams-1" width="100%" height="100%">
                       <BarChart data={performance} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={4} barCategoryGap="24%">
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                         <XAxis dataKey="subject" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} interval={0} angle={-16} textAnchor="end" height={58} />
                         <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} />
                         <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip formatter={(v) => `${v}%`} />} />
                         <Legend wrapperStyle={{ fontSize: 12, fontWeight: 500 }} iconType="circle" iconSize={8} />
-                        <Bar dataKey="average" name={tr('Average')} fill="var(--chart-accent)" radius={[6, 6, 0, 0]} maxBarSize={28} />
-                        <Bar dataKey="highest" name={tr('Highest')} fill="var(--chart-emerald)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                        <Bar isAnimationActive={false} dataKey="average" name={tr('Average')} fill="var(--chart-accent)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                        <Bar isAnimationActive={false} dataKey="highest" name={tr('Highest')} fill="var(--chart-emerald)" radius={[6, 6, 0, 0]} maxBarSize={28} />
                       </BarChart>
-                    </ResponsiveContainer>
+                    </ChartArea>
                   </div>
                 </Card>
 
@@ -442,7 +444,7 @@ export default function AdminExams() {
                     <div className="flex items-center gap-3">
                       <div>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Strongest subject')}</p>
-                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">{bestSubject?.subject ?? '—'}</h3>
+                        <h3 className="text-base font-semibold text-ink">{bestSubject?.subject ?? '—'}</h3>
                       </div>
                     </div>
                     {bestSubject && (
@@ -453,7 +455,7 @@ export default function AdminExams() {
                     <div className="flex items-center gap-3">
                       <div>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Needs attention')}</p>
-                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">{focusSubject?.subject ?? (bestSubject?.subject ?? '—')}</h3>
+                        <h3 className="text-base font-semibold text-ink">{focusSubject?.subject ?? (bestSubject?.subject ?? '—')}</h3>
                       </div>
                     </div>
                     {focusSubject ? (
@@ -466,11 +468,11 @@ export default function AdminExams() {
                     <div className="flex items-center gap-3">
                       <div>
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overall average')}</p>
-                        <h3 className="font-display text-2xl font-semibold text-slate-900 dark:text-white">{avgScore}%</h3>
+                        <h3 className="font-display text-2xl font-semibold text-ink">{avgScore}%</h3>
                       </div>
                     </div>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                      <motion.div initial={{ width: 0 }} animate={{ width: `${avgScore}%` }} transition={{ duration: 0.7 }} className={cn('h-full rounded-full', avgScore >= 75 ? 'bg-emerald-500' : avgScore >= 60 ? 'bg-brand-500' : 'bg-amber-500')} />
+                      <Fill value={avgScore} className={cn(avgScore >= 75 ? 'bg-emerald-500' : avgScore >= 60 ? 'bg-brand-500' : 'bg-amber-500')} />
                     </div>
                     <p className="mt-2 text-xs text-slate-500 dark:text-slate-300">{tr('Mean of subject averages across {0} subject{1}.', performance.length, performance.length === 1 ? '' : 's')}</p>
                   </Card>
@@ -481,7 +483,7 @@ export default function AdminExams() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
                   <div className="flex items-center gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Subject-wise breakdown')}</h2>
+                      <h2 className="text-base font-semibold text-ink">{tr('Subject-wise breakdown')}</h2>
                       <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Ranked by average marks percentage')}</p>
                     </div>
                   </div>
@@ -490,7 +492,7 @@ export default function AdminExams() {
                   {performance.map((p, i) => (
                     <div key={p.subject} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/40">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{p.subject}</p>
+                        <p className="truncate text-sm font-semibold text-ink">{p.subject}</p>
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">#{i + 1}</span>
                       </div>
                       <div className="mt-3 flex items-end justify-between gap-3">
@@ -508,13 +510,13 @@ export default function AdminExams() {
                         </div>
                       </div>
                       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white dark:bg-slate-900">
-                        <motion.div initial={{ width: 0 }} animate={{ width: `${p.average}%` }} transition={{ duration: 0.6 }} className="h-full rounded-full" style={{ backgroundColor: BAR_COLORS[i % BAR_COLORS.length] }} />
+                        <Fill value={p.average} style={{ backgroundColor: BAR_COLORS[i % BAR_COLORS.length] }} />
                       </div>
                     </div>
                   ))}
                 </div>
               </Card>
-            </motion.div>
+            </div>
           )}
         </div>
       )}

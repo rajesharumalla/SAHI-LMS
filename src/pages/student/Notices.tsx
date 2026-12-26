@@ -21,6 +21,7 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, dateLocale } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type CategoryFilter = 'all' | NoticeCategory;
 
@@ -140,19 +141,19 @@ export default function StudentNotices() {
         <Card className="flex items-center gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Total notices')}</p>
-            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{notices.length}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={notices.length} /></p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Unread')}</p>
-            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{unreadIds.length}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={unreadIds.length} /></p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Upcoming events')}</p>
-            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{upcomingEvents.length}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={upcomingEvents.length} /></p>
           </div>
         </Card>
       </div>
@@ -276,7 +277,7 @@ export default function StudentNotices() {
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{tr('Upcoming events')}</h2>
+                  <h2 className="text-sm font-semibold text-ink">{tr('Upcoming events')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Mark your calendar')}</p>
                 </div>
               </div>

@@ -74,7 +74,7 @@ export function GradingFlow({ owner, assignments, counts, selected, onSelect }: 
     <Card className="p-5 sm:p-6">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-slate-900 dark:text-white">{tr('From assigned to graded')}</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-ink">{tr('From assigned to graded')}</h2>
           <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{tr('Select a stage to filter the list below.')}</p>
         </div>
         <ReplayButton onClick={() => setPlay(overview(0.1))} />

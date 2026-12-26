@@ -1,7 +1,34 @@
-import { type ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { cn } from '../../lib/utils';
 import { tr, useLanguage } from '../../lib/tr';
+import { TIME, animateEl, whenOnScreen } from '../../lib/motion';
+import { useFirstDraw } from '../../hooks/useVisit';
+
+/** Fills a bar or ring from empty the first time it is seen on a page, then moves from value to value. */
+function useFill(ref: RefObject<Element>, name: string, value: number, frame: (value: number) => Keyframe, delay: number) {
+  const shown = useRef<number | null>(null);
+  const firstDraw = useFirstDraw();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || shown.current === value) return;
+    return whenOnScreen(el, () => {
+      const from = shown.current;
+      shown.current = value;
+      if (from !== null) animateEl(el, [frame(from), frame(value)], TIME.panel);
+      else if (value > 0 && firstDraw(name)) animateEl(el, [frame(0), frame(value)], TIME.draw, delay);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+}
+
+/** The coloured part of a progress track. The track must clip it (`overflow-hidden`). */
+export function Fill({ value, className, style, delay = 0.12 }: { value: number; className?: string; style?: CSSProperties; delay?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const clamped = Math.max(0, Math.min(100, value || 0));
+  const frame = (v: number) => ({ transform: `translateX(${v - 100}%)` });
+  useFill(ref, `fill ${clamped}`, clamped, frame, delay);
+  return <span ref={ref} aria-hidden="true" className={cn('block h-full w-full rounded-full', className)} style={{ ...style, ...frame(clamped) }} />;
+}
 
 export interface ProgressRingProps {
   /** 0 – 100 */
@@ -25,6 +52,9 @@ export function ProgressRing({
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
+  const arc = useRef<SVGCircleElement>(null);
+  const frame = (v: number) => ({ strokeDashoffset: circumference * (1 - v / 100) });
+  useFill(arc, `ring ${label ?? clamped}`, clamped, frame, delay);
 
   return (
     <div
@@ -38,13 +68,11 @@ export function ProgressRing({
           cx={center} cy={center} r={radius} fill="none" strokeWidth={strokeWidth}
           className={cn('stroke-slate-200 dark:stroke-slate-800', trackClassName)}
         />
-        <motion.circle
+        <circle ref={arc}
           cx={center} cy={center} r={radius} fill="none" strokeWidth={strokeWidth}
           stroke={color} strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: circumference * (1 - clamped / 100) }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay }}
+          style={frame(clamped)}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
@@ -72,12 +100,7 @@ export function ProgressBar({ value, className, barClassName = 'bg-brand-500 dar
       role="progressbar" aria-valuenow={Math.round(clamped)} aria-valuemin={0} aria-valuemax={100}
       aria-label={label ?? tr('Progress')}
     >
-      <motion.div
-        className={cn('h-full w-full origin-left rounded-full', barClassName)}
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: clamped / 100 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay }}
-      />
+      <Fill value={value} className={barClassName} delay={delay} />
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import {
   AlertTriangle, BadgeCheck, Bell, BookOpen, CalendarDays, CheckCircle2, Droplets, FileText, Globe, GraduationCap, Home, KeyRound, Languages, Lock, Mail, MapPin, Monitor, Moon, Palette, Phone, RefreshCcw, ShieldCheck, Info, Sun, User, UserRound, Users, Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useDataVersion } from '../../hooks/useDataVersion';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { getStudentProfile, type StudentProfileData } from '../../services/studentService';
 import { getStudentResults, type StudentResultsData } from '../../services/examService';
@@ -25,6 +25,7 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr, useLanguage } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 type TabId = 'overview' | 'preferences' | 'security';
 
@@ -126,10 +127,11 @@ export default function StudentProfile() {
   const [savingPw, setSavingPw] = useState(false);
   const [credVersion, setCredVersion] = useState(0);
 
+  const dataVersion = useDataVersion();
   const credential = useMemo(
     () => getCredentialSummary('student', studentId),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [studentId, credVersion, data],
+    [studentId, credVersion, dataVersion],
   );
 
   useEffect(() => {
@@ -231,8 +233,7 @@ export default function StudentProfile() {
       />
 
       {/* Profile hero */}
-      <motion.section
-        initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+      <section data-enter
         className="relative isolate overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900"
         aria-label={tr('Profile summary')}
       >
@@ -246,7 +247,7 @@ export default function StudentProfile() {
                 <Avatar name={student.name} color={student.avatarColor} size="xl" className="!h-20 !w-20 !text-2xl sm:!h-24 sm:!w-24" />
               </div>
               <div className="pb-1">
-                <h2 className="font-display text-xl font-semibold tracking-tight text-slate-900 dark:text-white sm:text-2xl">{student.name}</h2>
+                <h2 className="font-display text-xl font-semibold tracking-tight text-ink sm:text-2xl">{student.name}</h2>
                 <p className="mt-0.5 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('{0} · Roll no. {1}', student.classSection, student.rollNo)}</p>
               </div>
             </div>
@@ -270,13 +271,13 @@ export default function StudentProfile() {
                   <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
                   <span className={cn('flex h-7 w-7 items-center justify-center rounded-lg', s.tile)}><s.icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
                 </div>
-                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+                <p className="mt-1.5 font-display text-xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
                 <p className="mt-1 break-words text-xs text-slate-500 dark:text-slate-300">{tr(s.sub)}</p>
               </div>
             ))}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       <Tabs
         className="mt-6"
@@ -296,7 +297,7 @@ export default function StudentProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-7">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Personal information')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Personal information')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Details on record with the school office')}</p>
               </div>
             </div>
@@ -320,14 +321,14 @@ export default function StudentProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Parent / guardian')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Parent / guardian')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Primary contact for attendance and fees')}</p>
                 </div>
               </div>
               <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/50">
                 <Avatar name={student.guardian.name} color={student.avatarColor} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{student.guardian.name}</p>
+                  <p className="truncate text-sm font-semibold text-ink">{student.guardian.name}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr(student.guardian.relation)} · {student.guardian.occupation}</p>
                 </div>
               </div>
@@ -339,7 +340,7 @@ export default function StudentProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Academic information')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Academic information')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Current enrolment details')}</p>
                 </div>
               </div>
@@ -369,7 +370,7 @@ export default function StudentProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Appearance')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Appearance')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Choose how SAHI LMS looks on this device')}</p>
               </div>
             </div>
@@ -402,7 +403,7 @@ export default function StudentProfile() {
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
                         <Icon className="h-4 w-4" aria-hidden="true" /> {tr(opt.label)}
                       </span>
                       {active && <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white"><CheckCircle2 className="h-3 w-3" aria-hidden="true" />{' '}{tr('Active')}</span>}
@@ -417,7 +418,7 @@ export default function StudentProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-6">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Language')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Language')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Interface labels in English or Hindi')}</p>
               </div>
             </div>
@@ -440,7 +441,7 @@ export default function StudentProfile() {
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-100 text-brand-800 dark:bg-brand-500/30 dark:text-brand-50"><opt.icon className="h-5 w-5" aria-hidden="true" /></span>
                       {active && <CheckCircle2 className="h-5 w-5 text-brand-600 dark:text-brand-300" aria-hidden="true" />}
                     </span>
-                    <p className="mt-3 text-base font-semibold text-slate-900 dark:text-white">{opt.native}</p>
+                    <p className="mt-3 text-base font-semibold text-ink">{opt.native}</p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr(opt.label)} · {tr(opt.hint)}</p>
                   </button>
                 );
@@ -452,7 +453,7 @@ export default function StudentProfile() {
           <Card className="p-5 sm:p-6 xl:col-span-12">
             <div className="flex items-center gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Notification preferences')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Notification preferences')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved on this device for the demo')}</p>
               </div>
             </div>
@@ -492,7 +493,7 @@ export default function StudentProfile() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Change password')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Change password')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Saved to your account, needed the next time you sign in')}</p>
                 </div>
               </div>
@@ -549,7 +550,7 @@ export default function StudentProfile() {
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Account & session')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Account & session')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Live sign-in details from your profile record')}</p>
                 </div>
               </div>
@@ -573,7 +574,7 @@ export default function StudentProfile() {
             <Card className="border-rose-200/80 p-5 dark:border-rose-500/30 sm:p-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Reset demo data')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Reset demo data')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Restore the original sample records')}</p>
                 </div>
               </div>

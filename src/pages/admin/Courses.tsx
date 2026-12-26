@@ -1,12 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, BookOpen, CalendarClock, CalendarDays, Clock, Filter, GraduationCap, Layers, MapPin,
   Pencil, Plus, RefreshCw, Search, Trash2, UserRound, Users, X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
+import { useEditWatch } from '../../hooks/useEditWatch';
+import { EditNotice } from '../../components/ui/EditNotice';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
   DAY_ORDER, addScheduleSlot, createCourse, deleteCourse, deleteScheduleSlot, getCourseById, listCourses, updateCourse,
@@ -27,6 +28,8 @@ import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 const COLORS: CourseColor[] = ['indigo', 'sky', 'violet', 'emerald', 'rose', 'amber', 'teal', 'orange'];
 const ICONS = Object.keys(COURSE_ICONS) as CourseIcon[];
@@ -56,6 +59,14 @@ function validateCourse(f: CourseForm): Partial<Record<keyof CourseForm, string>
     if (!f.start || !f.end || f.start >= f.end) e.end = tr('End time must be after the start time.');
   }
   return e;
+}
+
+function formFromCourse(course: CourseWithMeta): CourseForm {
+  return {
+    title: course.title, code: course.code, description: course.description, teacherId: course.teacherId,
+    className: course.className, credits: String(course.credits), color: course.color, icon: course.icon,
+    syllabus: '', addSlot: false, day: 'Monday', start: '09:00', end: '10:00', room: '',
+  };
 }
 
 /** Admin → Courses: catalogue management, teacher assignment, syllabus creation and schedule slots. */
@@ -94,7 +105,8 @@ export default function AdminCourses() {
   const [saving, setSaving] = useState(false);
 
   // Schedule modal
-  const [scheduleCourse, setScheduleCourse] = useState<CourseWithMeta | null>(null);
+  const [scheduleHeld, setScheduleCourse] = useState<CourseWithMeta | null>(null);
+  const scheduleCourse = scheduleHeld && (courses?.find((c) => c.id === scheduleHeld.id) ?? scheduleHeld);
   const [slotDay, setSlotDay] = useState<Weekday>('Monday');
   const [slotStart, setSlotStart] = useState('09:00');
   const [slotEnd, setSlotEnd] = useState('10:00');
@@ -116,15 +128,13 @@ export default function AdminCourses() {
 
   const openEdit = (course: CourseWithMeta) => {
     setEditing(course);
-    setForm({
-      title: course.title, code: course.code, description: course.description, teacherId: course.teacherId,
-      className: course.className, credits: String(course.credits), color: course.color, icon: course.icon,
-      syllabus: '', addSlot: false, day: 'Monday', start: '09:00', end: '10:00', room: '',
-    });
+    setForm(formFromCourse(course));
     setErrors({});
     setFormError('');
     setFormOpen(true);
   };
+
+  const watch = useEditWatch(formOpen, editing, getCourseById, formFromCourse);
 
   const setField = <K extends keyof CourseForm>(key: K, value: CourseForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -275,7 +285,7 @@ export default function AdminCourses() {
           <Card key={s.label} className="flex items-center gap-4 p-4">
             <div>
               <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr(s.label)}</p>
-              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{s.value}</p>
+              <p className="mt-0.5 font-display text-2xl font-semibold leading-none text-ink"><CountUp text={s.value} /></p>
             </div>
           </Card>
         ))}
@@ -324,12 +334,12 @@ export default function AdminCourses() {
           />
         </Card>
       ) : (
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <RefreshList items={filtered} className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((course, i) => {
             const Icon = courseIconFor(course.icon);
             return (
-              <motion.article
-                key={course.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: Math.min(i * 0.04, 0.35) }}
+              <article
+                key={course.id}
                 className="card card-hover flex flex-col overflow-hidden"
               >
                 <div className={cn('relative h-24 p-4 ', COURSE_GRADIENTS[course.color] ?? COURSE_GRADIENTS.indigo)}>
@@ -344,14 +354,14 @@ export default function AdminCourses() {
                     <Badge variant="indigo">{course.className}</Badge>
                     <Badge variant="slate">{course.stream}</Badge>
                   </div>
-                  <h2 className="mt-2 font-display text-[17px] font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{course.title}</h2>
+                  <h2 className="mt-2 font-display text-[17px] font-semibold leading-snug tracking-tight text-ink">{course.title}</h2>
                   <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-300"><UserRound className="h-3.5 w-3.5" aria-hidden="true" /> {course.teacherName}</p>
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{course.description}</p>
 
                   <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 py-2 text-center dark:bg-slate-800/50">
-                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.studentCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p></div>
-                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.lessonCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p></div>
-                    <div><p className="font-display text-lg font-semibold leading-none text-slate-900 dark:text-white">{course.schedule.length}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Periods')}</p></div>
+                    <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.studentCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Students')}</p></div>
+                    <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.lessonCount}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Lessons')}</p></div>
+                    <div><p className="font-display text-lg font-semibold leading-none text-ink">{course.schedule.length}</p><p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Periods')}</p></div>
                   </div>
 
                   {course.schedule.length > 0 && (
@@ -369,10 +379,10 @@ export default function AdminCourses() {
                     </button>
                   </div>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
-        </div>
+        </RefreshList>
       )}
 
       {/* ----------------------------- Add/edit modal ---------------------------- */}
@@ -389,6 +399,7 @@ export default function AdminCourses() {
         }
       >
         <form id="course-form" onSubmit={handleSave} noValidate className="space-y-6">
+          <EditNotice newer={Boolean(watch.newer)} removed={watch.removed} onLoad={() => { if (watch.newer) openEdit(watch.newer); }} />
           {formError && (
             <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-4 py-3 text-xs font-medium leading-relaxed text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
               <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" /> {tr(formError)}
@@ -466,7 +477,7 @@ export default function AdminCourses() {
                 {(() => { const Icon = COURSE_ICONS[form.icon]; return <Icon className="h-5 w-5" aria-hidden="true" />; })()}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{form.title || tr('Course title preview')}</p>
+                <p className="truncate text-sm font-semibold text-ink">{form.title || tr('Course title preview')}</p>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{form.code || tr('CODE')} · {form.className} · {teachers.find((tc) => tc.id === form.teacherId)?.name ?? tr('Teacher not assigned')}</p>
               </div>
             </div>
@@ -531,7 +542,7 @@ export default function AdminCourses() {
                     <li key={slot.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-4 py-2 dark:border-slate-800 dark:bg-slate-800/50">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 dark:bg-slate-900 dark:text-brand-300"><CalendarDays className="h-4 w-4" aria-hidden="true" /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-900 dark:text-white">{tr(slot.day)}</p>
+                        <p className="text-sm font-semibold text-ink">{tr(slot.day)}</p>
                         <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-300">
                           <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" aria-hidden="true" /> {formatClock(slot.start)} – {formatClock(slot.end)}</span>
                           <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" aria-hidden="true" /> {slot.room}</span>
@@ -552,7 +563,7 @@ export default function AdminCourses() {
 
             {/* Add slot form */}
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white"><Plus className="h-4 w-4 text-brand-500" aria-hidden="true" />{' '}{tr('Add a period')}</h3>
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-ink"><Plus className="h-4 w-4 text-brand-500" aria-hidden="true" />{' '}{tr('Add a period')}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field label={tr('Day')} htmlFor="slot-day">
                   <Select id="slot-day" value={slotDay} onChange={(e) => setSlotDay(e.target.value as Weekday)}>

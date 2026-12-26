@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, BookMarked, BookOpen, CalendarClock, CheckCircle2, Clock, Filter, GraduationCap, History, Library, RotateCcw, Search, Star, X,
 } from 'lucide-react';
@@ -20,6 +19,8 @@ import { PageSkeleton } from '../../components/ui/PageSkeleton';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { tr } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 const MAX_ACTIVE_LOANS = 4;
 
@@ -166,7 +167,7 @@ export default function StudentLibrary() {
         <Card className="flex items-center gap-4 p-4">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Books borrowed')}</p>
-            <p className="mt-0.5 font-display text-xl font-semibold text-slate-900 dark:text-white">{activeLoans.length} <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{tr('of {0}', MAX_ACTIVE_LOANS)}</span></p>
+            <p className="mt-0.5 font-display text-xl font-semibold text-ink"><CountUp text={activeLoans.length} /> <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{tr('of {0}', MAX_ACTIVE_LOANS)}</span></p>
             <div className="mt-2 flex gap-1" aria-hidden="true">
               {Array.from({ length: MAX_ACTIVE_LOANS }).map((_, i) => (
                 <span key={i} className={cn('h-1.5 flex-1 rounded-full', i < activeLoans.length ? 'bg-brand-500' : 'bg-slate-200 dark:bg-slate-700')} />
@@ -177,14 +178,14 @@ export default function StudentLibrary() {
         <Card className="flex items-center gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Overdue')}</p>
-            <p className="mt-0.5 font-display text-xl font-semibold text-slate-900 dark:text-white">{overdueCount}</p>
+            <p className="mt-0.5 font-display text-xl font-semibold text-ink"><CountUp text={overdueCount} /></p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{overdueCount > 0 ? tr('Return soon to avoid fines') : tr('No overdue books')}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-4 p-4">
           <div>
             <p className="text-xs font-medium text-slate-600 dark:text-slate-300">{tr('Returned')}</p>
-            <p className="mt-0.5 font-display text-xl font-semibold text-slate-900 dark:text-white">{historyLoans.length}</p>
+            <p className="mt-0.5 font-display text-xl font-semibold text-ink"><CountUp text={historyLoans.length} /></p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Books returned so far')}</p>
           </div>
         </Card>
@@ -197,7 +198,7 @@ export default function StudentLibrary() {
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div className="flex items-center gap-3">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Currently borrowed')}</h2>
+                  <h2 className="text-base font-semibold text-ink">{tr('Currently borrowed')}</h2>
                   <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Loan period is 14 days · return to the library desk before the due date')}</p>
                 </div>
               </div>
@@ -215,14 +216,14 @@ export default function StudentLibrary() {
                 {activeLoans.map((loan) => {
                   const status = loanStatus(loan);
                   return (
-                    <motion.li key={loan.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
+                    <li key={loan.id} className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
                       <div className={cn('relative flex h-20 w-14 shrink-0 items-end overflow-hidden rounded-lg p-1.5 shadow-card', coverGradient(loan.bookCoverColor))}>
                         <span className="absolute inset-y-0 left-0 w-1.5 bg-white/75 dark:bg-black/20" aria-hidden="true" />
                         <span className="text-xs font-semibold leading-tight">{loan.bookTitle.split(' ').slice(0, 3).join(' ')}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{loan.bookTitle}</h3>
+                          <h3 className="text-sm font-semibold text-ink">{loan.bookTitle}</h3>
                           <Badge variant={status.variant} dot>{tr(status.label)}</Badge>
                         </div>
                         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{loan.bookAuthor} · {loan.bookCategory}</p>
@@ -235,7 +236,7 @@ export default function StudentLibrary() {
                         size="sm" variant={status.variant === 'rose' ? 'danger' : 'outline'} icon={RotateCcw}
                         onClick={() => setReturnTarget(loan)}
                       >{tr('Return book')}</Button>
-                    </motion.li>
+                    </li>
                   );
                 })}
               </ul>
@@ -245,7 +246,7 @@ export default function StudentLibrary() {
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800 sm:px-6">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">{tr('Borrowing history')}</h2>
+                <h2 className="text-base font-semibold text-ink">{tr('Borrowing history')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('Books you’ve returned in the past')}</p>
               </div>
             </div>
@@ -330,15 +331,14 @@ export default function StudentLibrary() {
               />
             </Card>
           ) : (
-            <div className="mt-4 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+            <RefreshList items={filtered} className="mt-4 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
               {filtered.map((book, index) => {
                 const available = book.availableCopies > 0;
                 const borrowedByMe = activeBookIds.has(book.id);
                 const atLimit = activeLoans.length >= MAX_ACTIVE_LOANS && !borrowedByMe;
                 return (
-                  <motion.article
+                  <article
                     key={book.id}
-                    initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.32, delay: Math.min(index * 0.04, 0.35) }}
                     className="card card-hover flex gap-4 p-4 sm:p-5"
                   >
                     {/* Cover */}
@@ -357,7 +357,7 @@ export default function StudentLibrary() {
                         <Badge variant="indigo">{book.category}</Badge>
                         {book.isEbook && <Badge variant="violet">{tr('E-book')}</Badge>}
                       </div>
-                      <h2 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">{book.title}</h2>
+                      <h2 className="mt-1.5 line-clamp-2 font-display text-base font-semibold leading-snug tracking-tight text-ink">{book.title}</h2>
                       <p className="mt-0.5 line-clamp-2 break-words text-xs text-slate-600 dark:text-slate-300">{tr('by {0}', book.author)}</p>
                       <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{book.description}</p>
 
@@ -394,10 +394,10 @@ export default function StudentLibrary() {
                         )}
                       </div>
                     </div>
-                  </motion.article>
+                  </article>
                 );
               })}
-            </div>
+            </RefreshList>
           )}
 
           <p className="mt-5 flex items-start gap-2 rounded-2xl border border-dashed border-slate-300 bg-white/60 px-4 py-3 text-xs leading-relaxed text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">

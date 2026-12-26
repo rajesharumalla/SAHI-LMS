@@ -23,6 +23,12 @@ export function configureHostedOperations(run: RunOperation) {
   runHostedOperation = run;
 }
 
+let runLocalOperation: RunOperation = async (handler) => clone(await handler());
+
+export function configureLocalOperations(run: RunOperation) {
+  runLocalOperation = run;
+}
+
 /**
  * Simulates a network request: waits, runs the handler against the mock DB
  * and returns a deep clone so callers can never mutate the store directly.
@@ -30,13 +36,14 @@ export function configureHostedOperations(run: RunOperation) {
 export async function simulate<T>(handler: () => T | Promise<T>, ms = 320): Promise<T> {
   if (runHostedOperation) return runHostedOperation(handler);
   await delay(ms);
-  return clone(await handler());
+  return runLocalOperation(handler);
 }
 
 let counter = 0;
 export function uid(prefix: string): string {
   counter += 1;
-  return `${prefix}-${Date.now().toString(36)}${counter.toString(36)}`;
+  // The random part keeps IDs apart when two tabs add something in the same moment.
+  return `${prefix}-${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export function assert(condition: unknown, message: string): asserts condition {

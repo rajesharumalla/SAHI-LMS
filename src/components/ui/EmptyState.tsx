@@ -22,7 +22,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
       <span className={cn('flex items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', 'h-12 w-12')}>
         <Icon className={"h-5 w-5"} aria-hidden="true" />
       </span>
-      <h3 className={cn('font-semibold text-slate-900 dark:text-white', compact ? 'mt-3 text-sm' : 'mt-4 text-base')}>{tr(title)}</h3>
+      <h3 className={cn('font-semibold text-ink', compact ? 'mt-3 text-sm' : 'mt-4 text-base')}>{tr(title)}</h3>
       {description && <p className={cn('mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-300', compact && 'text-xs')}>{tr(description)}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -46,7 +46,7 @@ export function ErrorState({ title = 'Something went wrong', message = 'We could
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
         <AlertTriangle className="h-5 w-5" aria-hidden="true" />
       </span>
-      <h3 className="mt-4 text-base font-semibold text-slate-900 dark:text-white">{tr(title)}</h3>
+      <h3 className="mt-4 text-base font-semibold text-ink">{tr(title)}</h3>
       <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-300">{tr(message)}</p>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-5">{tr(retryLabel)}</Button>

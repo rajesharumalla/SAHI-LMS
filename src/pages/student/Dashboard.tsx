@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight, BarChart3, Bell, BookOpen, CalendarDays, CheckCircle2, Clock, MapPin, Play,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import { useApi } from '../../hooks/useApi';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -13,7 +13,7 @@ import { getStudentById } from '../../services/studentService';
 import { getStudentFees } from '../../services/feeService';
 import { listAssignments } from '../../services/assignmentService';
 import { getStudentCourses, getStudentTimetable } from '../../services/courseService';
-import { getReadNoticeIds, listActivities, listNotices, markNoticeRead } from '../../services/noticeService';
+import { getReadNoticeIds, listActivities, listEvents, listNotices, markNoticeRead } from '../../services/noticeService';
 import { FocusTimer } from '../../components/learning/FocusTimer';
 import { SeriesToggle } from '../../components/ui/SeriesToggle';
 import { ChartTooltip } from '../../components/ui/ChartTooltip';
@@ -32,7 +32,11 @@ import { NOTICE_CATEGORY_META } from '../../lib/noticeMeta';
 import { COURSE_GRADIENTS, DAY_NAMES, cn, formatDate, formatINR, formatClock, getAcademicTerm, timeAgo, timeToMinutes, percent } from '../../lib/utils';
 import type { AssignmentWithCourse } from '../../services/assignmentService';
 import type { EnrichedSlot } from '../../services/courseService';
+import type { SchoolEvent } from '../../types';
+import { addDays, formatDay, planDay } from '../../lib/timetable';
 import { tr, dateLocale } from '../../lib/tr';
+import { ChartArea } from '../../components/ui/ChartArea';
+import { CountUp } from '../../components/ui/AnimatedCounter';
 
 const ACTIVITY_SERIES = [
   { key: 'lessons', label: 'Lessons completed', color: 'var(--chart-accent)' },
@@ -42,25 +46,28 @@ const ACTIVITY_SERIES = [
 
 const DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+const NO_EVENTS: SchoolEvent[] = [];
+
 function courseGradientSafe(color: string): string {
   return COURSE_GRADIENTS[color] ?? COURSE_GRADIENTS.indigo;
 }
 
-/** Today's schedule (or the next weekday that has classes). */
-function useTodaySchedule(timetable: EnrichedSlot[] | null) {
+/** Today's classes, or the next day that has any. School holidays have none, as on the timetable. */
+function useTodaySchedule(timetable: EnrichedSlot[] | null, events: SchoolEvent[]) {
   return useMemo(() => {
-    if (!timetable) return { today: [] as EnrichedSlot[], upcoming: [] as EnrichedSlot[], upcomingDay: '', isToday: true };
-    const currentDay = DAY_NAMES[new Date().getDay()];
-    const today = timetable.filter((s) => s.day === currentDay).sort((a, b) => a.start.localeCompare(b.start));
-    let upcomingDay = '';
-    let upcoming: EnrichedSlot[] = [];
-    for (let offset = 1; offset <= 7; offset += 1) {
-      const d = DAY_NAMES[(new Date().getDay() + offset) % 7];
-      const slots = timetable.filter((s) => s.day === d).sort((a, b) => a.start.localeCompare(b.start));
-      if (slots.length > 0) { upcomingDay = d; upcoming = slots; break; }
+    const now = new Date();
+    const slots = timetable ?? [];
+    const { slots: today, holiday } = planDay(slots, events, now);
+    // Six weeks reaches past any school break that is likely to be on the calendar.
+    for (let offset = 1; offset <= 42 && slots.length > 0; offset += 1) {
+      const plan = planDay(slots, events, addDays(now, offset));
+      if (plan.slots.length > 0) {
+        const upcomingDay = formatDay(plan.date, offset < 7 ? { weekday: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' });
+        return { today, holiday, upcoming: plan.slots, upcomingDay };
+      }
     }
-    return { today, upcoming, upcomingDay, isToday: true };
-  }, [timetable]);
+    return { today, holiday, upcoming: [] as EnrichedSlot[], upcomingDay: '' };
+  }, [timetable, events]);
 }
 
 function slotStatus(slot: EnrichedSlot): 'completed' | 'ongoing' | 'upcoming' {
@@ -93,7 +100,7 @@ export default function StudentDashboard() {
   const studentId = user?.linkedId ?? 's1';
 
   const { data, loading, error, refetch } = useApi(async () => {
-    const [student, courses, timetable, assignments, attendance, results, activities, notices, readIds, fees] = await Promise.all([
+    const [student, courses, timetable, assignments, attendance, results, activities, notices, readIds, fees, events] = await Promise.all([
       getStudentById(studentId),
       getStudentCourses(studentId),
       getStudentTimetable(studentId),
@@ -104,13 +111,14 @@ export default function StudentDashboard() {
       listNotices('students'),
       getReadNoticeIds(user?.id ?? 's1'),
       getStudentFees(studentId),
+      listEvents(),
     ]);
-    return { student, courses, timetable, assignments, attendance, results, weekly: studyWeek(assignments, activities, studentId), notices, readIds, fees };
+    return { student, courses, timetable, assignments, attendance, results, weekly: studyWeek(assignments, activities, studentId), notices, readIds, fees, events };
   }, [studentId, user?.id]);
 
   const [hiddenSeries, setHiddenSeries] = useState<string[]>([]);
   const [activeDay, setActiveDay] = useState<number | null>(null);
-  const schedule = useTodaySchedule(data?.timetable ?? null);
+  const schedule = useTodaySchedule(data?.timetable ?? null, data?.events ?? NO_EVENTS);
 
   if (loading && !data) return <DashboardSkeleton />;
   if (error || !data) {
@@ -165,7 +173,7 @@ export default function StudentDashboard() {
         <section className="paper flex flex-col rounded-2xl p-5 sm:p-7 xl:col-span-8" aria-labelledby="welcome-title">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="welcome-title" className="text-[17px] font-semibold tracking-[-0.012em] text-slate-900 dark:text-white">{t('continueLearning')}</h2>
+              <h2 id="welcome-title" className="text-[17px] font-semibold tracking-[-0.012em] text-ink">{t('continueLearning')}</h2>
               <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-300">{student.name} · {t('academicYear')} {student.academicYear} · {tr(getAcademicTerm())}</p>
             </div>
             <Button size="sm" variant="outline" icon={BookOpen} onClick={() => navigate('/student/assignments')}>{upcoming.length} {t('upcomingAssignments')}</Button>
@@ -175,7 +183,7 @@ export default function StudentDashboard() {
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300"><LeadIcon className="h-4 w-4 shrink-0" aria-hidden="true" />{lead.title}</p>
-                <p className="mt-1.5 break-words text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-slate-900 dark:text-white sm:text-[30px]">{lead.nextLesson?.title ?? tr('Every lesson finished')}</p>
+                <p className="mt-1.5 break-words text-[26px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink sm:text-[30px]">{lead.nextLesson?.title ?? tr('Every lesson finished')}</p>
                 <div className="mt-4 flex max-w-md items-center gap-3">
                   <ProgressBar value={lead.progress} className="flex-1" height="xs" label={tr('{0} progress', lead.title)} />
                   <span className="shrink-0 text-[13px] tabular-nums text-slate-600 dark:text-slate-300">{tr('{0} of {1} lessons', lead.completedCount, lead.totalLessons)}</span>
@@ -196,7 +204,7 @@ export default function StudentDashboard() {
                     <Link to={`/student/courses/${course.id}`} className="focus-ring group -mx-2 grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 rounded-xl px-2 py-2 transition-colors hover:bg-white/70 active:bg-white dark:hover:bg-white/[0.05] dark:active:bg-white/10 sm:grid-cols-[auto_minmax(0,1fr)_200px_auto]">
                       <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', courseGradientSafe(course.color))}><CourseIcon className="h-[18px] w-[18px]" aria-hidden="true" /></span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-medium leading-snug text-slate-900 dark:text-white">{course.title}</span>
+                        <span className="block text-sm font-medium leading-snug text-ink">{course.title}</span>
                         <span className="mt-0.5 block text-[13px] text-slate-600 dark:text-slate-300">{tr('{0} of {1} lessons', course.completedCount, course.totalLessons)}</span>
                       </span>
                       <span className="hidden items-center gap-3 sm:flex">
@@ -217,7 +225,7 @@ export default function StudentDashboard() {
           <CardHeader title={t('attendance')} subtitle={tr('Overall · last {0} school days', attendance.summary.total)} action={<MoreLink to="/student/attendance">{t('viewAll')}</MoreLink>} />
           <div className="mt-5 flex flex-1 flex-col items-center justify-center gap-5 sm:flex-row xl:flex-col 2xl:flex-row">
             <ProgressRing value={attendancePercent} size={132} strokeWidth={10} color={`var(--chart-${attendanceTone})`} label={tr('Attendance {0}%', attendancePercent)}>
-              <span className="font-display text-3xl font-semibold leading-none text-slate-900 dark:text-white">{attendancePercent}%</span>
+              <span className="font-display text-3xl font-semibold leading-none text-ink"><CountUp text={`${attendancePercent}%`} /></span>
               <span className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-300">{t('present')}</span>
             </ProgressRing>
             <div className="grid w-full max-w-[220px] grid-cols-3 divide-x divide-slate-200 dark:divide-slate-700 sm:max-w-none sm:flex-1 xl:max-w-[220px] xl:flex-none 2xl:max-w-none 2xl:flex-1">
@@ -227,7 +235,7 @@ export default function StudentDashboard() {
                 { label: t('absent'), value: attendance.summary.absent, color: 'text-rose-600 dark:text-rose-400' },
               ].map((item) => (
                 <div key={item.label} className="px-2 py-1 text-center">
-                  <p className={cn('font-display text-xl font-semibold leading-none', item.color)}>{item.value}</p>
+                  <p className={cn('font-display text-xl font-semibold leading-none', item.color)}><CountUp text={item.value} /></p>
                   <p className="mt-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">{tr(item.label)}</p>
                 </div>
               ))}
@@ -305,7 +313,8 @@ export default function StudentDashboard() {
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 <CalendarDays className="h-5 w-5" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">{t('noClassesToday')}</p>
+              <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-100">{schedule.holiday ? tr('School is closed today') : t('noClassesToday')}</p>
+              {schedule.holiday && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{schedule.holiday.title}</p>}
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">{schedule.upcoming.length > 0 && tr('Next classes on {0}.', schedule.upcomingDay)}</p>
               {schedule.upcoming.length > 0 && (
                 <ul className="mt-3 w-full space-y-1.5 text-left">
@@ -362,14 +371,14 @@ export default function StudentDashboard() {
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:col-span-12">
           <Card className="flex flex-col p-5 sm:p-6">
             <CardHeader title={t('overallGpa')} action={<MoreLink to="/student/exams">{tr('View results')}</MoreLink>} />
-            <p className="mt-4 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-slate-900 dark:text-white">{results.results.length ? results.overallGpa.toFixed(1) : '—'}<span className="ml-1.5 text-lg font-medium tracking-normal text-slate-600 dark:text-slate-300">/10</span></p>
+            <p className="mt-4 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">{results.results.length ? results.overallGpa.toFixed(1) : '—'}<span className="ml-1.5 text-lg font-medium tracking-normal text-slate-600 dark:text-slate-300">/10</span></p>
             <ProgressBar value={results.results.length ? results.overallGpa * 10 : 0} className="mt-4" height="xs" label={t('overallGpa')} />
-            <p className="mt-auto pt-4 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{tr('Grade {0}', results.results.length ? results.grade : '—')}{' · '}{tr('Best:')}{' '}<span className="font-semibold text-slate-900 dark:text-white">{results.bestSubject?.subject ?? '—'}</span>{' '}{tr('· Focus:')}{' '}<span className="font-semibold text-slate-900 dark:text-white">{results.focusSubject?.subject ?? '—'}</span></p>
+            <p className="mt-auto pt-4 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{tr('Grade {0}', results.results.length ? results.grade : '—')}{' · '}{tr('Best:')}{' '}<span className="font-semibold text-ink">{results.bestSubject?.subject ?? '—'}</span>{' '}{tr('· Focus:')}{' '}<span className="font-semibold text-ink">{results.focusSubject?.subject ?? '—'}</span></p>
           </Card>
 
           <Card className="flex flex-col p-5 sm:p-6">
             <CardHeader title={tr('Courses progress')} action={<MoreLink to="/student/courses">{t('viewAll')}</MoreLink>} />
-            <p className="mt-4 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-slate-900 dark:text-white">{completedLessons}<span className="ml-1.5 text-lg font-medium tracking-normal text-slate-600 dark:text-slate-300">/{totalLessons}</span></p>
+            <p className="mt-4 text-[44px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-ink">{completedLessons}<span className="ml-1.5 text-lg font-medium tracking-normal text-slate-600 dark:text-slate-300">/{totalLessons}</span></p>
             <ProgressBar value={percent(completedLessons, totalLessons)} className="mt-4" height="xs" label={tr('Lessons completed across courses')} />
             <p className="mt-auto pt-4 text-[13px] text-slate-600 dark:text-slate-300">{tr('Lessons completed across courses')}{' · '}{tr('{0}% avg', avgCourseProgress)}</p>
           </Card>
@@ -378,13 +387,13 @@ export default function StudentDashboard() {
             <CardHeader title={fees.summary.due > 0 ? tr('Next fee due') : tr('Fees')} action={<MoreLink to="/student/fees">{t('viewAll')}</MoreLink>} />
             {fees.summary.due > 0 ? (
               <>
-                <p className="mt-4 text-[34px] font-semibold leading-[44px] tracking-[-0.03em] tabular-nums text-slate-900 dark:text-white">{formatINR(fees.summary.nextDueAmount)}</p>
+                <p className="mt-4 text-[34px] font-semibold leading-[44px] tracking-[-0.03em] tabular-nums text-ink"><CountUp text={formatINR(fees.summary.nextDueAmount)} /></p>
                 <div className="mt-auto flex items-center justify-between gap-3 pt-4">
                   <p className="text-[13px] text-slate-600 dark:text-slate-300">{tr('Due {0}', fees.summary.nextDueDate ? formatDate(fees.summary.nextDueDate) : '—')}</p>
                   <Button size="sm" onClick={() => navigate('/student/fees')}>{t('payNow')}</Button>
                 </div>
               </>
-            ) : <p className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.018em] text-slate-900 dark:text-white">{tr('All dues cleared')}</p>}
+            ) : <p className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.018em] text-ink">{tr('All dues cleared')}</p>}
           </Card>
         </div>
       </div>
@@ -400,7 +409,7 @@ export default function StudentDashboard() {
             <EmptyState compact icon={BarChart3} title={tr('Nothing in the last 7 days')} description={tr('Finish a lesson or submit an assignment and it will show here.')} className="flex-1" />
           ) : (<>
           <div className="mt-6 h-[280px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
+            <ChartArea name="student-dashboard-1" width="100%" height="100%">
               <BarChart data={weekly} onClick={(state) => { if (typeof state?.activeTooltipIndex === 'number') setActiveDay(state.activeTooltipIndex); }} className="cursor-pointer" barGap={4} barCategoryGap="22%" margin={{ top: 8, right: 4, left: -18, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
                 <XAxis
@@ -416,16 +425,16 @@ export default function StudentDashboard() {
                 <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} allowDecimals={false} />
                 <Tooltip cursor={{ fill: 'var(--chart-hover)' }} content={<ChartTooltip />} />
                 {ACTIVITY_SERIES.filter(({ key }) => !hiddenSeries.includes(key)).map(({ key, label, color }) => (
-                  <Bar key={key} dataKey={key} name={label} fill={color} shape={<RoundedBar />} maxBarSize={16} />
+                  <Bar isAnimationActive={false} key={key} dataKey={key} name={label} fill={color} shape={<RoundedBar />} maxBarSize={16} />
                 ))}
               </BarChart>
-            </ResponsiveContainer>
+            </ChartArea>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <SeriesToggle series={ACTIVITY_SERIES} hidden={hiddenSeries} onChange={setHiddenSeries} />
             <p aria-live="polite" className="text-[13px] text-slate-600 dark:text-slate-300">
               {activeDay !== null && weekly[activeDay]
-                ? <><strong className="text-slate-900 dark:text-white">{weekly[activeDay].date}:</strong>{' '}{tr('{0} lessons, {1} submitted, {2} marked', weekly[activeDay].lessons, weekly[activeDay].submitted, weekly[activeDay].marked)}</>
+                ? <><strong className="text-ink">{weekly[activeDay].date}:</strong>{' '}{tr('{0} lessons, {1} submitted, {2} marked', weekly[activeDay].lessons, weekly[activeDay].submitted, weekly[activeDay].marked)}</>
                 : tr('Select a day for details.')}
             </p>
           </div>
@@ -441,7 +450,7 @@ export default function StudentDashboard() {
                 {unreadNotices.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-semibold text-white">{unreadNotices.length}</span>}
               </span>
               <div>
-                <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-slate-900 dark:text-white">{tr('Notifications')}</h2>
+                <h2 className="text-[17px] font-semibold tracking-[-0.012em] text-ink">{tr('Notifications')}</h2>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} unread notice{1} for students', unreadNotices.length, unreadNotices.length === 1 ? '' : 's')}</p>
               </div>
             </div>
@@ -465,7 +474,7 @@ export default function StudentDashboard() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-start gap-2">
-                        <span className={cn('line-clamp-2 text-sm leading-snug text-slate-700 group-hover:text-brand-700 dark:text-slate-200 dark:group-hover:text-brand-300', unread && 'font-semibold text-slate-900 dark:text-white')}>{notice.title}</span>
+                        <span className={cn('line-clamp-2 text-sm leading-snug text-slate-700 group-hover:text-brand-700 dark:text-slate-200 dark:group-hover:text-brand-300', unread && 'font-semibold text-ink')}>{notice.title}</span>
                         {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-rose-500" aria-label={tr('Unread')} />}
                       </span>
                       <span className="mt-1 block text-xs text-slate-500 dark:text-slate-300">{tr(meta.label)} · {timeAgo(notice.date)}</span>

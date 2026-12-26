@@ -67,7 +67,7 @@ function normalizeOverdue(): void {
       changed = true;
     }
   });
-  if (changed) persistDb();
+  if (changed) persistDb({ bookkeeping: true });
 }
 
 export async function listAssignments(query: AssignmentQuery = {}): Promise<AssignmentWithCourse[]> {

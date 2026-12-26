@@ -1,5 +1,6 @@
 /** Small shared helpers used across the SAHI LMS UI. */
 import { tr } from './i18n';
+import { LOGO_PDF, TAGLINE } from './logoArt';
 
 /** Join truthy class names. */
 export function cn(...classes: Array<string | false | null | undefined>): string {
@@ -256,10 +257,11 @@ export function downloadMockPdf(filename: string, title: string, lines: string[]
       `BT /F1 10 Tf 0.12 0.15 0.25 rg 48 ${748 - row * 16} Td (${pdfEscape(line)}) Tj ET`,
     );
     const stream = [
-      'q 0.26 0.22 0.79 rg 0 812 595 30 re f Q',
-      'BT /F1 12 Tf 1 1 1 rg 48 823 Td (SAHI LMS  |  School & College LMS) Tj ET',
-      `BT /F1 16 Tf 0.12 0.1 0.29 rg 48 778 Td (${safeTitle}) Tj ET`,
-      'q 0.98 0.49 0.09 RG 2 w 48 768 m 547 768 l S Q',
+      // The logo is drawn with y pointing down, so the page is flipped for it.
+      `q 0.2 0 0 -0.2 44.4 836 cm ${LOGO_PDF} Q`,
+      `BT /F1 9 Tf 0.36 0.44 0.52 rg 432 812 Td (${TAGLINE}) Tj ET`,
+      `BT /F1 16 Tf 0.15 0.23 0.31 rg 48 778 Td (${safeTitle}) Tj ET`,
+      'q 0.11 0.4 0.71 RG 1.5 w 48 768 m 547 768 l S Q',
       ...contentLines,
       `BT /F1 8 Tf 0.45 0.48 0.55 rg 48 34 Td (SAHI LMS demo | Page ${page + 1} of ${pageCount}) Tj ET`,
     ].join('\n');

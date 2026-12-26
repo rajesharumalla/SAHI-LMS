@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, CheckCircle2, Clock, PlayCircle, Search, UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
@@ -18,6 +17,8 @@ import { Input } from '../../components/ui/Input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Button } from '../../components/ui/Button';
 import { tr, useLanguage } from '../../lib/tr';
+import { CountUp } from '../../components/ui/AnimatedCounter';
+import { RefreshList } from '../../components/ui/RefreshList';
 
 /** Student → Enrolled Courses catalogue with progress and continue CTA. */
 export default function StudentCourses() {
@@ -68,19 +69,19 @@ export default function StudentCourses() {
           <div className="mb-5 grid gap-4 sm:grid-cols-3">
             <Card className="flex items-center gap-4 p-4">
               <div>
-                <p className="font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{courses.length}</p>
+                <p className="font-display text-2xl font-semibold leading-none text-ink"><CountUp text={courses.length} /></p>
                 <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Courses this academic year')}</p>
               </div>
             </Card>
             <Card className="flex items-center gap-4 p-4">
               <div>
-                <p className="font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{completedLessons}<span className="text-base font-semibold text-slate-600 dark:text-slate-300"> / {totalLessons}</span></p>
+                <p className="font-display text-2xl font-semibold leading-none text-ink"><CountUp text={completedLessons} /><span className="text-base font-semibold text-slate-600 dark:text-slate-300"> / {totalLessons}</span></p>
                 <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Lessons completed')}</p>
               </div>
             </Card>
             <Card className="flex items-center gap-4 p-4">
               <div className="min-w-0 flex-1">
-                <p className="font-display text-2xl font-semibold leading-none text-slate-900 dark:text-white">{avg}%</p>
+                <p className="font-display text-2xl font-semibold leading-none text-ink"><CountUp text={`${avg}%`} /></p>
                 <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-300">{tr('Average progress')}</p>
                 <ProgressBar value={avg} className="mt-2" height="xs" label={tr('Average course progress')} />
               </div>
@@ -92,11 +93,11 @@ export default function StudentCourses() {
               <EmptyState compact icon={Search} title={tr('No courses match your search')} description={tr('Nothing found for “{0}”. Try a different course name, code or teacher.', search)} action={<Button variant="outline" size="sm" onClick={() => setSearch('')}>{tr('Clear search')}</Button>} />
             </Card>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <RefreshList items={filtered} className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
               {filtered.map((course, index) => (
                 <CourseCard key={course.id} course={course} index={index} />
               ))}
-            </div>
+            </RefreshList>
           )}
         </>
       )}
@@ -111,10 +112,7 @@ function CourseCard({ course, index }: { course: EnrolledCourse; index: number }
   const complete = course.progress >= 100;
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: index * 0.06 }}
+    <article
       className="card card-hover group flex flex-col overflow-hidden"
     >
       {/* Cover */}
@@ -134,7 +132,7 @@ function CourseCard({ course, index }: { course: EnrolledCourse; index: number }
       {/* Body */}
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-lg font-semibold leading-snug tracking-tight text-slate-900 dark:text-white">
+          <h2 className="font-display text-lg font-semibold leading-snug tracking-tight text-ink">
             <Link to={`/student/courses/${course.id}`} className="focus-ring rounded transition hover:text-brand-600 dark:hover:text-brand-300">{course.title}</Link>
           </h2>
           {complete ? <Badge variant="emerald" icon={CheckCircle2}>{tr('Completed')}</Badge> : <Badge variant="indigo">{course.progress}%</Badge>}
@@ -182,6 +180,6 @@ function CourseCard({ course, index }: { course: EnrolledCourse; index: number }
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </div>
-    </motion.article>
+    </article>
   );
 }

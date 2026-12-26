@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
 import {
   AlertCircle, Award, CheckCircle2, ClipboardCheck, Clock, FileText, Filter, Paperclip, RefreshCw, Search,
   Send, Users, X, AlertTriangle,
@@ -180,7 +179,7 @@ export default function TeacherAssignments() {
               <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold leading-snug text-slate-900 dark:text-white">{a.title}</p>
+              <p className="text-sm font-semibold leading-snug text-ink">{a.title}</p>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-300">{a.courseTitle} · {a.courseCode}</p>
               <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300"><Clock className="h-3 w-3" aria-hidden="true" />{' '}{tr('Due {0}', formatDate(a.dueDate))}</p>
             </div>
@@ -194,7 +193,7 @@ export default function TeacherAssignments() {
         <div className="flex items-center gap-2">
           <Avatar name={a.studentName ?? 'Student'} color={a.studentAvatarColor ?? 'indigo'} size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{a.studentName ?? tr('Student')}</p>
+            <p className="truncate text-sm font-semibold text-ink">{a.studentName ?? tr('Student')}</p>
             <p className="text-xs text-slate-600 dark:text-slate-300">{a.studentRollNo ?? '—'} · {a.className}</p>
           </div>
         </div>
@@ -376,7 +375,7 @@ export default function TeacherAssignments() {
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
               <Avatar name={gradeTarget.studentName ?? 'Student'} color={gradeTarget.studentAvatarColor ?? 'indigo'} size="md" />
               <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-semibold text-slate-900 dark:text-white">{gradeTarget.studentName ?? tr('Student')}</p>
+                <p className="break-words text-sm font-semibold text-ink">{gradeTarget.studentName ?? tr('Student')}</p>
                 <p className="break-words text-xs text-slate-500 dark:text-slate-300">
                   {gradeTarget.studentRollNo ?? '—'} · {gradeTarget.className} · {gradeTarget.courseCode}
                 </p>
@@ -400,7 +399,7 @@ export default function TeacherAssignments() {
                 <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-600 dark:bg-slate-900 dark:text-brand-300"><Paperclip className="h-4 w-4" aria-hidden="true" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{gradeTarget.submission.fileName}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{gradeTarget.submission.fileName}</p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">{tr('{0} MB · submitted {1}{2}', (gradeTarget.submission.sizeKb / 1024).toFixed(2), timeAgo(gradeTarget.submission.submittedAt), gradeTarget.submission.late ? tr(' · late') : '')}</p>
                   </div>
                   {gradeTarget.submission.late && <Badge variant="rose">{tr('Late submission')}</Badge>}
