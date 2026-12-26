@@ -12,7 +12,7 @@ import {
 } from '../../services/transportService';
 import { listStudents } from '../../services/studentService';
 import type { BusRoute } from '../../types';
-import { cn, formatINR, getAcademicYear } from '../../lib/utils';
+import { cn, formatINR, getAcademicYear, isValidPhone } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -45,7 +45,7 @@ function validateRoute(f: RouteForm): { errors: Partial<Record<'name' | 'busNumb
   if (f.name.trim().length < 5) e.name = tr('Route name must be at least 5 characters (e.g. “Route 12 · Kothrud – Campus”).');
   if (f.busNumber.trim().length < 5) e.busNumber = tr('Bus registration number is required (e.g. MH-12-AB-1234).');
   if (f.driverName.trim().length < 3) e.driverName = tr('Driver name is required.');
-  if (!/^[6-9]\d{9}$/.test(f.driverPhone.replace(/\D/g, ''))) e.driverPhone = tr('Enter a valid 10-digit driver mobile number.');
+  if (!isValidPhone(f.driverPhone.replace(/\D/g, ''))) e.driverPhone = tr('Enter a valid 10-digit driver mobile number.');
   const cap = Number(f.capacity);
   if (!Number.isFinite(cap) || cap < 10 || cap > 60) e.capacity = tr('Capacity must be between 10 and 60 seats.');
   const fee = Number(f.fee);

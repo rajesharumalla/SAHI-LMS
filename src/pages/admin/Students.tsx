@@ -14,7 +14,7 @@ import {
   type CreateStudentResult, type StudentInput, type StudentQuery,
 } from '../../services/studentService';
 import type { FeeStatus, Student } from '../../types';
-import { cn, downloadTextFile, formatINR, isValidBirthDate, toISODate } from '../../lib/utils';
+import { cn, downloadTextFile, formatINR, isValidBirthDate, toISODate, isValidPhone } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
 import { Badge, type BadgeVariant } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -66,7 +66,7 @@ function validateForm(f: FormState): Partial<Record<keyof FormState, string>> {
   const e: Partial<Record<keyof FormState, string>> = {};
   if (f.name.trim().length < 3) e.name = tr('Full name must be at least 3 characters.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = tr('Enter a valid email address.');
-  if (!/^[6-9]\d{9}$/.test(f.phone.replace(/\D/g, ''))) e.phone = tr('Enter a valid 10-digit Indian mobile number.');
+  if (!isValidPhone(f.phone.replace(/\D/g, ''))) e.phone = tr('Enter a valid 10-digit Indian mobile number.');
   if (!isValidBirthDate(f.dob)) e.dob = tr('Enter a valid date of birth on or before today.');
   if (f.address.trim().length < 5) e.address = tr('Enter a residential address.');
   if (!f.city.trim()) e.city = tr('City is required.');
@@ -74,7 +74,7 @@ function validateForm(f: FormState): Partial<Record<keyof FormState, string>> {
   if (!/^[1-9]\d{5}$/.test(f.pinCode.trim())) e.pinCode = tr('Enter a valid 6-digit Indian PIN code.');
   if (!f.classSection) e.classSection = tr('Select a class / programme.');
   if (f.guardianName.trim().length < 3) e.guardianName = tr('Guardian name is required.');
-  if (!/^[6-9]\d{9}$/.test(f.guardianPhone.replace(/\D/g, ''))) e.guardianPhone = tr('Enter a valid 10-digit guardian mobile number.');
+  if (!isValidPhone(f.guardianPhone.replace(/\D/g, ''))) e.guardianPhone = tr('Enter a valid 10-digit guardian mobile number.');
   return e;
 }
 

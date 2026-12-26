@@ -16,7 +16,7 @@ import {
 } from '../../services/teacherService';
 import { CLASS_OPTIONS } from '../../services/studentService';
 import type { LeaveRequest, Teacher } from '../../types';
-import { cn, formatDate } from '../../lib/utils';
+import { cn, formatDate, isValidPhone } from '../../lib/utils';
 import { Card } from '../../components/ui/Card';
 import { Badge, type BadgeVariant } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -63,7 +63,7 @@ function validateTeacher(f: TeacherForm): Partial<Record<keyof TeacherForm, stri
   const e: Partial<Record<keyof TeacherForm, string>> = {};
   if (f.name.trim().length < 3) e.name = tr('Full name must be at least 3 characters.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = tr('Enter a valid email address.');
-  if (!/^[6-9]\d{9}$/.test(f.phone.replace(/\D/g, ''))) e.phone = tr('Enter a valid 10-digit Indian mobile number.');
+  if (!isValidPhone(f.phone.replace(/\D/g, ''))) e.phone = tr('Enter a valid 10-digit Indian mobile number.');
   if (f.qualification.trim().length < 2) e.qualification = tr('Qualification is required (e.g. M.Sc, B.Ed).');
   const exp = Number(f.experienceYears);
   if (!f.experienceYears.trim() || !Number.isFinite(exp) || exp < 0 || exp > 50) e.experienceYears = tr('Enter experience between 0 and 50 years.');

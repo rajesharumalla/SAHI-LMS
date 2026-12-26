@@ -165,9 +165,9 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim());
 }
 
-/** Validate an Indian mobile number (10 digits, optional +91). */
+/** Validate an Indian mobile number (10 digits, optional +91). The unreachable numbers of the sample records (00000…) pass too, so those records can be edited. */
 export function isValidPhone(phone: string): boolean {
-  return /^(\+91[\s-]?)?[6-9]\d{9}$/.test(phone.replace(/\s/g, ''));
+  return /^(\+91[\s-]?)?([6-9]\d{9}|00000[1-5]\d{4})$/.test(phone.replace(/\s/g, ''));
 }
 
 /** Human readable relative time, e.g. "2 hours ago". */

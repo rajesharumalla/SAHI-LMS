@@ -62,6 +62,14 @@ const rand = mulberry32(20260401);
 const pick = <T,>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
 const between = (min: number, max: number) => min + rand() * (max - min);
 
+/** Sample phone numbers start with 00000. Indian mobiles start with 6 to 9, so these can never reach anyone. */
+const samplePhone = (group: number, n: number) => `00000${group}${String(n).padStart(4, '0')}`;
+/** For the generated students. The unused draw keeps their other sample details as they always were. */
+const personPhone = (group: number, i: number) => {
+  if (i > 0) rand();
+  return samplePhone(group, i + 1);
+};
+
 const NOW = new Date();
 const hoursFromNow = (hours: number) => new Date(NOW.getTime() + hours * 3600 * 1000).toISOString();
 const dateOnlyOffset = (days: number) => {
@@ -109,56 +117,56 @@ function mod(id: string, title: string, lessons: Lesson[]): CourseModule {
 const teachers: Teacher[] = [
   {
     id: 't1', employeeId: 'SAH-T-001', name: 'Dr. Rohan Mehta', email: 'rohan.mehta@sahilms.edu.in',
-    phone: '9811122331', gender: 'Male', qualification: 'Ph.D. Computer Science, IIT Delhi', experienceYears: 12,
+    phone: samplePhone(1, 1), gender: 'Male', qualification: 'Ph.D. Computer Science, IIT Delhi', experienceYears: 12,
     department: 'Computer Science', designation: 'Senior Faculty — Computer Science', subjects: ['Data Structures', 'Web Development'],
     classes: ['Class 11 - Science', 'B.Sc Computer Science'], joinDate: '2018-06-12', status: 'active', avatarColor: 'indigo',
     bio: 'Senior Software Engineer & Educator. Dr. Mehta makes algorithms feel simple with visual explanations and hands-on Python labs.',
   },
   {
     id: 't2', employeeId: 'SAH-T-002', name: 'Ms. S. Iyer', email: 'shruti.iyer@sahilms.edu.in',
-    phone: '9811122332', gender: 'Female', qualification: 'M.Sc. Physics, University of Delhi', experienceYears: 9,
+    phone: samplePhone(1, 2), gender: 'Female', qualification: 'M.Sc. Physics, University of Delhi', experienceYears: 9,
     department: 'Physics', designation: 'PGT Physics', subjects: ['Physics'],
     classes: ['Class 11 - Science', 'Class 12 - Science'], joinDate: '2020-04-02', status: 'active', avatarColor: 'sky',
     bio: 'Passionate about experiment-led physics teaching and helping students build strong numerical problem-solving habits.',
   },
   {
     id: 't3', employeeId: 'SAH-T-003', name: 'Mr. R. Verma', email: 'rajesh.verma@sahilms.edu.in',
-    phone: '9811122333', gender: 'Male', qualification: 'M.Sc. Mathematics, B.Ed.', experienceYears: 14,
+    phone: samplePhone(1, 3), gender: 'Male', qualification: 'M.Sc. Mathematics, B.Ed.', experienceYears: 14,
     department: 'Mathematics', designation: 'PGT Mathematics', subjects: ['Mathematics'],
     classes: ['Class 11 - Science', 'Class 12 - Science'], joinDate: '2016-07-18', status: 'active', avatarColor: 'violet',
     bio: 'Believes every student can love mathematics once concepts are connected to real life.',
   },
   {
     id: 't4', employeeId: 'SAH-T-004', name: 'Mr. A. Singh', email: 'amarjeet.singh@sahilms.edu.in',
-    phone: '9811122334', gender: 'Male', qualification: 'M.Sc. Chemistry, B.Ed.', experienceYears: 11,
+    phone: samplePhone(1, 4), gender: 'Male', qualification: 'M.Sc. Chemistry, B.Ed.', experienceYears: 11,
     department: 'Chemistry', designation: 'PGT Chemistry', subjects: ['Chemistry'],
     classes: ['Class 11 - Science', 'Class 12 - Science'], joinDate: '2019-04-01', status: 'active', avatarColor: 'emerald',
     bio: 'Chemistry educator who blends board exam rigour with practical lab demonstrations.',
   },
   {
     id: 't5', employeeId: 'SAH-T-005', name: 'Ms. P. Desai', email: 'pooja.desai@sahilms.edu.in',
-    phone: '9811122335', gender: 'Female', qualification: 'M.A. English Literature, B.Ed.', experienceYears: 8,
+    phone: samplePhone(1, 5), gender: 'Female', qualification: 'M.A. English Literature, B.Ed.', experienceYears: 8,
     department: 'English', designation: 'PGT English', subjects: ['English'],
     classes: ['Class 11 - Science', 'Class 11 - Commerce'], joinDate: '2022-06-06', status: 'active', avatarColor: 'rose',
     bio: 'Literature enthusiast helping students find their voice through reading, writing and thoughtful discussion.',
   },
   {
     id: 't6', employeeId: 'SAH-T-006', name: 'Dr. N. Kapoor', email: 'neha.kapoor@sahilms.edu.in',
-    phone: '9811122336', gender: 'Female', qualification: 'Ph.D. Botany, M.Sc. Life Sciences', experienceYears: 10,
+    phone: samplePhone(1, 6), gender: 'Female', qualification: 'Ph.D. Botany, M.Sc. Life Sciences', experienceYears: 10,
     department: 'Biology', designation: 'PGT Biology', subjects: ['Biology'],
     classes: ['Class 11 - Science', 'Class 12 - Science'], joinDate: '2020-07-01', status: 'active', avatarColor: 'teal',
     bio: 'Encourages curiosity through field visits, microscope labs and concept mapping.',
   },
   {
     id: 't7', employeeId: 'SAH-T-007', name: 'Mrs. K. Nair', email: 'kavita.nair@sahilms.edu.in',
-    phone: '9811122337', gender: 'Female', qualification: 'M.Com., CA (Inter)', experienceYears: 13,
+    phone: samplePhone(1, 7), gender: 'Female', qualification: 'M.Com., CA (Inter)', experienceYears: 13,
     department: 'Commerce', designation: 'PGT Commerce', subjects: ['Accountancy', 'Business Studies'],
     classes: ['Class 11 - Commerce', 'B.Com'], joinDate: '2017-04-10', status: 'active', avatarColor: 'amber',
     bio: 'Brings real-world ledgers and case studies into every accountancy class.',
   },
   {
     id: 't8', employeeId: 'SAH-T-008', name: 'Mr. V. Joshi', email: 'vikram.joshi@sahilms.edu.in',
-    phone: '9811122338', gender: 'Male', qualification: 'M.A. History, M.Ed.', experienceYears: 16,
+    phone: samplePhone(1, 8), gender: 'Male', qualification: 'M.A. History, M.Ed.', experienceYears: 16,
     department: 'Social Science', designation: 'PGT Social Science', subjects: ['History', 'Civics'],
     classes: ['Class 9', 'Class 10'], joinDate: '2014-04-15', status: 'on_leave', avatarColor: 'orange',
     bio: 'Storyteller-historian with a knack for connecting civics to everyday citizenship.',
@@ -387,11 +395,11 @@ function buildStudents(): Student[] {
       rollNo: isAarav ? 'SAH-2026-1042' : `SAH-${ACADEMIC_YEAR.slice(0, 4)}-${1043 + i}`,
       name,
       email: isAarav ? 'aarav.sharma@sahilms.edu.in' : `${first}.${last}@sahilms.edu.in`,
-      phone: isAarav ? '9876543210' : `98${Math.floor(between(10000000, 99999999))}`,
+      phone: personPhone(2, i),
       gender: i % 2 === 0 ? 'Male' : 'Female',
       dob: isAarav ? '2009-08-14' : `${birthYear}-${String(1 + Math.floor(rand() * 12)).padStart(2, '0')}-${String(1 + Math.floor(rand() * 27)).padStart(2, '0')}`,
       bloodGroup: isAarav ? 'O+' : pick(BLOOD_GROUPS),
-      address: isAarav ? '42, Rosewood Enclave, Vasant Kunj' : `${10 + Math.floor(rand() * 80)}, ${pick(['Green Park', 'Shastri Nagar', 'MG Road', 'Nehru Colony', 'Sector 21', 'Gandhi Marg'])}`,
+      address: isAarav ? '42, Rosewood Enclave, Akshar Vatika' : `${10 + Math.floor(rand() * 80)}, ${pick(['Akshar Vatika', 'Pustak Kunj', 'Shiksha Path', 'Ganit Colony', 'Pathshala Enclave', 'Vidyarthi Marg'])}`,
       city,
       state,
       pinCode: CITY_PINS[city],
@@ -403,7 +411,7 @@ function buildStudents(): Student[] {
       guardian: {
         name: isAarav ? 'Rajesh Sharma' : `${fatherFirst} ${surname}`,
         relation: 'Father',
-        phone: isAarav ? '9810012345' : `98${Math.floor(between(10000000, 99999999))}`,
+        phone: personPhone(3, i),
         occupation: isAarav ? 'Business' : pick(OCCUPATIONS),
       },
       status,
@@ -437,7 +445,7 @@ additionalFaculty.forEach(([name, department], index) => {
   const id = index + 9;
   teachers.push({
     id: `t${id}`, employeeId: `SAH-T-${String(id).padStart(3, '0')}`, name,
-    email: `faculty.${id}@sahilms.edu.in`, phone: `98111223${String(id + 30).padStart(2, '0')}`,
+    email: `faculty.${id}@sahilms.edu.in`, phone: samplePhone(1, id),
     gender: [0, 2, 3, 5, 6, 8, 10].includes(index) ? 'Female' : 'Male',
     qualification: index === 7 ? 'MCA' : index === 9 ? 'M.Tech' : index >= 8 ? 'Master’s degree' : 'B.Ed.',
     experienceYears: 5 + index, department, designation: index >= 7 ? 'Lecturer' : 'Faculty',
@@ -909,7 +917,7 @@ syncBookAvailability();
 
 const busRoutes: BusRoute[] = [
   {
-    id: 'r1', name: 'Route 1 — Vasant Kunj / Munirka', busNumber: 'DL 01 PC 4521', driverName: 'Ramesh Kumar', driverPhone: '9810011221',
+    id: 'r1', name: 'Route 1 — Vasant Kunj / Munirka', busNumber: 'DL 00 PC 4521', driverName: 'Ramesh Kumar', driverPhone: samplePhone(4, 1),
     capacity: 42, occupied: 36, fee: 18000, status: 'active',
     stops: [
       { name: 'School Campus', time: '07:10' }, { name: 'Munirka Flyover', time: '07:28' }, { name: 'Vasant Kunj Sector C', time: '07:40' },
@@ -917,7 +925,7 @@ const busRoutes: BusRoute[] = [
     ],
   },
   {
-    id: 'r2', name: 'Route 2 — Dwarka / Janakpuri', busNumber: 'DL 01 PC 4522', driverName: 'Suresh Yadav', driverPhone: '9810011222',
+    id: 'r2', name: 'Route 2 — Dwarka / Janakpuri', busNumber: 'DL 00 PC 4522', driverName: 'Suresh Yadav', driverPhone: samplePhone(4, 2),
     capacity: 42, occupied: 39, fee: 18000, status: 'active',
     stops: [
       { name: 'Janakpuri District Centre', time: '06:55' }, { name: 'Dwarka Sector 10', time: '07:12' },
@@ -925,7 +933,7 @@ const busRoutes: BusRoute[] = [
     ],
   },
   {
-    id: 'r3', name: 'Route 3 — Noida / Mayur Vihar', busNumber: 'UP 16 CT 7788', driverName: 'Mohan Lal', driverPhone: '9810011223',
+    id: 'r3', name: 'Route 3 — Noida / Mayur Vihar', busNumber: 'UP 00 CT 7788', driverName: 'Mohan Lal', driverPhone: samplePhone(4, 3),
     capacity: 50, occupied: 31, fee: 22000, status: 'active',
     stops: [
       { name: 'Mayur Vihar Phase 1', time: '06:45' }, { name: 'Noida Sector 18', time: '07:02' },
@@ -933,7 +941,7 @@ const busRoutes: BusRoute[] = [
     ],
   },
   {
-    id: 'r4', name: 'Route 4 — Rohini / Pitampura', busNumber: 'DL 01 PC 4530', driverName: 'Karan Singh', driverPhone: '9810011224',
+    id: 'r4', name: 'Route 4 — Rohini / Pitampura', busNumber: 'DL 00 PC 4530', driverName: 'Karan Singh', driverPhone: samplePhone(4, 4),
     capacity: 42, occupied: 0, fee: 18000, status: 'maintenance',
     stops: [
       { name: 'Rohini West Metro', time: '07:00' }, { name: 'Pitampura TV Tower', time: '07:20' }, { name: 'Netaji Subhash Place', time: '07:35' }, { name: 'School Campus', time: '08:05' },
@@ -957,7 +965,7 @@ const transportAllocations = [
 
 const hostelBlocks: HostelBlock[] = [
   {
-    id: 'h1', name: 'Nalanda Boys’ Hostel', warden: 'Mr. D. K. Tiwari', wardenPhone: '9810099001', gender: 'Boys',
+    id: 'h1', name: 'Nalanda Boys’ Hostel', warden: 'Mr. D. K. Tiwari', wardenPhone: samplePhone(5, 1), gender: 'Boys',
     capacity: 8, occupied: 2, feePerYear: 65000,
     rooms: [
       { id: 'h1-r101', roomNo: '101', floor: 1, capacity: 2, occupied: 1, type: 'AC' },
@@ -967,7 +975,7 @@ const hostelBlocks: HostelBlock[] = [
     ],
   },
   {
-    id: 'h2', name: 'Gargi Girls’ Hostel', warden: 'Mrs. S. Bhattacharya', wardenPhone: '9810099002', gender: 'Girls',
+    id: 'h2', name: 'Gargi Girls’ Hostel', warden: 'Mrs. S. Bhattacharya', wardenPhone: samplePhone(5, 2), gender: 'Girls',
     capacity: 8, occupied: 2, feePerYear: 65000,
     rooms: [
       { id: 'h2-r201', roomNo: '201', floor: 2, capacity: 2, occupied: 1, type: 'AC' },
